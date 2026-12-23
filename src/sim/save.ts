@@ -1,7 +1,10 @@
 import { newGame } from './engine'
 import type { GameState } from './types'
+import type { World } from './world'
 
 export const SAVE_VERSION = 1
+/** Saves of the 3D shop. */
+export const SHOP_VERSION = 2
 export const serialize = (s: GameState): string => JSON.stringify(s)
 
 const kindOf = (x: unknown) => (Array.isArray(x) ? 'array' : x === null ? 'null' : typeof x)
@@ -12,9 +15,12 @@ export function deserialize(text: string): { ok: true; state: GameState } | { ok
   try { data = JSON.parse(text) } catch { return { ok: false, error: 'This save is damaged and cannot be read.' } }
   if (kindOf(data) !== 'object') return { ok: false, error: 'This save is damaged and cannot be read.' }
   const d = data as Record<string, unknown>
-  if (d.version !== SAVE_VERSION) return { ok: false, error: 'This save was made by a different version of the game.' }
+  const solo = d.version === SHOP_VERSION
+  if (d.version !== SAVE_VERSION && !solo) return { ok: false, error: 'This save was made by a different version of the game.' }
   for (const [key, value] of Object.entries(newGame(0))) {
     if (kindOf(d[key]) !== kindOf(value)) return { ok: false, error: `This save is damaged (${key}).` }
   }
+  const w = d.world as World | undefined
+  if (solo && !(kindOf(w) === 'object' && [w!.shelves, w!.crates, w!.deliveries, w!.customers].every(Array.isArray))) return { ok: false, error: 'This save is damaged (world).' }
   return { ok: true, state: data as GameState }
 }

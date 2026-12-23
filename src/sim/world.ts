@@ -1,0 +1,83 @@
+import type { Category } from './catalog'
+import type { Point } from './layout'
+import { available } from './stock'
+import type { GameState } from './types'
+
+export const SLOTS = 6
+export const SLOT_SIZE = 10
+export const CRATE_SIZE = 10
+
+export interface Pile { item: string; qty: number }
+export interface Crate extends Pile { id: string; x: number; z: number }
+export interface Customer {
+  id: string
+  name: string
+  look: number
+  want: Category
+  state: 'arriving' | 'browsing' | 'toQueue' | 'queue' | 'leaving'
+  /** The walk in progress. The 3D view works out where they are from it. */
+  path: Point[]
+  t0: number
+  t1: number
+  /** When browsing ends or patience runs out. */
+  until: number
+  shelf: number
+  tried: number[]
+  place: number
+  item: string | null
+  qty: number
+  /** The price on the tag when they picked it up. */
+  unit: number
+  haggles: boolean
+  haggle: string | null
+  mood: 'none' | 'happy' | 'cross'
+}
+export interface World {
+  shelves: (Pile | null)[][]
+  crates: Crate[]
+  deliveries: (Pile & { at: number; unit: number })[]
+  hands: Pile | null
+  /** The most units you can carry at once. */
+  carry: number
+  /** Extra custom from signs, as a share. */
+  fame: number
+  suppliers: number
+  boots: number
+  customers: Customer[]
+}
+
+const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
+/** Units out of the storeroom but not in a customer's arms. Those are reserved. */
+const placed = (w: World, id: string) => sum(w.shelves.flat(), id) + sum(w.crates, id) + sum([w.hands], id)
+export const inStore = (s: GameState, id: string) => available(s, id) - placed(s.world!, id)
+export const onShelves = (s: GameState, id: string) => sum(s.world!.shelves.flat(), id)
+export const incoming = (s: GameState) => s.world!.deliveries.reduce((a, d) => a + d.qty, 0)
+
+/** After goods spoil or join a deal, takes missing units off the shelves first, then crates, then hands. */
+export function settle(s: GameState, id: string): void {
+  const w = s.world!
+  let short = -inStore(s, id)
+  if (short <= 0) return
+  const take = (p: Pile | null) => {
+    if (p?.item !== id || short <= 0) return
+    const n = Math.min(p.qty, short)
+    p.qty -= n
+    short -= n
+  }
+  w.shelves.flat().forEach(take)
+  w.crates.forEach(take)
+  take(w.hands)
+  tidy(w)
+}
+export function tidy(w: World): void {
+  for (const shelf of w.shelves) shelf.forEach((p, i) => { if (p && p.qty <= 0) shelf[i] = null })
+  w.crates = w.crates.filter(c => c.qty > 0)
+  if (w.hands && w.hands.qty <= 0) w.hands = null
+}
+
+/** Puts units on a shelf, topping up matching slots first. Returns how many did not fit. */
+export function fillShelf(shelf: (Pile | null)[], item: string, qty: number): number {
+  for (const p of shelf) if (p?.item === item && qty) { const n = Math.min(qty, SLOT_SIZE - p.qty); p.qty += n; qty -= n }
+  for (let i = 0; i < shelf.length && qty; i++) if (!shelf[i]) { const n = Math.min(qty, SLOT_SIZE); shelf[i] = { item, qty: n }; qty -= n }
+  return qty
+}

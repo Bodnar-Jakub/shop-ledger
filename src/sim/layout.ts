@@ -1,0 +1,55 @@
+/** Where everything stands, in metres. The street is at +z, the storeroom and yard at -z. */
+export type Point = [x: number, z: number]
+export interface Rect { x0: number; z0: number; x1: number; z1: number }
+export const rect = (x: number, z: number, w: number, d: number): Rect => ({ x0: x - w / 2, z0: z - d / 2, x1: x + w / 2, z1: z + d / 2 })
+
+const T = 0.3
+const along = (axis: 'x' | 'z', at: number, from: number, to: number): Rect =>
+  axis === 'x' ? { x0: from, x1: to, z0: at - T / 2, z1: at + T / 2 } : { z0: from, z1: to, x0: at - T / 2, x1: at + T / 2 }
+
+export const FLOOR: Rect = { x0: -6, z0: -4, x1: 6, z1: 5 }
+export const STOREROOM: Rect = { x0: -6, z0: -9, x1: 1, z1: -4 }
+export const YARD: Rect = { x0: 1, z0: -10, x1: 9, z1: -4 }
+export const STREET: Rect = { x0: -9, z0: 5, x1: 9, z1: 9.5 }
+
+/** Full-height walls of the building. */
+export const WALLS: Rect[] = [
+  along('x', 5, -6.15, -2.8), along('x', 5, -1.2, 6.15),
+  along('z', -6, -9.15, 5.15), along('z', 6, -4.15, 5.15),
+  along('x', -4, -6, -1), along('x', -4, 0.4, 3.6), along('x', -4, 5, 6),
+  along('x', -9, -6.15, 1.15), along('z', 1, -9.15, -7.2), along('z', 1, -5.8, -4),
+]
+/** Low fences around the yard and the edge of the street. */
+export const FENCES: Rect[] = [
+  along('x', -10, 1, 9.15), along('z', 9, -10.15, -4), along('x', -4, 6, 9.15), along('z', 1, -10.15, -9),
+  along('x', 9.5, -9.15, 9.15), along('z', -9, 5, 9.65), along('z', 9, 5, 9.65), along('x', 5, -9.15, -6), along('x', 5, 6, 9.15),
+]
+export const COUNTER: Rect = rect(2.6, 0.9, 0.8, 3.2)
+export const RACK: Rect = rect(-3.4, -8.5, 4, 0.8)
+
+export interface ShelfPlace { x: number; z: number; /** Way it faces. */ dx: number; dz: number }
+export const SHELVES: ShelfPlace[] = [
+  { x: -5.5, z: -1.4, dx: 1, dz: 0 },
+  { x: -5.5, z: 1.4, dx: 1, dz: 0 },
+  { x: -3, z: -3.5, dx: 0, dz: 1 },
+  { x: 2, z: -3.5, dx: 0, dz: 1 },
+]
+export const shelfRect = (p: ShelfPlace): Rect => rect(p.x, p.z, p.dx ? 0.7 : 2.4, p.dx ? 2.4 : 0.7)
+/** Where a customer stands to look at a shelf. */
+export const browseSpot = (i: number, side: number): Point => {
+  const p = SHELVES[i]
+  return [p.x + p.dx * 1.15 + (p.dx ? 0 : side), p.z + p.dz * 1.15 + (p.dx ? side : 0)]
+}
+
+export const OUTSIDE: Point = [-7.5, 8]
+export const DOOR: Point = [-2, 6]
+export const INSIDE: Point = [-2, 4]
+export const QUEUE_PLACES: Point[] = [[1.75, 0.4], [1.75, 1.5], [1.75, 2.6], [1.75, 3.7], [0.6, 3.9]]
+/** Steps out of the queue without walking through it. */
+export const ASIDE: Point = [0.4, 0.6]
+export const START: Point = [3.9, 0.6]
+
+export const crateSpot = (i: number): Point => [2.4 + (i % 6) * 1.1, -9 + (Math.floor(i / 6) % 3) * 1.1]
+const within = (r: Rect, [x, z]: Point) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1
+/** Anywhere a crate may be put down. */
+export const onGround = (p: Point) => p.every(Number.isFinite) && [FLOOR, STOREROOM, YARD, STREET].some(r => within(r, p))

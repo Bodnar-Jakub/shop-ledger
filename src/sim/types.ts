@@ -9,6 +9,7 @@ import type { Market } from './market'
 import type { Opportunity, OpportunityCommand } from './opportunities'
 import type { RuleCommand, Rules } from './rules'
 import type { StockLine } from './stock'
+import type { World } from './world'
 import type { CraftCommand, CraftJob } from './workshop'
 
 export interface Cause {
@@ -64,6 +65,8 @@ export interface GameState {
   /** Today's counters, and yesterday's for the reports. */
   stats: Stats
   lastStats: Stats
+  /** Only in the 3D shop: where goods and people are. */
+  world?: World
 }
 
 export type Command = RuleCommand | ClerkCommand | HaggleCommand | OpportunityCommand | ChampionCommand | LoanCommand | CraftCommand | CampaignCommand

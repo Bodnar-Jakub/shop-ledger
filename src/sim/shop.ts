@@ -1,0 +1,392 @@
+import { applyCampaign, type CampaignCommand, checkBankruptcy } from './campaign'
+import { byId, type Category, isItem, ITEMS } from './catalog'
+import { NAMES } from './clerks'
+import { applyLoan, type LoanCommand, payBills } from './costs'
+import { sell, wantedCategory, willingness } from './customers'
+import { newGame } from './engine'
+import { applyHaggle, type HaggleCommand, startHaggle } from './haggle'
+import { ASIDE, browseSpot, crateSpot, DOOR, INSIDE, onGround, OUTSIDE, type Point, QUEUE_PLACES } from './layout'
+import { post, rollUp } from './ledger'
+import { log } from './log'
+import { marketPrice, recordTrade, tickMarket, wholesalePrice } from './market'
+import { between, pick, rand, randInt } from './rng'
+import { applyRule, listPrice, type RuleCommand } from './rules'
+import { clamp, DAY, nextId } from './state'
+import { addStock, release, reserve, space, spoilDaily } from './stock'
+import { TUNE } from './tuning'
+import { fail, type GameState, OK, type Result } from './types'
+import { wholeNumber } from './validate'
+import { CRATE_SIZE, type Customer, fillShelf, incoming, inStore, type Pile, settle, SLOTS, tidy } from './world'
+
+export type WorldCommand =
+  | { type: 'order'; item: string; qty: number }
+  | { type: 'takeCrate'; crate: string }
+  | { type: 'putDown'; x: number; z: number }
+  | { type: 'takeStore'; item: string }
+  | { type: 'stow' }
+  | { type: 'shelve'; shelf: number }
+  | { type: 'unshelve'; shelf: number; slot: number }
+  | { type: 'serve' }
+  | { type: 'upgrade'; id: string }
+export type ShopCommand = WorldCommand | HaggleCommand | LoanCommand
+  | Extract<RuleCommand, { type: 'setMarkup' | 'setPrice' | 'setMinMargin' }>
+  | Extract<CampaignCommand, { type: 'payDebt' }>
+
+export const SOLO = {
+  startGold: 220,
+  capacity: 90,
+  visits: 14,
+  /** Ticks an order takes to reach the yard. */
+  delivery: 100,
+  /** Ticks a customer waits at the counter. */
+  patience: 110,
+  /** Metres a customer walks per tick. */
+  pace: 1.25,
+  haggleShare: 0.3,
+}
+
+const FIRST_GOODS = ['bread', 'cheese', 'twine', 'herbs', 'salve', 'healing', 'dagger', 'cap']
+const TOWN_GOODS = ['apples', 'trail_rations', 'honey', 'glass', 'oak', 'leather', 'iron', 'antidote', 'gloves', 'buckler', 'boots', 'short_bow', 'iron_sword']
+export function sellsToYou(s: GameState, id: string): boolean {
+  const n = s.world!.suppliers
+  if (FIRST_GOODS.includes(id) || (n >= 1 && TOWN_GOODS.includes(id))) return true
+  const i = byId(id)
+  return n >= 2 && i.basePrice <= 90 + s.contacts * 90 && (i.category !== 'curios' || s.contacts >= 1)
+}
+
+export interface ShopUpgrade { id: string; name: string; text: string; cost: number; after?: string; effect(s: GameState): void }
+const shelf = (id: string, name: string, cost: number, after?: string): ShopUpgrade =>
+  ({ id, name, text: `${SLOTS} more places to show goods`, cost, after, effect: s => { s.world!.shelves.push(Array(SLOTS).fill(null)) } })
+export const SHOP_UPGRADES: ShopUpgrade[] = [
+  { id: 'basket', name: 'Carrying basket', text: 'Carry 20 units instead of 10', cost: 70, effect: s => { s.world!.carry = 20 } },
+  shelf('shelf2', 'Second shelf', 130),
+  { id: 'supplier1', name: 'Town suppliers', text: `${TOWN_GOODS.length} more goods to order`, cost: 180, effect: s => { s.world!.suppliers = 1 } },
+  { id: 'boots', name: 'Good boots', text: 'Walk a quarter faster', cost: 150, effect: s => { s.world!.boots = 1 } },
+  { id: 'sign1', name: 'Painted sign', text: '25% more customers', cost: 240, effect: s => { s.world!.fame += 0.25 } },
+  { id: 'rack', name: 'Taller storeroom rack', text: 'Storage +60', cost: 260, effect: s => { s.shop.capacity += 60 } },
+  shelf('shelf3', 'Third shelf', 420, 'shelf2'),
+  { id: 'supplier2', name: 'Caravan suppliers', text: 'Order costlier goods. Trade contacts open even more', cost: 700, after: 'supplier1', effect: s => { s.world!.suppliers = 2 } },
+  { id: 'sign2', name: 'Lantern sign', text: '35% more customers', cost: 800, after: 'sign1', effect: s => { s.world!.fame += 0.35 } },
+  shelf('shelf4', 'Fourth shelf', 900, 'shelf3'),
+]
+
+export function newShop(seed: number): GameState {
+  const s = newGame(seed)
+  Object.assign(s, { version: 2, gold: SOLO.startGold, startGold: SOLO.startGold, clerks: [], candidates: [], champions: [], missions: [], opportunities: [], haggles: [], log: [], stock: {} })
+  s.rules.restock = {}
+  s.shop.capacity = SOLO.capacity
+  s.world = { shelves: [Array(SLOTS).fill(null)], crates: [], deliveries: [], hands: null, carry: CRATE_SIZE, fame: 0, suppliers: 0, boots: 0, customers: [] }
+  for (const [item, qty] of [['bread', 10], ['cheese', 5], ['salve', 6], ['dagger', 3], ['cap', 3]] as const) arrive(s, item, qty, wholesalePrice(s, item))
+  s.log = []
+  log(s, 'info', 'Your first crates are in the yard')
+  return s
+}
+
+export const visitsPerDay = (s: GameState) => SOLO.visits * (0.6 + s.reputation / 125) * (1 + s.world!.fame)
+
+function arrive(s: GameState, item: string, qty: number, unit: number): void {
+  const w = s.world!
+  addStock(s, item, qty, unit)
+  for (let left = qty; left > 0; left -= CRATE_SIZE) {
+    const used = new Set(w.crates.map(c => `${c.x},${c.z}`))
+    let i = 0
+    while (i < 17 && used.has(crateSpot(i).join())) i++
+    const [x, z] = crateSpot(i)
+    w.crates.push({ id: nextId(s, 'b'), item, qty: Math.min(left, CRATE_SIZE), x, z })
+  }
+  log(s, 'info', `${byId(item).name} x${qty} arrived in the yard`)
+}
+
+// Customers
+
+const length = (p: Point[]) => p.slice(1).reduce((a, [x, z], i) => a + Math.hypot(x - p[i][0], z - p[i][1]), 0)
+/** Where a walking customer is at a given moment, which may lie between two ticks. */
+export function whereIs(c: Pick<Customer, 'path' | 't0' | 't1'>, at: number): { x: number; z: number; dx: number; dz: number; walking: boolean } {
+  let left = length(c.path) * clamp(c.t1 > c.t0 ? (at - c.t0) / (c.t1 - c.t0) : 1, 0, 1)
+  const walking = at < c.t1
+  for (let i = 1; i < c.path.length; i++) {
+    const [ax, az] = c.path[i - 1], [bx, bz] = c.path[i]
+    const d = Math.hypot(bx - ax, bz - az)
+    if (left <= d && d > 0) return { x: ax + ((bx - ax) * left) / d, z: az + ((bz - az) * left) / d, dx: (bx - ax) / d, dz: (bz - az) / d, walking }
+    left -= d
+  }
+  const [x, z] = c.path.at(-1)!
+  return { x, z, dx: 0, dz: 0, walking: false }
+}
+function walk(s: GameState, c: Customer, ...to: Point[]): void {
+  const at = whereIs(c, s.tick)
+  c.path = [[at.x, at.z], ...to]
+  c.t0 = s.tick
+  c.t1 = s.tick + Math.max(1, Math.ceil(length(c.path) / SOLO.pace))
+}
+
+const has = (s: GameState, shelf: number, want?: Category) =>
+  s.world!.shelves[shelf].some(p => p && (!want || byId(p.item).category === want))
+function goBrowse(s: GameState, c: Customer, via: Point[]): boolean {
+  const all = s.world!.shelves.map((_, i) => i).filter(i => !c.tried.includes(i))
+  if (!all.length) return false
+  const good = all.filter(i => has(s, i, c.want))
+  // Without what they want in sight they look at one shelf, not all of them.
+  if (!good.length && c.tried.length) return false
+  c.shelf = pick(s, good.length ? good : all)
+  c.tried.push(c.shelf)
+  c.state = 'arriving'
+  walk(s, c, ...via, browseSpot(c.shelf, between(s, -0.8, 0.8)))
+  return true
+}
+
+function visit(s: GameState): void {
+  const c: Customer = {
+    id: nextId(s, 'c'), name: pick(s, NAMES), look: randInt(s, 0, 99_999), want: wantedCategory(s), state: 'arriving',
+    path: [OUTSIDE], t0: s.tick, t1: s.tick, until: 0, shelf: 0, tried: [], place: -1, item: null, qty: 0, unit: 0, haggles: false, haggle: null, mood: 'none',
+  }
+  s.world!.customers.push(c)
+  s.stats.visitors++
+  goBrowse(s, c, [DOOR, INSIDE])
+}
+
+function leave(s: GameState, c: Customer, mood: Customer['mood']): void {
+  const queued = c.place
+  c.state = 'leaving'
+  c.mood = mood
+  c.place = -1
+  walk(s, c, ...(queued >= 0 && queued < 4 ? [[ASIDE[0], QUEUE_PLACES[queued][1]] as Point] : []), INSIDE, DOOR, OUTSIDE)
+  if (queued < 0) return
+  for (const x of s.world!.customers) if (x.place > queued) {
+    x.place--
+    x.state = 'toQueue'
+    walk(s, x, QUEUE_PLACES[x.place])
+  }
+}
+
+/** Goods a customer decides against go back on a shelf, or to the storeroom when there is no room. */
+function putBack(s: GameState, item: string, qty: number): void {
+  let left = Math.min(qty, inStore(s, item))
+  for (const x of s.world!.shelves) left = fillShelf(x, item, left)
+}
+
+function choose(s: GameState, c: Customer): void {
+  const w = s.world!
+  const here = w.shelves[c.shelf].filter((p): p is Pile => !!p)
+  let options = here.filter(p => byId(p.item).category === c.want)
+  if (!options.length) {
+    if (goBrowse(s, c, [])) return
+    if (rand(s) < 0.4) options = here
+  }
+  if (!options.length) {
+    s.stats.noStock++
+    log(s, 'info', `${c.name} wanted ${c.want} and found none`)
+    return leave(s, c, 'none')
+  }
+  const weights = options.map(p => byId(p.item).basePrice ** -TUNE.thrift)
+  let r = rand(s) * weights.reduce((a, b) => a + b, 0)
+  const p = options[Math.max(0, weights.findIndex(x => (r -= x) < 0))]
+  const unit = listPrice(s, p.item)
+  const base = byId(p.item).basePrice
+  c.haggles = base >= 20 && rand(s) < SOLO.haggleShare
+  if (!c.haggles && unit > marketPrice(s, p.item) * willingness(s)) {
+    s.stats.tooDear++
+    log(s, 'info', `${c.name} found ${byId(p.item).name} too expensive`)
+    return leave(s, c, 'none')
+  }
+  const place = w.customers.filter(x => x.place >= 0).length
+  if (place >= QUEUE_PLACES.length) { s.stats.leftQueue++; return leave(s, c, 'cross') }
+  c.item = p.item
+  c.unit = unit
+  c.qty = c.haggles ? 1 : Math.min(p.qty, base < 32 ? randInt(s, 1, 4) : 1)
+  p.qty -= c.qty
+  tidy(w)
+  reserve(s, c.item, c.qty)
+  c.state = 'toQueue'
+  c.place = place
+  c.until = s.tick + SOLO.patience + randInt(s, 0, 40)
+  walk(s, c, ...(place < 3 ? [[ASIDE[0], QUEUE_PLACES[place][1]] as Point] : []), QUEUE_PLACES[place])
+}
+
+function tickVisitors(s: GameState): void {
+  const w = s.world!
+  if (rand(s) < visitsPerDay(s) / DAY) visit(s)
+  for (const c of [...w.customers]) {
+    if (c.place >= 0 && s.tick >= c.until) {
+      const h = s.haggles.find(x => x.id === c.haggle)
+      s.stats.leftQueue++
+      s.reputation = clamp(s.reputation - 1.5, 0, 100)
+      log(s, 'bad', `${c.name} got tired of waiting`)
+      if (h) { applyHaggle(s, { type: 'haggleRefuse', id: h.id }); if (h.bundle) putBack(s, h.bundle, 1) }
+      else release(s, c.item!, c.qty)
+      putBack(s, c.item!, c.qty)
+      leave(s, c, 'cross')
+      continue
+    }
+    if (s.tick < c.t1) continue
+    if (c.state === 'arriving') { c.state = 'browsing'; c.until = s.tick + randInt(s, 4, 10) }
+    else if (c.state === 'browsing' && s.tick >= c.until) choose(s, c)
+    else if (c.state === 'toQueue') c.state = 'queue'
+    else if (c.state === 'leaving') w.customers = w.customers.filter(x => x !== c)
+  }
+}
+
+/** Sends the customer off once their haggle has ended, with or without a deal. */
+function afterHaggle(s: GameState, id: string): void {
+  if (s.haggles.some(h => h.id === id)) return
+  const c = s.world!.customers.find(x => x.haggle === id)
+  const r = s.haggleResults.findLast(x => x.id === id)
+  if (!c || c.place < 0 || !r) return
+  if (r.price) { s.stats.sales++; s.reputation = clamp(s.reputation + 0.4, 0, 100) }
+  else putBack(s, c.item!, 1)
+  leave(s, c, r.price ? 'happy' : 'none')
+}
+
+export const atCounter = (s: GameState) => s.world!.customers.find(c => c.place === 0 && c.state === 'queue')
+
+function serve(s: GameState): Result {
+  const c = atCounter(s)
+  if (!c) return fail('Nobody is waiting at the counter.')
+  if (c.haggle) return fail(`You are already talking to ${c.name}.`)
+  release(s, c.item!, c.qty)
+  if (c.haggles) {
+    const h = startHaggle(s, c.item!)!
+    h.customer = c.name
+    h.clerkPrice = c.unit
+    // They give you time to talk, and this module ends it, not the haggle's own clock.
+    c.until = Math.max(c.until, s.tick + 75)
+    h.endsAt = Number.MAX_SAFE_INTEGER
+    c.haggle = h.id
+    return OK
+  }
+  const total = c.unit * c.qty, name = byId(c.item!).name
+  sell(s, c.item!, c.qty, total, { kind: 'sale', note: `You sold ${name}` })
+  s.stats.sales++
+  s.reputation = clamp(s.reputation + 0.4, 0, 100)
+  log(s, 'sale', `${c.name} bought ${name}${c.qty > 1 ? ` x${c.qty}` : ''}`, total)
+  leave(s, c, 'happy')
+  return OK
+}
+
+// The day
+
+function newDay(s: GameState): void {
+  s.lastStats = s.stats
+  s.stats = { visitors: 0, sales: 0, noStock: 0, tooDear: 0, leftQueue: 0 }
+  spoilDaily(s)
+  for (const i of ITEMS) settle(s, i.id)
+  payBills(s)
+  checkBankruptcy(s)
+  rollUp(s)
+}
+
+export function tickShop(s: GameState): void {
+  if (s.campaign.mode === 'bankrupt') return
+  const w = s.world!
+  s.tick++
+  tickMarket(s)
+  if (s.tick % DAY === 0) newDay(s)
+  for (const d of w.deliveries.filter(x => x.at <= s.tick)) arrive(s, d.item, d.qty, d.unit)
+  w.deliveries = w.deliveries.filter(x => x.at > s.tick)
+  tickVisitors(s)
+}
+
+// What the player does
+
+/** Room left in the player's hands for this item. */
+const room = (s: GameState, item: string) => {
+  const { hands, carry } = s.world!
+  return hands && hands.item !== item ? 0 : carry - (hands?.qty ?? 0)
+}
+function grab(s: GameState, from: Pile): Result {
+  const n = Math.min(room(s, from.item), from.qty)
+  if (n <= 0) return fail('Your hands are full.')
+  const w = s.world!
+  w.hands = { item: from.item, qty: (w.hands?.qty ?? 0) + n }
+  from.qty -= n
+  tidy(w)
+  return OK
+}
+
+function applyWorld(s: GameState, c: WorldCommand): Result {
+  const w = s.world!
+  switch (c.type) {
+    case 'order': {
+      if (!isItem(c.item)) return fail('Unknown item.')
+      const qty = wholeNumber(c.qty, 1, 999)
+      if (qty === null) return fail('Quantity must be a whole number from 1 to 999.')
+      if (!sellsToYou(s, c.item)) return fail('No supplier sells this to you yet.')
+      const free = Math.max(0, space(s) - incoming(s))
+      if (qty > free) return fail(`Only ${free} spaces left in the shop.`)
+      const unit = wholesalePrice(s, c.item), name = byId(c.item).name
+      if (unit * qty > s.gold) return fail('Not enough gold.')
+      post(s, -unit * qty, { kind: 'restock', item: c.item, qty, note: `Ordered ${name}` })
+      recordTrade(s, c.item, -qty)
+      w.deliveries.push({ item: c.item, qty, unit, at: s.tick + SOLO.delivery })
+      log(s, 'info', `Ordered ${name} x${qty}`, -unit * qty)
+      return OK
+    }
+    case 'takeCrate': {
+      const crate = w.crates.find(x => x.id === c.crate)
+      return crate ? grab(s, crate) : fail('That crate is gone.')
+    }
+    case 'takeStore': {
+      if (!isItem(c.item) || inStore(s, c.item) < 1) return fail('There is none of that in the storeroom.')
+      // The storeroom is whatever is not placed elsewhere, so picking up is enough.
+      return grab(s, { item: c.item, qty: inStore(s, c.item) })
+    }
+    case 'unshelve': {
+      const pile = w.shelves[c.shelf]?.[c.slot]
+      return pile ? grab(s, pile) : fail('That place on the shelf is empty.')
+    }
+    case 'stow':
+      if (!w.hands) return fail('Your hands are empty.')
+      w.hands = null
+      return OK
+    case 'putDown': {
+      if (!w.hands) return fail('Your hands are empty.')
+      if (!onGround([c.x, c.z])) return fail('There is no room to put that here.')
+      w.crates.push({ id: nextId(s, 'b'), ...w.hands, x: c.x, z: c.z })
+      w.hands = null
+      return OK
+    }
+    case 'shelve': {
+      const shelf = w.shelves[c.shelf]
+      if (!shelf) return fail('There is no shelf there.')
+      if (!w.hands) return fail('Your hands are empty.')
+      const left = fillShelf(shelf, w.hands.item, w.hands.qty)
+      if (left === w.hands.qty) return fail('This shelf is full.')
+      w.hands.qty = left
+      tidy(w)
+      return OK
+    }
+    case 'serve': return serve(s)
+    case 'upgrade': {
+      const u = SHOP_UPGRADES.find(x => x.id === c.id)
+      if (!u) return fail('Unknown upgrade.')
+      if (s.upgrades.includes(u.id)) return fail('You already have this.')
+      if (u.after && !s.upgrades.includes(u.after)) return fail(`Needs ${SHOP_UPGRADES.find(x => x.id === u.after)!.name} first.`)
+      if (u.cost > s.gold) return fail('Not enough gold.')
+      post(s, -u.cost, { kind: 'upgrade', ref: u.id, note: u.name })
+      s.upgrades.push(u.id)
+      u.effect(s)
+      log(s, 'good', `Upgrade: ${u.name}`, -u.cost)
+      return OK
+    }
+  }
+}
+
+export function applyShop(s: GameState, c: ShopCommand): Result {
+  if (s.campaign.mode === 'bankrupt') return fail('The shop is bankrupt. Start a new game or load a save.')
+  switch (c.type) {
+    case 'haggleCounter': case 'haggleQuality': case 'haggleBundle': case 'haggleRefuse': {
+      const h = s.haggles.find(x => x.id === c.id)
+      const bundled = h?.bundle
+      const r = applyHaggle(s, c)
+      if (h?.bundle && !bundled) settle(s, h.bundle)
+      const last = s.haggleResults.at(-1)
+      if (h?.bundle && last?.id === h.id && !last.price) putBack(s, h.bundle, 1)
+      afterHaggle(s, c.id)
+      return r
+    }
+    case 'takeLoan': case 'repayLoan': return applyLoan(s, c)
+    case 'setMarkup': case 'setPrice': case 'setMinMargin': return applyRule(s, c)
+    case 'payDebt': return applyCampaign(s, c)
+    default: return applyWorld(s, c)
+  }
+}

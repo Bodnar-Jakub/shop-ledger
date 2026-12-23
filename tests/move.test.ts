@@ -1,0 +1,75 @@
+import { expect, test } from 'vitest'
+import { INSIDE, SHELVES, START, type Point } from '../src/sim/layout'
+import { applyShop, newShop, tickShop } from '../src/sim/shop'
+import { cameraRoom, colliders, move } from '../src/three/move'
+import { bestTarget, targets } from '../src/three/targets'
+
+const step = (p: Point, dx: number, dz: number, n: number, s = newShop(1)): Point => { const c = colliders(s); for (let i = 0; i < n; i++) p = move(p, dx, dz, c); return p }
+const hits = (p: Point, s = newShop(1)) => colliders(s).some(r => p[0] > r.x0 - 0.29 && p[0] < r.x1 + 0.29 && p[1] > r.z0 - 0.29 && p[1] < r.z1 + 0.29)
+
+test('walls stop you and you slide along them', () => {
+  const p = step([4.5, 3], 0.1, 0.02, 100)
+  expect(p[0]).toBeLessThan(6)
+  expect(p[1]).toBeGreaterThan(4)
+})
+test('a slow frame cannot push you through a wall', () => {
+  const p = move([4.5, 3], 40, 0, colliders(newShop(1)))
+  expect(p[0]).toBeLessThan(6)
+})
+test('every place you need can be reached on foot', () => {
+  const s = newShop(1), c = colliders(s), key = (x: number, z: number) => `${x},${z}`
+  const seen = new Set([key(...START.map(v => Math.round(v * 4)) as Point)]), todo = [START.map(v => Math.round(v * 4) / 4) as Point]
+  while (todo.length) {
+    const p = todo.pop()!
+    for (const [dx, dz] of [[0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]]) {
+      const q: Point = [p[0] + dx, p[1] + dz], k = key(q[0] * 4, q[1] * 4)
+      if (seen.has(k) || hits(q, s)) continue
+      expect(move(p, dx, dz, c)[0]).toBeCloseTo(q[0])
+      seen.add(k); todo.push(q)
+    }
+  }
+  for (const [x, z] of [INSIDE, [-3.5, -7.5], [4, -7], [-2, 7], [-4.25, -1.5]]) expect(seen.has(key(x * 4, z * 4)), `${x},${z}`).toBe(true)
+  expect(seen.size).toBeLessThan(6000)
+})
+test('starting inside something frees you', () => {
+  const s = newShop(1)
+  for (const p of [[2.6, 0.9], [SHELVES[0].x, SHELVES[0].z], [6, 0], [-6, 5]] as Point[]) {
+    const q = step(p, 0.001, 0.001, 30, s)
+    expect(hits(q, s), String(p)).toBe(false)
+    expect(Math.hypot(q[0] - p[0], q[1] - p[1])).toBeLessThan(2)
+  }
+})
+test('random walking never leaves the grounds', () => {
+  let p: Point = START, r = 5
+  const c = colliders(newShop(1)), n = () => { r = (r * 1103515245 + 12345) & 0x7fffffff; return (r / 0x7fffffff) * 2 - 1 }
+  for (let i = 0; i < 3000; i++) {
+    const a = n(), b = n()
+    for (let k = 0; k < 15; k++) p = move(p, a * 0.6, b * 0.6, c)
+    expect(Math.abs(p[0])).toBeLessThan(9)
+    expect(p[1]).toBeGreaterThan(-10)
+    expect(p[1]).toBeLessThan(9.5)
+  }
+})
+test('the camera stays on your side of a wall', () => {
+  expect(cameraRoom([4, 3], [1, 0], 4)).toBeLessThan(2)
+  expect(cameraRoom([0, 1], [0, 1], 3)).toBeCloseTo(3)
+})
+test('E acts on what you face, and says what it will do', () => {
+  const s = newShop(3)
+  const crate = s.world!.crates[0]
+  const near = bestTarget(targets(s), [crate.x, crate.z + 1], [0, -1])
+  expect(near?.act).toEqual({ type: 'takeCrate', crate: crate.id })
+  expect(near?.label).toMatch(/^Take .* x\d+/)
+  applyShop(s, near!.act as never)
+  const shelf = bestTarget(targets(s), [-4.2, -1.4], [-1, 0])
+  expect(shelf?.act).toEqual({ type: 'shelve', shelf: 0 })
+  expect(bestTarget(targets(s), [0, 1], [0, 1])).toBeNull()
+})
+test('the counter offers service only from behind it, when someone waits', () => {
+  const s = newShop(8)
+  applyShop(s, { type: 'takeCrate', crate: s.world!.crates[0].id }); applyShop(s, { type: 'shelve', shelf: 0 })
+  expect(bestTarget(targets(s), START, [-1, 0])).toBeNull()
+  for (let i = 0; i < 5000 && !targets(s).some(t => t.id === 'counter'); i++) tickShop(s)
+  expect(bestTarget(targets(s), START, [-1, 0])?.act).toEqual({ type: 'serve' })
+  expect(bestTarget(targets(s), [1.2, 0.9], [1, 0])?.id).not.toBe('counter')
+})
