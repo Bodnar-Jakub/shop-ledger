@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks'
 import { GameView, type Keys } from '../three/view'
-import { changed, close, open, putDown, SCREENS, setSpeed, show, togglePause, ui, useTarget, view } from './store'
+import { capture, changed, close, open, putDown, SCREENS, setSpeed, show, steering, togglePause, ui, useTarget, view } from './store'
 
 const MOVES: Record<string, keyof Keys> = {
   KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run',
@@ -9,7 +9,7 @@ const typing = (e: Event) => !!(e.target as HTMLElement).closest?.('input:not([t
 
 function onDown(e: KeyboardEvent): void {
   if (!ui.game || e.ctrlKey || e.metaKey || e.altKey) return
-  if (e.code === 'Tab') { e.preventDefault(); if (ui.panel?.kind === 'ledger') close(); else if (!e.repeat) open({ kind: 'ledger' }); return }
+  if (e.code === 'Tab') { e.preventDefault(); if (e.repeat || ui.guide >= 0) return; if (ui.panel?.kind === 'ledger') close(); else open({ kind: 'ledger' }); return }
   if (typing(e)) return
   const v = view.current
   if (e.code === 'Escape' && ui.panel) close()
@@ -41,16 +41,16 @@ export function World() {
     const locked = () => document.pointerLockElement === el
     const move = (e: MouseEvent) => { if (locked() || dragging) { const k = 0.0005 * ui.options.mouse; v.look(e.movementX * k, e.movementY * k) } }
     const down = () => {
-      if (ui.panel) return
+      if (!steering()) return
+      if (!ui.speed) return togglePause()
       if (locked()) return useTarget()
-      dragging = true
       // Where the mouse cannot be captured, holding a button turns the camera instead.
-      void Promise.resolve(el.requestPointerLock()).catch(() => {})
-      if (!ui.speed && ui.guide < 0) togglePause()
+      dragging = true
+      capture()
     }
     const release = () => { dragging = false }
-    const freed = () => { if (!locked()) { v.still(); if (ui.game && !ui.panel && ui.speed) setSpeed(0) } }
-    const blur = () => { v.still(); dragging = false }
+    const freed = () => { ui.captured = locked(); if (locked() && !steering()) document.exitPointerLock(); changed(); if (!locked()) { v.still(); if (ui.game && !ui.panel && ui.speed) setSpeed(0) } }
+    const blur = () => { v.still(); dragging = false; if (ui.game && ui.speed) setSpeed(0) }
     const size = () => v.resize()
     const lost = (e: Event) => e.preventDefault()
     const all: [EventTarget, string, (e: never) => void][] = [[window, 'keydown', onDown], [window, 'keyup', up], [window, 'mousemove', move], [el, 'mousedown', down], [window, 'mouseup', release], [document, 'pointerlockchange', freed], [window, 'blur', blur], [window, 'resize', size], [el, 'webglcontextlost', lost]]

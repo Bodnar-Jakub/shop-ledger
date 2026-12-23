@@ -9,7 +9,7 @@ import { whereIs } from '../sim/shop'
 import type { GameState } from '../sim/types'
 import type { Customer, Pile } from '../sim/world'
 import { BOARDS, crate, goods, shelf } from './models'
-import { cameraRoom, colliders, move } from './move'
+import { cameraSide, cameraSpot, colliders, move } from './move'
 import { Person } from './people'
 import { buildStage, HEIGHT, solid } from './scene'
 import { bestTarget, type Target, targets } from './targets'
@@ -46,6 +46,7 @@ export class GameView {
   private drawn = ''
   private heldKey = ''
   private distance = 3
+  private side = 0.6
   private time = 0
 
   constructor(private readonly canvas: HTMLCanvasElement, quality: Quality) {
@@ -152,17 +153,18 @@ export class GameView {
 
   private place(dt: number): void {
     const [x, z] = this.position, back: Point = [Math.sin(this.yaw), Math.cos(this.yaw)], flat = Math.cos(this.pitch)
-    const room = cameraRoom(this.position, back, 3.4 * flat) / Math.max(flat, 0.3)
     // Snap in when something is in the way, ease back out.
-    this.distance = room < this.distance ? room : this.distance + (room - this.distance) * Math.min(1, dt * 5)
-    const d = this.distance, cx = x + back[0] * d * flat, cz = z + back[1] * d * flat
+    const ease = (now: number, room: number) => (room < now ? room : now + (room - now) * Math.min(1, dt * 5))
+    this.side = ease(this.side, cameraSide(this.position, this.yaw))
+    const [ox, oz] = cameraSpot(this.position, this.yaw, this.side, 0)
+    const [fx, fz] = cameraSpot(this.position, this.yaw, this.side, 3.4 * flat)
+    this.distance = ease(this.distance, Math.hypot(fx - ox, fz - oz) / Math.max(flat, 0.3))
+    const d = this.distance, cx = ox + back[0] * d * flat, cz = oz + back[1] * d * flat
     const roofed = [FLOOR, STOREROOM].some(r => cx > r.x0 - 0.3 && cx < r.x1 + 0.3 && cz > r.z0 - 0.3 && cz < r.z1 + 0.3)
-    let cy = 1.75 + Math.sin(this.pitch) * d
-    cy = Math.max(0.25, roofed ? Math.min(cy, HEIGHT - 0.35) : cy)
-    const side = 0.62 * Math.min(1, d / 2)
-    this.camera.position.set(cx + back[1] * side, cy, cz - back[0] * side)
-    this.camera.lookAt(x - back[0] * 2 + back[1] * side, 1.6 - Math.sin(this.pitch) * 1.4, z - back[1] * 2 - back[0] * side)
-    this.player.root.visible = d > 0.75
+    const cy = 1.75 + Math.sin(this.pitch) * d
+    this.camera.position.set(cx, Math.max(0.25, roofed ? Math.min(cy, HEIGHT - 0.35) : cy), cz)
+    this.camera.lookAt(ox - back[0] * 2, 1.6 - Math.sin(this.pitch) * 1.4, oz - back[1] * 2)
+    this.player.root.visible = Math.hypot(cx - x, cz - z) > 0.7
   }
 
   private unit(id: string): Mesh { const m = new Mesh(goods(id), solid); m.castShadow = true; m.receiveShadow = true; return m }

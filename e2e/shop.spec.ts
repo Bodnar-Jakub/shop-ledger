@@ -65,7 +65,6 @@ test('losing the window releases the keys, and stopping time stops the feet', as
   await page.waitForTimeout(700)
   expect(await at(page)).toEqual(p)
   await page.keyboard.up('KeyS')
-  await page.keyboard.press('Space')
   await page.getByText(/Time is stopped/).waitFor()
   await page.keyboard.down('KeyS'); await page.waitForTimeout(700); await page.keyboard.up('KeyS')
   expect(await at(page)).toEqual(p)

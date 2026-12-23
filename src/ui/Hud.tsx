@@ -26,7 +26,7 @@ export function TopBar({ s }: { s: GameState }) {
 
 /** What you see while walking: hands, what E does, what just happened. */
 export function Hud({ s }: { s: GameState }) {
-  const { prompt, speed, held, guide, panel } = useUi()
+  const { prompt, speed, held, guide, panel, captured } = useUi()
   const w = s.world!
   const waiting = w.customers.filter(c => c.state === 'queue').length
   const empty = w.shelves.flat().filter(x => !x).length
@@ -34,6 +34,7 @@ export function Hud({ s }: { s: GameState }) {
     <ol class="feed" aria-label="Shop log">{s.log.slice(-5).map((l, i) => <li key={`${s.log.length}-${i}`} class={l.tone}>{l.text}{l.amount !== undefined && <b class={l.amount < 0 ? 'neg' : 'pos'}> {signed(l.amount)}</b>}</li>)}</ol>
     <div class="centre">
       {speed === 0 && held === 0 && guide < 0 && <p class="stopped">Time is stopped. Click or press <kbd>Space</kbd> to go on.</p>}
+      {speed > 0 && !captured && !panel && guide < 0 && <p class="stopped">Click to look around with the mouse.</p>}
       {prompt && !panel && <p class="prompt" data-testid="prompt"><kbd>E</kbd> {prompt}</p>}
       {w.hands && <p class="hands" data-testid="hands">Carrying {name(w.hands.item)} x{w.hands.qty} <small><kbd>Q</kbd> put down</small></p>}
     </div>

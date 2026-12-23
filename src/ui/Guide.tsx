@@ -1,5 +1,5 @@
 import { KEYS } from './screens/Settings'
-import { changed, setSpeed, ui, useUi } from './store'
+import { capture, changed, setSpeed, ui, useUi } from './store'
 
 const STEPS = [
   { title: 'You inherited a shop, and its debt', text: 'There are no clerks. For now you do everything yourself, with one shelf and a few goods.' },
@@ -7,7 +7,7 @@ const STEPS = [
   { title: 'Serve at the counter', text: 'Stand behind the counter and serve whoever is first. A gold bar over their head means they want to haggle. If they wait too long, they leave and your reputation drops.' },
   { title: 'Keep the ledger', text: 'Press Tab to order goods, set prices, buy upgrades and read the reports. Orders arrive in the yard. Everything in the ledger works while time is stopped.' },
 ]
-const end = () => { ui.guide = -1; setSpeed(1) }
+const end = () => { ui.guide = -1; setSpeed(1); capture() }
 
 export function Guide() {
   const { guide } = useUi()

@@ -1,36 +1,42 @@
-# Shop Ledger
+# Shop Ledger 3D
 
-A numbers-first fantasy shop tycoon. Clerks run the shop by rules you set. You chase the extra profit: lots, orders, price swings, unproven finds, haggles and champion missions. Pay off the inherited debt in five milestones, then keep playing for as long as you like.
+A dark little fantasy shop you run on foot, in third person. You inherited the shop and its debt, and nobody to help you: order goods, carry them in, fill the shelf, serve and haggle. This is part 1, the solo start. Helpers, crafting, the cellar and the champion come next.
+
+The original 2D game is on the `build-game` branch. The two keep separate saves.
 
 ## Install
 
-- **Windows:** unzip `ShopLedger-1.0.0-win-x64.zip` and run `Shop Ledger.exe`. The app is not signed, so Windows may show a SmartScreen warning. Choose "More info", then "Run anyway".
-- **macOS:** unzip the `arm64` file (Apple silicon) or the `x64` file (Intel) and move the app to Applications. The app is not signed. If macOS blocks it, open System Settings, Privacy & Security, and choose "Open Anyway". If it says the app is damaged, run these in Terminal: `xattr -cr "/Applications/Shop Ledger.app"` and then `codesign --force --deep --sign - "/Applications/Shop Ledger.app"`.
+- **Windows:** unzip the file and run `Shop Ledger 3D.exe`. The app is not signed, so Windows may show a SmartScreen warning. Choose "More info", then "Run anyway".
 - **Linux:** make the AppImage executable and run it. If it reports a sandbox error, start it with `--no-sandbox`.
 
-Only the Linux version has been run. The Windows and macOS versions were built from the same code but have not been tested.
+It has been tested on Linux with software drawing only. The Windows version is built from the same code but has not been run.
 
 ## Controls
 
 | Key | Action |
 | --- | --- |
-| Space | Pause or resume |
-| `,` and `.` | Slower and faster |
-| 1 to 7 | Switch screens |
-| O | Open the next opportunity |
-| Esc | Close the open opportunity |
+| W A S D | Walk |
+| Mouse | Turn the camera |
+| Shift | Run |
+| E or click | Use what is marked |
+| Q | Put down what you carry |
+| Tab | Open or close the ledger |
+| 1 to 6 | Switch pages while the ledger is open |
+| Space | Stop or start time |
+| 1, 2, 3 | Time at 1x, 2x or 4x while walking |
+| F11 | Full screen |
+| Esc | Free the mouse, or close a window |
 
-Everything works while paused. The game saves itself at the end of each day and when you close it, and there are a backup of your previous autosave plus three save slots in Settings. It never connects to the internet.
+The game saves itself at the end of each day and when you close it. It never connects to the internet.
 
 ## Development
 
 ```bash
 npm install
 npm start          # build and run
-npm test           # simulation and balance tests
+npm test           # simulation, movement and balance tests
 npm run e2e        # tests in the real app
-npm run balance -- --games 200
-npm run package    # Linux, Windows and macOS builds
+npx tsx src/bots/solo.ts   # how a solo player fares
 ```
 
-`src/sim` holds the game rules, `src/ui` the interface, `electron` the window and save files, and `src/bots` the automated players used to check balance. The numbers to adjust are in `src/sim/tuning.ts`.
+`src/sim` holds the rules (`shop.ts`, `world.ts` and `layout.ts` are the 3D shop), `src/three` draws the world, `src/ui` is the interface and `electron` the window and save files.

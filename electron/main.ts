@@ -28,6 +28,7 @@ function open(): void {
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', e => e.preventDefault())
+  win.webContents.on('before-input-event', (_e, key) => { if (key.type === 'keyDown' && key.key === 'F11' && !key.isAutoRepeat) win.setFullScreen(!win.isFullScreen()) })
   void win.loadFile(join(__dirname, '..', 'dist', 'index.html'))
 }
 

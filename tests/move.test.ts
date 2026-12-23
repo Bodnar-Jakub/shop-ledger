@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { INSIDE, SHELVES, START, type Point } from '../src/sim/layout'
+import { INSIDE, SHELVES, START, type Point, WALLS } from '../src/sim/layout'
 import { applyShop, newShop, tickShop } from '../src/sim/shop'
-import { cameraRoom, colliders, move } from '../src/three/move'
+import { cameraRoom, cameraSide, cameraSpot, colliders, move } from '../src/three/move'
 import { bestTarget, targets } from '../src/three/targets'
 
 const step = (p: Point, dx: number, dz: number, n: number, s = newShop(1)): Point => { const c = colliders(s); for (let i = 0; i < n; i++) p = move(p, dx, dz, c); return p }
@@ -72,4 +72,27 @@ test('the counter offers service only from behind it, when someone waits', () =>
   for (let i = 0; i < 5000 && !targets(s).some(t => t.id === 'counter'); i++) tickShop(s)
   expect(bestTarget(targets(s), START, [-1, 0])?.act).toEqual({ type: 'serve' })
   expect(bestTarget(targets(s), [1.2, 0.9], [1, 0])?.id).not.toBe('counter')
+})
+test('the camera is never in a wall, and no wall stands between it and you', () => {
+  const c = colliders(newShop(1)), inWall = (x: number, z: number) => WALLS.some(r => x > r.x0 - 0.05 && x < r.x1 + 0.05 && z > r.z0 - 0.05 && z < r.z1 + 0.05)
+  let bad = 0, n = 0
+  for (let x = -5.6; x < 8.6; x += 0.35) for (let z = -9.6; z < 9; z += 0.35) {
+    if (hits([x, z])) continue
+    const p = move([x, z], 0, 0, c)
+    for (let a = 0; a < 12; a++) {
+      const yaw = (a * Math.PI) / 6, side = cameraSide(p, yaw), q = cameraSpot(p, yaw, side, 3.4)
+      n++
+      for (let k = 1; k <= 24; k++) if (inWall(p[0] + ((q[0] - p[0]) * k) / 24, p[1] + ((q[1] - p[1]) * k) / 24)) { bad++; break }
+    }
+  }
+  expect(n).toBeGreaterThan(5000)
+  expect(bad / n).toBeLessThan(0.005)
+})
+test('shelves cannot be used through a wall', () => {
+  const s = newShop(1)
+  s.gold = 9999
+  for (const id of ['shelf2', 'shelf3', 'shelf4']) applyShop(s, { type: 'upgrade', id })
+  applyShop(s, { type: 'takeCrate', crate: s.world!.crates[0].id })
+  for (const p of [[2, -4.5], [-3, -4.5]] as Point[]) expect(bestTarget(targets(s), p, [0, 1])?.id ?? '').not.toMatch(/^shelf/)
+  for (const p of [[2, -2.6], [-3, -2.6]] as Point[]) expect(bestTarget(targets(s), p, [0, -1])?.id).toMatch(/^shelf/)
 })

@@ -13,7 +13,7 @@ import { Prices } from './screens/Prices'
 import { Reports } from './screens/Reports'
 import { Settings, Slots } from './screens/Settings'
 import { Upgrades } from './screens/Upgrades'
-import { changed, close, leave, listSaves, load, notify, SCREENS, show, start, ui, useUi } from './store'
+import { capture, changed, close, leave, listSaves, load, notify, SCREENS, show, start, ui, useUi } from './store'
 import { World } from './World'
 
 const VIEWS = { Goods, Prices, Upgrades, Market, Reports, Settings }
@@ -33,7 +33,7 @@ function Title() {
 function Ending({ s }: { s: GameState }) {
   const { wonSeen } = useUi()
   if (s.campaign.mode === 'bankrupt') return <div class="veil"><div class="card" role="dialog" aria-label="Bankrupt"><h2>The shop has closed</h2><p>You lasted {dayOf(s.tick)} days and still owed {gold(s.campaign.debtLeft)}. Load an earlier save, or start again.</p><Slots playing={false} /><button class="primary" onClick={leave}>Return to title</button></div></div>
-  if (s.campaign.mode === 'endless' && !wonSeen) return <div class="veil"><div class="card" role="dialog" aria-label="Debt paid"><h2>The debt is gone</h2><p>It took you {dayOf(s.campaign.finishedAt ?? s.tick)} days. The shop is truly yours, and you can keep playing for as long as you like.</p><button class="primary" onClick={() => { ui.wonSeen = true; changed() }}>Keep playing</button></div></div>
+  if (s.campaign.mode === 'endless' && !wonSeen) return <div class="veil"><div class="card" role="dialog" aria-label="Debt paid"><h2>The debt is gone</h2><p>It took you {dayOf(s.campaign.finishedAt ?? s.tick)} days. The shop is truly yours, and you can keep playing for as long as you like.</p><button class="primary" onClick={() => { ui.wonSeen = true; capture(); changed() }}>Keep playing</button></div></div>
   return null
 }
 

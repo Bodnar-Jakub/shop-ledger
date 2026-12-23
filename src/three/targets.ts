@@ -2,6 +2,7 @@ import { byId } from '../sim/catalog'
 import { COUNTER, type Point, RACK, type Rect, rect, SHELVES, shelfRect } from '../sim/layout'
 import { atCounter, type ShopCommand } from '../sim/shop'
 import type { GameState } from '../sim/types'
+import { blocked } from './move'
 
 export type Act = ShopCommand | { type: 'open'; what: 'shelf' | 'rack' | 'haggle'; shelf?: number }
 export interface Target { id: string; label: string; box: Rect; /** Height of the marker. */ y: number; act: Act; behind?: boolean }
@@ -28,7 +29,7 @@ export function bestTarget(all: Target[], [x, z]: Point, [fx, fz]: Point): Targe
     if (t.behind && x < t.box.x1) continue
     const nx = Math.min(t.box.x1, Math.max(t.box.x0, x)) - x, nz = Math.min(t.box.z1, Math.max(t.box.z0, z)) - z
     const d = Math.hypot(nx, nz)
-    if (d > REACH) continue
+    if (d > REACH || blocked([x, z], [x + nx, z + nz])) continue
     const facing = d < 0.01 ? 1 : (nx * fx + nz * fz) / d
     if (facing < 0.1 && d > 0.45) continue
     const n = d + (1 - facing) * 0.8

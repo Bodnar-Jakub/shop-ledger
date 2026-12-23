@@ -46,6 +46,7 @@ export const ui = {
   guide: -1,
   wonSeen: false,
   noGraphics: false,
+  captured: false,
 }
 export const view = { current: null as GameView | null }
 
@@ -83,13 +84,20 @@ export function setSpeed(speed: Speed): void {
   ui.speed = speed
   changed()
 }
-export const togglePause = () => setSpeed(ui.speed ? 0 : ui.resume)
+export function togglePause(): void { setSpeed(ui.speed ? 0 : ui.resume); if (ui.speed) capture() }
 export function show(screen: Screen): void { ui.screen = screen; changed() }
 export function setOption<K extends keyof Options>(key: K, value: Options[K]): void {
   ui.options = { ...ui.options, [key]: value }
   localStorage.setItem('options', JSON.stringify(ui.options))
   if (key === 'quality') view.current?.quality(value as Quality)
   changed()
+}
+
+/** Walking is steered with the mouse. Menus, the guide and endings need a pointer instead. */
+export const steering = () => !!ui.game && !ui.panel && ui.guide < 0 && ui.game.campaign.mode !== 'bankrupt' && (ui.game.campaign.mode !== 'endless' || ui.wonSeen)
+/** If the browser refuses, a click on the scene tries again. */
+export function capture(): void {
+  if (steering()) void Promise.resolve(document.querySelector<HTMLCanvasElement>('canvas.world')?.requestPointerLock()).catch(() => {})
 }
 
 export function open(panel: Panel): void {
@@ -102,8 +110,7 @@ export function open(panel: Panel): void {
 export function close(): void {
   ui.panel = null
   if (ui.held) { ui.speed = ui.held; ui.held = 0 }
-  // Back to steering with the mouse. If the browser refuses, a click does it.
-  if (ui.game && ui.guide < 0) void Promise.resolve(document.querySelector<HTMLCanvasElement>('canvas.world')?.requestPointerLock()).catch(() => {})
+  capture()
   changed()
 }
 /** The conversation is over once the haggle is. */
@@ -145,12 +152,12 @@ export function save(slot: string, quiet = false): void {
     if (!quiet) notify(`Saved to slot ${slot}.`, 'good')
   } catch { notify('The game could not be saved. Check that the disk is not full.', 'bad') }
 }
-/** Keeps the autosave from being lost when something is about to replace it. Barely started games are not worth keeping. */
+/** Keeps the autosave from being lost when something is about to replace it. Barely started games are not worth keeping, and one in the red must not replace a healthy one. */
 function backUp(): void {
   try {
     const text = saves.read('auto')
     const r = text === null ? null : deserialize(text)
-    if (text !== null && r?.ok && dayOf(r.state.tick) > 2) saves.write('backup', text)
+    if (text !== null && r?.ok && dayOf(r.state.tick) > 2 && !r.state.campaign.warningDays) saves.write('backup', text)
   } catch { /* the game itself is unaffected */ }
 }
 export function load(slot: string): void {
@@ -159,7 +166,8 @@ export function load(slot: string): void {
   const r = text === null ? { ok: false as const, error: 'That save could not be found.' } : deserialize(text)
   if (!r.ok) { notify(r.error, 'bad'); return }
   if (!r.state.world) { notify('This save is from the 2D game and cannot be opened here.', 'bad'); return }
-  if (ui.game) { save('auto', true); backUp() }
+  // A bankrupt shop is not worth keeping, and must not push out the way back.
+  if (ui.game && ui.game.campaign.mode !== 'bankrupt') { save('auto', true); backUp() }
   begin(r.state)
   ui.guide = -1
   changed()
@@ -191,7 +199,7 @@ function frame(now: number): void {
   carry = due.carry
   for (let i = 0; i < due.ticks; i++) {
     const why = step(s)
-    if (why) { setSpeed(0); notify(why); break }
+    if (why) { setSpeed(0); notify(why); if (s.campaign.mode === 'bankrupt') document.exitPointerLock?.(); break }
   }
   if (due.ticks) closeStale()
   const v = view.current

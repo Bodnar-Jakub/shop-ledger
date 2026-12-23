@@ -56,14 +56,14 @@ export function sellsToYou(s: GameState, id: string): boolean {
 
 export interface ShopUpgrade { id: string; name: string; text: string; cost: number; after?: string; effect(s: GameState): void }
 const shelf = (id: string, name: string, cost: number, after?: string): ShopUpgrade =>
-  ({ id, name, text: `${SLOTS} more places to show goods`, cost, after, effect: s => { s.world!.shelves.push(Array(SLOTS).fill(null)) } })
+  ({ id, name, text: `${SLOTS} more places to show goods, +6 rent a night`, cost, after, effect: s => { s.world!.shelves.push(Array(SLOTS).fill(null)) } })
 export const SHOP_UPGRADES: ShopUpgrade[] = [
   { id: 'basket', name: 'Carrying basket', text: 'Carry 20 units instead of 10', cost: 70, effect: s => { s.world!.carry = 20 } },
   shelf('shelf2', 'Second shelf', 130),
   { id: 'supplier1', name: 'Town suppliers', text: `${TOWN_GOODS.length} more goods to order`, cost: 180, effect: s => { s.world!.suppliers = 1 } },
   { id: 'boots', name: 'Good boots', text: 'Walk a quarter faster', cost: 150, effect: s => { s.world!.boots = 1 } },
   { id: 'sign1', name: 'Painted sign', text: '25% more customers', cost: 240, effect: s => { s.world!.fame += 0.25 } },
-  { id: 'rack', name: 'Taller storeroom rack', text: 'Storage +60', cost: 260, effect: s => { s.shop.capacity += 60 } },
+  { id: 'rack', name: 'Taller storeroom rack', text: 'Storage +60, +5 rent a night', cost: 260, effect: s => { s.shop.capacity += 60 } },
   shelf('shelf3', 'Third shelf', 420, 'shelf2'),
   { id: 'supplier2', name: 'Caravan suppliers', text: 'Order costlier goods. Trade contacts open even more', cost: 700, after: 'supplier1', effect: s => { s.world!.suppliers = 2 } },
   { id: 'sign2', name: 'Lantern sign', text: '35% more customers', cost: 800, after: 'sign1', effect: s => { s.world!.fame += 0.35 } },

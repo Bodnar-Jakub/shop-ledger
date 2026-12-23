@@ -28,6 +28,29 @@ export function move(from: Point, dx: number, dz: number, all: Rect[]): Point {
   return [x, z]
 }
 
+/** Whether a wall stands between two points. */
+export function blocked([ax, az]: Point, [bx, bz]: Point): boolean {
+  return WALLS.some(r => {
+    let near = 0, far = 1
+    for (const [o, d, lo, hi] of [[ax, bx - ax, r.x0, r.x1], [az, bz - az, r.z0, r.z1]]) {
+      if (Math.abs(d) < 1e-9) { if (o <= lo || o >= hi) return false; continue }
+      const a = (lo - o) / d, b = (hi - o) / d
+      near = Math.max(near, Math.min(a, b))
+      far = Math.min(far, Math.max(a, b))
+    }
+    return near < far
+  })
+}
+
+/** How far to the player's right the camera may sit before it meets a wall. */
+export const cameraSide = (from: Point, yaw: number, want = 0.62) => Math.max(0, cameraRoom(from, [Math.cos(yaw), -Math.sin(yaw)], want + 0.02) - 0.02)
+const shifted = ([x, z]: Point, yaw: number, side: number): Point => [x + Math.cos(yaw) * side, z - Math.sin(yaw) * side]
+/** Where the camera stands on the ground, over the shoulder and back as far as the walls allow. */
+export function cameraSpot(from: Point, yaw: number, side: number, want: number): Point {
+  const [x, z] = shifted(from, yaw, side), back: Point = [Math.sin(yaw), Math.cos(yaw)], d = cameraRoom([x, z], back, want)
+  return [x + back[0] * d, z + back[1] * d]
+}
+
 /** How far the camera can go in a direction before it meets a wall. */
 export function cameraRoom(from: Point, dir: Point, want: number): number {
   const pad = 0.2
