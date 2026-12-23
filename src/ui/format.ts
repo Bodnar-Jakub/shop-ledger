@@ -7,3 +7,4 @@ export const left = (ticks: number) => { const s = Math.max(0, Math.ceil(ticks /
 export const name = (id: string) => byId(id).name
 export const title = (s: string) => s[0].toUpperCase() + s.slice(1)
 export const percent = (x: number) => `${Math.round(x * 100)}%`
+export const forDays = (n: number) => (n === 1 ? '1 day' : n === 0.5 ? 'half a day' : `${n} days`)

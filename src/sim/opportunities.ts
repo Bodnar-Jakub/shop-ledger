@@ -135,7 +135,7 @@ export function spawn(s: GameState, kind: Exclude<OpportunityKind, 'champion'>):
   return o
 }
 
-const MIX: [Exclude<OpportunityKind, 'champion'>, number][] = [['haggle', 0.34], ['lot', 0.17], ['order', 0.19], ['swing', 0.18], ['appraise', 0.12]]
+const MIX: [Exclude<OpportunityKind, 'champion'>, number][] = [['haggle', 0.28], ['lot', 0.2], ['order', 0.21], ['swing', 0.19], ['appraise', 0.12]]
 export function spawnAny(s: GameState): void {
   let r = rand(s)
   // One-off customers and finds only turn up when there is appetite for them.

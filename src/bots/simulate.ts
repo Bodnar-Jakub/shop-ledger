@@ -10,7 +10,7 @@ import { type BotName, BOTS } from './bots'
 /** Spending that builds or settles things is not an operating loss. */
 const CAPITAL = new Set(['upgrade', 'debt', 'loan'])
 
-export interface Outcome { bot: BotName; seed: number; bankrupt: boolean; finishedDay: number | null; profit: number[]; haggleGain: number; sources: Record<string, number> }
+export interface Outcome { bot: BotName; seed: number; bankrupt: boolean; finishedDay: number | null; profit: number[]; haggleGain: number; missions: [won: number, sent: number]; sources: Record<string, number> }
 
 export function playGame(bot: BotName, seed: number, days: number, stopWhenFinished = false): Outcome {
   const s = newGame(seed)
@@ -19,6 +19,7 @@ export function playGame(bot: BotName, seed: number, days: number, stopWhenFinis
   const sources: Record<string, number> = {}
   let earned = 0, seen = 0, haggleGain = 0
   const settled = new Set<string>()
+  const missions: [number, number] = [0, 0]
   for (let t = 0; t < days * DAY; t++) {
     tick(s)
     if (s.tick % 10 === 0) for (const c of BOTS[bot](s)) apply(s, c)
@@ -35,12 +36,13 @@ export function playGame(bot: BotName, seed: number, days: number, stopWhenFinis
         if (r.side === 'sell') haggleGain += r.price - r.clerkPrice
         else if (r.price) haggleGain += Math.round(r.best / 0.9) - r.price
       }
+      for (const r of s.missionReports) if (!settled.has(r.id)) { settled.add(r.id); missions[1]++; if (r.success) missions[0]++ }
       seen = s.tick
       profit.push(earned + stockValue(s) - start)
     }
     if (s.campaign.mode === 'bankrupt' || (stopWhenFinished && s.campaign.mode === 'endless')) break
   }
-  return { bot, seed, bankrupt: s.campaign.mode === 'bankrupt', finishedDay: s.campaign.finishedAt === undefined ? null : dayOf(s.campaign.finishedAt), profit, haggleGain, sources }
+  return { bot, seed, bankrupt: s.campaign.mode === 'bankrupt', finishedDay: s.campaign.finishedAt === undefined ? null : dayOf(s.campaign.finishedAt), profit, haggleGain, missions, sources }
 }
 
 export const median = (xs: number[]) => { const a = [...xs].sort((p, q) => p - q); return a.length ? a[Math.floor(a.length / 2)] : NaN }
@@ -79,7 +81,7 @@ async function main(): Promise<void> {
     const income: Record<string, number> = {}
     for (const o of all) for (const [k, v] of Object.entries(o.sources)) if (v > 0) income[k] = (income[k] ?? 0) + v
     const sum = Object.values(income).reduce((a, b) => a + b, 0)
-    console.log(`${bot.padEnd(15)} survived ${((100 * all.filter(o => !o.bankrupt).length) / games).toFixed(1)}%  finished ${((100 * done.length) / games).toFixed(1)}%  finish day p10/p50/p90 ${[0.1, 0.5, 0.9].map(q => done[Math.floor(done.length * q)]).join('/')}  profit d20/d60/d100 ${at(20)}/${at(60)}/${at(100)}  haggle gain ${Math.round(median(all.map(o => o.haggleGain)))}`)
+    console.log(`${bot.padEnd(15)} survived ${((100 * all.filter(o => !o.bankrupt).length) / games).toFixed(1)}%  finished ${((100 * done.length) / games).toFixed(1)}%  finish day p10/p50/p90 ${[0.1, 0.5, 0.9].map(q => done[Math.floor(done.length * q)]).join('/')}  profit d20/d60/d100 ${at(20)}/${at(60)}/${at(100)}  haggle gain ${Math.round(median(all.map(o => o.haggleGain)))}  missions won ${Math.round((100 * all.reduce((a, o) => a + o.missions[0], 0)) / Math.max(1, all.reduce((a, o) => a + o.missions[1], 0)))}%`)
     console.log(`                ${Object.entries(income).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round((100 * v) / sum)}%`).join('  ')}`)
   }
 }

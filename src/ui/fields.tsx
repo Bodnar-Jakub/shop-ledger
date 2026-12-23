@@ -34,6 +34,6 @@ export function NumberField({ label, value, placeholder, commit, allowEmpty, wid
 }
 
 /** A number the player is about to use, such as a bid. */
-export function Draft({ label, value, set, enter, width = 76 }: { label: string; value: string; set(v: string): void; enter?(): void; width?: number }) {
-  return <input class="num" aria-label={label} inputMode="numeric" style={{ width: `${width}px` }} value={value} onFocus={e => e.currentTarget.select()} onInput={e => set(e.currentTarget.value)} onKeyDown={e => { if (e.key === "Enter" && enter) { enter(); e.currentTarget.blur() } }} />
+export function Draft({ label, value, set, enter, width = 76, placeholder }: { placeholder?: string; label: string; value: string; set(v: string): void; enter?(): void; width?: number }) {
+  return <input class="num" aria-label={label} inputMode="numeric" placeholder={placeholder} style={{ width: `${width}px` }} value={value} onFocus={e => e.currentTarget.select()} onInput={e => set(e.currentTarget.value)} onKeyDown={e => { if (e.key === "Enter" && enter) { enter(); e.currentTarget.blur() } }} />
 }

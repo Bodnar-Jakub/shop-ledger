@@ -6,7 +6,7 @@ import { CHAINS } from '../../sim/missions'
 import { dayOf } from '../../sim/state'
 import { available } from '../../sim/stock'
 import type { GameState } from '../../sim/types'
-import { gold, left, name, percent, signed, title } from '../format'
+import { forDays, gold, left, name, percent, signed, title } from '../format'
 import { send } from '../store'
 
 export function Champion({ s }: { s: GameState }) {
@@ -44,7 +44,7 @@ function MissionCard({ s, m, hero, ready }: { s: GameState; m: Mission; hero: st
     <h3>{m.name} {m.chain ? <small>Story: {CHAINS.find(c => c.id === m.chain)!.name}</small> : m.contact && <small>May bring a trade contact</small>}</h3>
     <p>{m.text}</p>
     {m.options && <div class="choices">{m.options.map((o, i) => <button key={i} class={m.chosen === i ? 'on' : ''} aria-pressed={m.chosen === i} onClick={() => send({ type: 'chooseMission', mission: m.id, option: i })}>{o.label}<small>{o.risk > 0 ? `riskier (+${o.risk})` : o.risk < 0 ? `safer (${o.risk})` : 'same risk'}, reward x{o.reward}{o.items ? ' and something rare' : ''}{o.contact ? ' and a contact' : ''}</small></button>)}</div>}
-    <dl class="facts wide"><dt>Success</dt><dd><b>{percent(f.chance)}</b></dd><dt>Expected value</dt><dd><b class={f.expectedValue < 0 ? 'neg' : 'pos'}>{signed(f.expectedValue)}</b></dd><dt>Supplies</dt><dd>{gold(f.cost)}</dd><dt>Away for</dt><dd>{f.days} days</dd></dl>
+    <dl class="facts wide"><dt>Success</dt><dd><b>{percent(f.chance)}</b></dd><dt>Expected value</dt><dd><b class={f.expectedValue < 0 ? 'neg' : 'pos'}>{signed(f.expectedValue)}</b></dd><dt>Supplies</dt><dd>{gold(f.cost)}</dd><dt>Away for</dt><dd>{forDays(f.days)}</dd></dl>
     <p class="hint">{f.risks.join('. ')}.</p>
     <button class="primary" aria-label={`Send on ${m.name}`} disabled={!ready || undecided} onClick={() => send({ type: 'sendMission', champion: hero, mission: m.id })}>{undecided ? 'Choose an approach first' : ready ? 'Send' : 'Not available'}</button>
   </article>

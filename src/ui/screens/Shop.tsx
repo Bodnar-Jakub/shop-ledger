@@ -33,8 +33,8 @@ function Money({ s }: { s: GameState }) {
   return <section class="card"><h3>Debt and bills</h3>
     <dl class="facts"><dt>Inherited debt</dt><dd>{gold(s.campaign.debtLeft)}</dd><dt>Next milestone</dt><dd>{due ? gold(due) : 'All paid'}</dd>
       <dt>Rent</dt><dd>{rent(s)} a day</dd><dt>Wages</dt><dd>{dailyBills(s) - rent(s) - interest(s)} a day</dd><dt>Loan</dt><dd>{gold(s.loan)} of {gold(loanLimit(s))}, interest {interest(s)} a day</dd></dl>
-    {due > 0 && <div class="row"><button class="primary" disabled={due > s.gold} onClick={() => send({ type: 'payDebt', amount: due })}>Pay {gold(due)}</button><Draft label="Debt payment" value={debt} set={setDebt} /><button onClick={() => { if (send({ type: 'payDebt', amount: debt as never })) setDebt('') }}>Pay part</button></div>}
-    <div class="row"><Draft label="Loan amount" value={loan} set={setLoan} /><button onClick={() => { if (send({ type: 'takeLoan', amount: loan as never })) setLoan('') }}>Borrow</button><button onClick={() => { if (send({ type: 'repayLoan', amount: loan as never })) setLoan('') }}>Repay</button></div>
+    {due > 0 && <div class="row"><button class="primary" disabled={due > s.gold} onClick={() => send({ type: 'payDebt', amount: due })}>Pay {gold(due)}</button><Draft label="Debt payment" placeholder="amount" value={debt} set={setDebt} /><button onClick={() => { if (send({ type: 'payDebt', amount: debt as never })) setDebt('') }}>Pay part</button></div>}
+    <div class="row"><Draft label="Loan amount" placeholder="amount" value={loan} set={setLoan} /><button onClick={() => { if (send({ type: 'takeLoan', amount: loan as never })) setLoan('') }}>Borrow</button><button onClick={() => { if (send({ type: 'repayLoan', amount: loan as never })) setLoan('') }}>Repay</button></div>
     <p class="hint">Each milestone opens upgrades and brings a new trade contact.</p>
   </section>
 }

@@ -42,3 +42,11 @@ test('the campaign lasts 80 to 120 days, about 4 to 6 hours', () => {
   expect(day).toBeGreaterThanOrEqual(80)
   expect(day).toBeLessThanOrEqual(120)
 })
+
+test('missions carry real risk', () => {
+  for (const bot of ['careful', 'missionFocused'] as const) {
+    const [won, sent] = out[bot].reduce(([a, b], o) => [a + o.missions[0], b + o.missions[1]], [0, 0])
+    expect(won / sent, bot).toBeGreaterThan(0.6)
+    expect(won / sent, bot).toBeLessThan(0.92)
+  }
+})

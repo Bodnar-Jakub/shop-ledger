@@ -6,7 +6,7 @@ import { supplied } from '../sim/rules'
 import { available, space } from '../sim/stock'
 import type { GameState } from '../sim/types'
 import { Draft } from './fields'
-import { gold, left, name, percent, signed } from './format'
+import { forDays, gold, left, name, percent, signed } from './format'
 import { HagglePanel } from './HagglePanel'
 import { select, send, show, useUi } from './store'
 
@@ -75,7 +75,7 @@ function Hero({ s, o }: { s: GameState; o: Opportunity }) {
   const f = forecast(s, d.champion, d.mission)
   if (!f) return null
   return <>
-    <dl class="facts"><dt>Success</dt><dd>{percent(f.chance)}</dd><dt>Expected value</dt><dd>{signed(f.expectedValue)}</dd><dt>Supplies</dt><dd>{gold(f.cost)}</dd><dt>Away for</dt><dd>{f.days} days</dd></dl>
+    <dl class="facts"><dt>Success</dt><dd>{percent(f.chance)}</dd><dt>Expected value</dt><dd>{signed(f.expectedValue)}</dd><dt>Supplies</dt><dd>{gold(f.cost)}</dd><dt>Away for</dt><dd>{forDays(f.days)}</dd></dl>
     <div class="row"><button class="primary" onClick={() => send({ type: 'sendMission', champion: d.champion, mission: d.mission })}>Send now</button><button onClick={() => show('Champion')}>Change gear or mission</button></div>
   </>
 }
@@ -90,6 +90,9 @@ function Detail({ s, o }: { s: GameState; o: Opportunity }) {
     case 'champion': return <Hero s={s} o={o} />
   }
 }
+
+/** Scrolls a newly opened deal fully into view. */
+function reveal(el: HTMLElement | null): void { el?.scrollIntoView({ block: 'nearest' }) }
 
 export function Opportunities({ s }: { s: GameState }) {
   const { selected } = useUi()
@@ -106,7 +109,7 @@ export function Opportunities({ s }: { s: GameState }) {
               <span class="est">{o.low === o.high ? signed(o.low) : `${signed(o.low)} to ${signed(o.high)}`}</span>
               <span class={time < 60 ? 'left soon' : 'left'}>{left(time)}</span>
             </button>
-            {open && <div class="detail" data-testid="detail"><Detail s={s} o={o} /></div>}
+            {open && <div class="detail" data-testid="detail" ref={reveal}><Detail s={s} o={o} /></div>}
           </li>
         )
       })}</ul>
