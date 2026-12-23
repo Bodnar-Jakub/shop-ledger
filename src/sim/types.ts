@@ -1,3 +1,6 @@
+import type { MarketEvent } from './events'
+import type { Market } from './market'
+
 export interface Cause {
   kind: string
   note: string
@@ -21,6 +24,9 @@ export interface GameState {
   startGold: number
   ledger: LedgerEntry[]
   totals: DailyTotal[]
+  market: Market
+  events: MarketEvent[]
+  contacts: number
 }
 
 export type Command = { type: 'none' }
