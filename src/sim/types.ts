@@ -1,3 +1,4 @@
+import type { ChainProgress, Champion, ChampionCommand, Mission, MissionReport } from './champion'
 import type { Clerk, ClerkCommand } from './clerks'
 import type { MarketEvent } from './events'
 import type { Haggle, HaggleCommand, HaggleResult } from './haggle'
@@ -46,12 +47,16 @@ export interface GameState {
   haggles: Haggle[]
   haggleResults: HaggleResult[]
   opportunities: Opportunity[]
+  champions: Champion[]
+  missions: Mission[]
+  missionReports: MissionReport[]
+  chain: ChainProgress
   /** Today's counters, and yesterday's for the reports. */
   stats: Stats
   lastStats: Stats
 }
 
-export type Command = RuleCommand | ClerkCommand | HaggleCommand | OpportunityCommand
+export type Command = RuleCommand | ClerkCommand | HaggleCommand | OpportunityCommand | ChampionCommand
 export type Result = { ok: true } | { ok: false; error: string }
 export const OK: Result = { ok: true }
 export const fail = (error: string): Result => ({ ok: false, error })

@@ -1,0 +1,277 @@
+import { byId, isItem, ITEMS } from './catalog'
+import { NAMES } from './clerks'
+import { post } from './ledger'
+import { log } from './log'
+import { marketPrice } from './market'
+import { CHAINS, type ChainOption, JOBS } from './missions'
+import { MAX_OPEN, scale } from './opportunities'
+import { between, pick, rand, randInt } from './rng'
+import { clamp, DAY, nextId } from './state'
+import { addStock, available, avgCost, space, takeStock } from './stock'
+import { TUNE } from './tuning'
+import { fail, type GameState, OK, type Result } from './types'
+
+export interface Mission {
+  id: string
+  name: string
+  text: string
+  difficulty: number
+  days: number
+  cost: number
+  /** Market value of the goods brought back on success, before luck. */
+  reward: number
+  contact?: boolean
+  endsAt: number
+  chain?: string
+  step?: string
+  options?: ChainOption[]
+  chosen?: number
+}
+export interface Champion {
+  id: string
+  name: string
+  level: number
+  wins: number
+  status: 'ready' | 'away' | 'injured'
+  until: number
+  gear: string[]
+  gearCost: number[]
+  mission?: Mission
+}
+export interface ChainProgress { step: string; startsAt: number; finished: string[] }
+export interface MissionReport { id: string; tick: number; champion: string; mission: string; success: boolean; chance: number; cost: number; value: number; text: string }
+export interface Forecast { chance: number; days: number; cost: number; expectedValue: number; risks: string[] }
+export type ChampionCommand =
+  | { type: 'equip'; champion: string; item: string }
+  | { type: 'unequip'; champion: string; item: string }
+  | { type: 'sendMission'; champion: string; mission: string }
+  | { type: 'chooseMission'; mission: string; option: number }
+
+export const SLOTS: Record<string, number> = { weapons: 1, armor: 2, potions: 1 }
+const LOSS = 0.3
+const MAX_CONTACTS = 6
+
+export const gearPower = (id: string) => byId(id).gear?.power ?? (byId(id).category === 'potions' ? Math.round(byId(id).basePrice / 14) + 1 : 0)
+export const power = (c: Champion) => 6 + c.level * 4 + c.gear.reduce((a, g) => a + gearPower(g), 0)
+export const maxChampions = 3
+
+export function addChampion(s: GameState): void {
+  const free = NAMES.filter(n => !s.champions.some(c => c.name === n) && !s.clerks.some(k => k.name === n))
+  s.champions.push({ id: nextId(s, 'c'), name: pick(s, free), level: 1, wins: 0, status: 'ready', until: 0, gear: [], gearCost: [] })
+}
+
+export function initChampions(s: GameState): void {
+  s.champions = []
+  s.missions = []
+  s.missionReports = []
+  s.chain = { step: 'start', startsAt: 0, finished: [] }
+  addChampion(s)
+  refreshMissions(s)
+}
+
+function job(s: GameState): Mission {
+  const best = Math.max(...s.champions.map(c => c.level))
+  const difficulty = Math.round(8 + best * 5 + between(s, -3, 17))
+  const [name, text] = pick(s, JOBS.filter(j => !s.missions.some(m => m.name === j[0])))
+  const reward = Math.round((TUNE.missionBase + difficulty * TUNE.missionPerPoint) * between(s, 0.85, 1.2) * Math.sqrt(scale(s)))
+  const m: Mission = { id: nextId(s, 'm'), name, text, difficulty, days: pick(s, [0.5, 1, 1, 1.5]), cost: Math.round(reward * between(s, 0.08, 0.16)), reward, endsAt: s.tick + randInt(s, 2, 4) * DAY }
+  if (s.contacts < MAX_CONTACTS && rand(s) < 0.12) { m.contact = true; m.reward = Math.round(m.reward * 0.7) }
+  return m
+}
+
+function chainMission(s: GameState): Mission | null {
+  const chain = CHAINS.find(c => !s.chain.finished.includes(c.id))
+  if (!chain || s.tick < s.chain.startsAt || s.missions.some(m => m.chain) || s.champions.some(c => c.mission?.chain)) return null
+  const step = chain.steps[s.chain.step]
+  const nth = CHAINS.indexOf(chain)
+  const difficulty = 16 + nth * 9
+  const reward = Math.round((TUNE.missionBase + difficulty * TUNE.missionPerPoint) * 1.15 * Math.sqrt(scale(s)))
+  return { id: nextId(s, 'm'), name: step.title, text: step.text, difficulty, days: 1, cost: Math.round(reward * 0.1), reward, endsAt: Number.MAX_SAFE_INTEGER, chain: chain.id, step: s.chain.step, options: step.options }
+}
+
+export function refreshMissions(s: GameState): void {
+  s.missions = s.missions.filter(m => m.endsAt > s.tick)
+  while (s.missions.filter(m => !m.chain).length < 3) s.missions.push(job(s))
+  const c = chainMission(s)
+  if (c) s.missions.unshift(c)
+}
+
+function terms(m: Mission): { difficulty: number; reward: number } {
+  const o = m.chosen === undefined ? undefined : m.options?.[m.chosen]
+  const items = (o?.items ?? []).reduce((a, id) => a + byId(id).basePrice, 0)
+  return { difficulty: m.difficulty + (o?.risk ?? 0), reward: m.reward * (o?.reward ?? 1) + items }
+}
+
+export function forecast(s: GameState, championId: string, missionId: string): Forecast | null {
+  const c = s.champions.find(x => x.id === championId)
+  const m = s.missions.find(x => x.id === missionId) ?? (c?.mission?.id === missionId ? c.mission : undefined)
+  if (!c || !m) return null
+  const t = terms(m)
+  const chance = clamp(1 / (1 + Math.exp((t.difficulty - power(c)) / 7)), 0.05, 0.95)
+  const lossy = c.gear.filter(g => byId(g).gear)
+  const drunk = c.gear.filter(g => !byId(g).gear)
+  const lose = lossy.reduce((a, g) => a + marketPrice(s, g), 0) * LOSS * (1 - chance)
+  const used = drunk.reduce((a, g) => a + marketPrice(s, g), 0) + repairCost(s, c)
+  const risks = [`Injured for 1 to 3 days if it fails (${Math.round((1 - chance) * 100)}%)`]
+  if (lossy.length) risks.push('Each piece of gear has a 30% chance to be lost if it fails')
+  if (drunk.length) risks.push(`${drunk.map(g => byId(g).name).join(', ')} will be used up`)
+  return { chance, days: m.days, cost: m.cost, expectedValue: Math.round(chance * t.reward - m.cost - lose - used), risks }
+}
+
+const repairCost = (s: GameState, c: Champion) =>
+  Math.round(c.gear.filter(g => byId(g).gear).reduce((a, g) => a + byId(g).basePrice, 0) * (s.shop.workshop ? 0.03 : 0.06))
+
+/** Goods worth roughly `value`, favoring things suppliers do not sell. */
+function haul(s: GameState, value: number): Record<string, number> {
+  const out: Record<string, number> = {}
+  let left = value
+  for (let n = 0; n < 5 && left > 8; n++) {
+    const pool = ITEMS.filter(i => i.category !== 'food' && marketPrice(s, i.id) <= left)
+    if (!pool.length) break
+    const rare = pool.filter(i => marketPrice(s, i.id) > left * 0.3)
+    const i = pick(s, rare.length && rand(s) < 0.75 ? rare : pool)
+    const qty = clamp(Math.floor((left * between(s, 0.4, 0.9)) / marketPrice(s, i.id)), 1, 10)
+    out[i.id] = (out[i.id] ?? 0) + qty
+    left -= qty * marketPrice(s, i.id)
+  }
+  return out
+}
+
+export function resolveMission(s: GameState, c: Champion): void {
+  const m = c.mission!
+  const f = forecast(s, c.id, m.id)!
+  const success = rand(s) < f.chance
+  delete c.mission
+  const fee = repairCost(s, c)
+  if (fee) post(s, -fee, { kind: 'repair', ref: m.id, note: `Repaired ${c.name}'s gear` })
+  for (let i = c.gear.length - 1; i >= 0; i--) {
+    const g = c.gear[i]
+    const used = !byId(g).gear
+    if (!used && (success || rand(s) >= LOSS)) continue
+    post(s, 0, { kind: used ? 'potionUsed' : 'gearLost', item: g, qty: 1, cogs: c.gearCost[i], ref: m.id, note: `${byId(g).name} ${used ? 'used' : 'lost'} by ${c.name}` })
+    c.gear.splice(i, 1)
+    c.gearCost.splice(i, 1)
+  }
+  const report: MissionReport = { id: m.id, tick: s.tick, champion: c.name, mission: m.name, success, chance: f.chance, cost: m.cost, value: 0, text: '' }
+  if (success) {
+    c.status = 'ready'
+    c.wins++
+    if (c.wins >= c.level * 2 && c.level < 12) { c.level++; c.wins = 0; log(s, 'good', `${c.name} reached level ${c.level}`) }
+    const o = m.chosen === undefined ? undefined : m.options?.[m.chosen]
+    const goods = haul(s, m.reward * (o?.reward ?? 1) * between(s, 0.85, 1.15))
+    for (const id of o?.items ?? []) goods[id] = (goods[id] ?? 0) + 1
+    const names: string[] = []
+    for (const [id, qty] of Object.entries(goods)) {
+      const fits = Math.min(qty, space(s))
+      report.value += marketPrice(s, id) * qty
+      names.push(`${qty} x ${byId(id).name}`)
+      addStock(s, id, fits, 0)
+      // Whatever does not fit is sold on the spot at a poor price.
+      if (qty > fits) post(s, Math.round(marketPrice(s, id) * 0.6) * (qty - fits), { kind: 'missionSale', item: id, qty: qty - fits, cogs: 0, ref: m.id, note: `Sold overflow ${byId(id).name}` })
+    }
+    s.reputation = clamp(s.reputation + 0.8, 0, 100)
+    if ((m.contact || o?.contact) && s.contacts < MAX_CONTACTS) {
+      s.contacts++
+      names.push('a new trade contact')
+      log(s, 'good', 'New trade contact: more goods and better supplier prices')
+    }
+    report.text = `${o?.ending ? `${o.ending} ` : ''}Brought back ${names.join(', ')}.`
+    log(s, 'good', `${c.name} succeeded: ${m.name}`, report.value)
+    if (m.chain && o) {
+      if (o.next) s.chain.step = o.next
+      else { s.chain.finished.push(m.chain); s.chain.step = 'start'; s.chain.startsAt = s.tick + 3 * DAY }
+    }
+  } else {
+    c.status = 'injured'
+    c.until = s.tick + randInt(s, DAY, 3 * DAY)
+    report.text = `${c.name} came back hurt and empty-handed.`
+    log(s, 'bad', `${c.name} failed: ${m.name}`)
+  }
+  s.missionReports.push(report)
+  if (s.missionReports.length > 60) s.missionReports.shift()
+  refreshMissions(s)
+}
+
+export function bestMission(s: GameState, c: Champion): { mission: Mission; f: Forecast } | null {
+  let best: { mission: Mission; f: Forecast } | null = null
+  for (const m of s.missions) {
+    if (m.options && m.chosen === undefined) continue
+    const f = forecast(s, c.id, m.id)!
+    if (!best || f.expectedValue / (f.days + 0.3) > best.f.expectedValue / (best.f.days + 0.3)) best = { mission: m, f }
+  }
+  return best
+}
+
+function offer(s: GameState): void {
+  s.opportunities = s.opportunities.filter(o => o.data.kind !== 'champion' || isOpen(s, o.data))
+  if (s.opportunities.length >= MAX_OPEN || rand(s) > 1 / 40) return
+  for (const c of s.champions) {
+    if (c.status !== 'ready' || s.opportunities.some(o => o.data.kind === 'champion' && o.data.champion === c.id)) continue
+    const b = bestMission(s, c)
+    if (!b || b.f.expectedValue <= 0) continue
+    const lose = c.gear.reduce((a, g) => a + marketPrice(s, g), 0)
+    s.opportunities.push({
+      id: nextId(s, 'o'), kind: 'champion', title: `${c.name} is ready: ${b.mission.name}`, low: -b.mission.cost - lose, high: Math.round(terms(b.mission).reward * 1.15 - b.mission.cost),
+      endsAt: Math.min(s.tick + 500, b.mission.endsAt), data: { kind: 'champion', champion: c.id, mission: b.mission.id },
+    })
+    return
+  }
+}
+const isOpen = (s: GameState, d: { champion: string; mission: string }) =>
+  s.champions.some(c => c.id === d.champion && c.status === 'ready') && s.missions.some(m => m.id === d.mission)
+
+export function tickChampions(s: GameState): void {
+  for (const c of s.champions) {
+    if (c.status === 'away' && s.tick >= c.until) resolveMission(s, c)
+    else if (c.status === 'injured' && s.tick >= c.until) { c.status = 'ready'; log(s, 'info', `${c.name} has recovered`) }
+  }
+  if (s.tick % 60 === 0) refreshMissions(s)
+  offer(s)
+}
+
+export function applyChampion(s: GameState, c: ChampionCommand): Result {
+  if (c.type === 'chooseMission') {
+    const m = s.missions.find(x => x.id === c.mission)
+    if (!m?.options) return fail('There is nothing to choose here.')
+    if (!Number.isInteger(c.option) || !m.options[c.option]) return fail('That is not one of the choices.')
+    m.chosen = c.option
+    return OK
+  }
+  const hero = s.champions.find(x => x.id === c.champion)
+  if (!hero) return fail('Unknown champion.')
+  if (hero.status === 'away') return fail(`${hero.name} is away on a mission.`)
+  if (c.type === 'sendMission') {
+    if (hero.status !== 'ready') return fail(`${hero.name} is still recovering.`)
+    const m = s.missions.find(x => x.id === c.mission)
+    if (!m) return fail('That mission is no longer available.')
+    if (m.options && m.chosen === undefined) return fail('Choose an approach first.')
+    if (m.cost > s.gold) return fail('Not enough gold for supplies.')
+    post(s, -m.cost, { kind: 'mission', ref: m.id, note: `Supplies for ${m.name}` })
+    s.missions = s.missions.filter(x => x !== m)
+    hero.mission = m
+    hero.status = 'away'
+    hero.until = s.tick + Math.round(m.days * DAY)
+    log(s, 'info', `${hero.name} left: ${m.name}`, -m.cost)
+    s.opportunities = s.opportunities.filter(o => o.data.kind !== 'champion' || isOpen(s, o.data))
+    refreshMissions(s)
+    return OK
+  }
+  if (!isItem(c.item)) return fail('Unknown item.')
+  if (c.type === 'equip') {
+    const slot = SLOTS[byId(c.item).category]
+    if (!slot) return fail('A champion cannot use that.')
+    if (hero.gear.filter(g => byId(g).category === byId(c.item).category).length >= slot) return fail('That slot is full.')
+    if (available(s, c.item) < 1) return fail('None in stock.')
+    hero.gearCost.push(avgCost(s, c.item))
+    takeStock(s, c.item, 1)
+    hero.gear.push(c.item)
+    return OK
+  }
+  const i = hero.gear.indexOf(c.item)
+  if (i < 0) return fail(`${hero.name} is not carrying that.`)
+  if (space(s) < 1) return fail('No space left in storage.')
+  addStock(s, c.item, 1, hero.gearCost[i])
+  hero.gear.splice(i, 1)
+  hero.gearCost.splice(i, 1)
+  return OK
+}

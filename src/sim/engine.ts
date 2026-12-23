@@ -1,3 +1,4 @@
+import { applyChampion, initChampions, tickChampions } from './champion'
 import { applyClerk, initClerks, refreshCandidates } from './clerks'
 import { tickCustomers } from './customers'
 import { applyHaggle, tickHaggles } from './haggle'
@@ -20,6 +21,7 @@ export function newGame(seed: number): GameState {
   initMarket(s)
   initRules(s)
   initClerks(s)
+  initChampions(s)
   refresh(s)
   return s
 }
@@ -39,6 +41,7 @@ export function tick(s: GameState): void {
   if (s.tick % 60 === 0) restock(s, 0)
   tickHaggles(s)
   tickCustomers(s)
+  tickChampions(s)
   tickOpportunities(s)
 }
 
@@ -56,6 +59,11 @@ export function apply(s: GameState, c: Command): Result {
       return r
     }
     case 'bidLot': case 'fillOrder': case 'takeSwing': case 'appraise': case 'buyFind': return applyOpportunity(s, c)
+    case 'equip': case 'unequip': case 'sendMission': case 'chooseMission': {
+      const r = applyChampion(s, c)
+      refresh(s)
+      return r
+    }
     default: return fail('Unknown command.')
   }
 }
