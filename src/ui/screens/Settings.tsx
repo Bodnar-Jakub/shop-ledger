@@ -1,8 +1,10 @@
+import type { Quality } from '../../three/view'
 import type { GameState } from '../../sim/types'
-import { leave, listSaves, load, type PauseOn, save, setPauseOn, ui, changed, useUi } from '../store'
-import { gold } from '../format'
+import { gold, title } from '../format'
+import { changed, close, leave, listSaves, load, type Options, save, setOption, ui, useUi } from '../store'
 
-const PAUSES: [keyof PauseOn, string][] = [['warning', 'The shop is in the red'], ['champion', 'A champion returns'], ['opportunity', 'A new full-size opportunity appears'], ['day', 'A new day begins']]
+const PAUSES: [keyof Options, string][] = [['pauseLedger', 'The ledger or a shelf is open'], ['pauseTalk', 'You are haggling'], ['pauseWarning', 'The shop is in the red'], ['pauseDay', 'A new day begins']]
+export const KEYS: [string, string][] = [['W A S D', 'Walk'], ['Mouse', 'Turn the camera'], ['Shift', 'Run'], ['E or click', 'Use what is marked'], ['Q', 'Put down what you carry'], ['Tab', 'Open or close the ledger'], ['1 to 6', 'Switch ledger pages'], ['Space', 'Stop or start time'], ['1, 2, 3', 'Time at 1x, 2x or 4x while walking'], ['Esc', 'Free the mouse, or close a window']]
 
 export function Slots({ playing }: { playing: boolean }) {
   useUi()
@@ -16,11 +18,15 @@ export function Slots({ playing }: { playing: boolean }) {
 }
 
 export function Settings({ s }: { s: GameState }) {
-  const { pauseOn } = useUi()
+  const { options } = useUi()
   return <div class="cards">
     <section class="card"><h3>Saves</h3><Slots playing /><p class="hint">The game also saves itself at the end of each day and when you close it. The backup is the last autosave from before you started or loaded another game, or went into the red.</p><button onClick={leave}>Save and return to title</button></section>
-    <section class="card"><h3>Pause automatically when</h3>{PAUSES.map(([k, text]) => <label class="check" key={k}><input type="checkbox" checked={pauseOn[k]} onChange={e => setPauseOn(k, e.currentTarget.checked)} /> {text}</label>)}</section>
-    <section class="card"><h3>Shortcuts</h3><dl class="facts"><dt>Space</dt><dd>Pause or resume</dd><dt>1 to 7</dt><dd>Switch screens</dd><dt>, and .</dt><dd>Slower and faster</dd><dt>O</dt><dd>Open the next opportunity</dd><dt>Esc</dt><dd>Close the open opportunity</dd></dl>
-      <button onClick={() => { ui.guide = 0; changed() }}>Show the guide again</button><p class="hint">Game seed: {s.seed}</p></section>
+    <section class="card"><h3>Graphics and mouse</h3>
+      <div class="row" role="group" aria-label="Graphics quality">{(['low', 'medium', 'high'] as Quality[]).map(q => <button key={q} class={options.quality === q ? 'on' : ''} onClick={() => setOption('quality', q)}>{title(q)}</button>)}</div>
+      <p class="hint">Low turns off shadows. High adds more shadows and glowing lights.</p>
+      <label class="check">Mouse speed <input type="range" min="1" max="12" value={options.mouse} onInput={e => setOption('mouse', Number(e.currentTarget.value))} /> {options.mouse}</label>
+      <h3>Stop time when</h3>{PAUSES.map(([k, text]) => <label class="check" key={k}><input type="checkbox" checked={options[k] as boolean} onChange={e => setOption(k, e.currentTarget.checked as never)} /> {text}</label>)}</section>
+    <section class="card"><h3>Controls</h3><dl class="facts">{KEYS.map(([k, t]) => <><dt>{k}</dt><dd>{t}</dd></>)}</dl>
+      <button onClick={() => { close(); document.exitPointerLock?.(); ui.guide = 0; changed() }}>Show the guide again</button><p class="hint">Game seed: {s.seed}</p></section>
   </div>
 }

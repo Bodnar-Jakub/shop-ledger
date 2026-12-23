@@ -1,8 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { newGame as fresh, run } from '../src/sim/engine'
 import { serialize } from '../src/sim/save'
+import { newShop, tickShop } from '../src/sim/shop'
 import type { GameState } from '../src/sim/types'
 import { dataDir, launch, newGame } from './helpers'
 
@@ -12,7 +12,7 @@ function folder(slots: Record<string, GameState>) {
   for (const [slot, s] of Object.entries(slots)) writeFileSync(join(data, 'saves', `slot-${slot}.json`), serialize(s))
   return { data, saved: (slot: string) => JSON.parse(readFileSync(join(data, 'saves', `slot-${slot}.json`), 'utf8')) as GameState }
 }
-const aged = (seed: number, days: number) => { const s = fresh(seed); run(s, days * 720 + 50); return s }
+const aged = (seed: number, days: number) => { const s = newShop(seed); s.gold = 90_000; for (let i = 0; i < days * 720 + 50; i++) tickShop(s); return s }
 
 test('starting new games keeps the old campaign as a backup', async () => {
   const { data, saved } = folder({ auto: aged(61, 30) })
@@ -33,7 +33,8 @@ test('loading another save keeps the game that was open', async () => {
   const { data, saved } = folder({ auto: aged(1, 10), 2: aged(2, 5) })
   const { app, page } = await launch(data)
   await page.getByRole('button', { name: /^Continue/ }).click()
-  await page.keyboard.press('7')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Digit6')
   await page.getByRole('button', { name: 'Load slot 2' }).click()
   await page.getByText('Day 6').first().waitFor()
   expect(saved('backup').seed).toBe(1)

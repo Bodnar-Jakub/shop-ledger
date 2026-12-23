@@ -26,9 +26,9 @@ export function Prices({ s }: { s: GameState }) {
   return <>
     <fieldset class="tools"><legend>Markup over market, %</legend>
       {CATEGORIES.map(c => <label key={c}>{title(c)} <NumberField label={`${title(c)} markup`} width={46} value={s.rules.markup[c]} commit={t => send({ type: 'setMarkup', category: c, percent: t as never })} /></label>)}
-      <label title="Clerks never sell for less than cost plus this">Minimum margin, % <NumberField label="Minimum margin" width={46} value={s.rules.minMargin} commit={t => send({ type: 'setMinMargin', percent: t as never })} /></label>
+      <label title="Price tags never go below cost plus this">Minimum margin, % <NumberField label="Minimum margin" width={46} value={s.rules.minMargin} commit={t => send({ type: 'setMinMargin', percent: t as never })} /></label>
     </fieldset>
-    <p class="summary">Yesterday: <b>{visitors}</b> customers served, <b>{sales}</b> bought, <b>{tooDear}</b> found it too expensive, <b>{noStock}</b> wanted something you did not have, <b>{leftQueue}</b> left the queue.</p>
-    <Table label="Prices" rows={ITEMS.filter(i => s.stock[i.id])} columns={columns} id={i => i.id} empty="You have nothing in stock." />
+    <p class="summary">Yesterday: <b>{visitors}</b> customers came, <b>{sales}</b> bought, <b>{tooDear}</b> found it too expensive, <b>{noStock}</b> wanted something you did not have, <b>{leftQueue}</b> gave up waiting.</p>
+    <Table label="Prices" rows={ITEMS.filter(i => s.stock[i.id] || s.rules.prices[i.id])} columns={columns} id={i => i.id} empty="You have nothing in stock." />
   </>
 }

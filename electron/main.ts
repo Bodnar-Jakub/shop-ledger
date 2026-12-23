@@ -7,6 +7,8 @@ if (process.env.SHOP_LEDGER_DATA) app.setPath('userData', process.env.SHOP_LEDGE
 // No spell-check downloads, updates or other traffic from the browser engine.
 app.commandLine.appendSwitch('disable-background-networking')
 app.commandLine.appendSwitch('disable-component-update')
+app.setName('Shop Ledger 3D')
+if (!process.env.SHOP_LEDGER_DATA) app.setPath('userData', join(app.getPath('appData'), 'Shop Ledger 3D'))
 const saves = new SaveFiles(join(app.getPath('userData'), 'saves'))
 
 /** Answers on the event itself, so a save made while closing finishes in time. */
@@ -21,7 +23,7 @@ answer('saves:write', (slot, text) => saves.write(slot, text))
 
 function open(): void {
   const win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 1180, minHeight: 700, backgroundColor: '#14181a', title: 'Shop Ledger',
+    width: 1440, height: 900, minWidth: 1180, minHeight: 700, backgroundColor: '#14181a', title: 'Shop Ledger 3D',
     webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))

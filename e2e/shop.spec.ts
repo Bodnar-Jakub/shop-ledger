@@ -1,0 +1,85 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, test } from 'vitest'
+import { solo } from '../src/bots/solo'
+import { serialize } from '../src/sim/save'
+import { atCounter } from '../src/sim/shop'
+import type { GameState } from '../src/sim/types'
+import { dataDir, launch, newGame, number } from './helpers'
+import { at } from './walk'
+
+function folder(ok: (s: GameState) => boolean) {
+  const data = dataDir()
+  let text = ''
+  solo(11, 12, { haggles: true }, s => { if (!text && s.tick > 5000 && ok(s)) text = serialize(s) })
+  mkdirSync(join(data, 'saves'))
+  writeFileSync(join(data, 'saves', 'slot-auto.json'), text)
+  return data
+}
+
+test('serve and haggle at the counter', async () => {
+  const data = folder(s => !!atCounter(s)?.haggles && !s.haggles.length)
+  const { app, page, errors } = await launch(data)
+  await page.getByRole('button', { name: /^Continue/ }).click()
+  await page.keyboard.press('Space')
+  const gold = await number(page, 'gold')
+  await page.keyboard.press('KeyE')
+  const talk = page.getByRole('dialog', { name: 'Haggle' })
+  await talk.waitFor()
+  // Time waits while you talk, and digits typed into the price do not change the speed.
+  await page.getByLabel('Your price').fill('1')
+  expect(await page.getByRole('button', { name: 'Stopped' }).count()).toBe(1)
+  await talk.getByRole('button', { name: /^Accept/ }).click()
+  await talk.waitFor({ state: 'detached' })
+  expect(await number(page, 'gold')).toBeGreaterThan(gold)
+  await page.getByRole('button', { name: 'Stop', exact: true }).waitFor()
+  expect(errors).toEqual([])
+  await app.close()
+})
+
+test('the ledger orders goods, stops time, and never moves the player', async () => {
+  const { app, page, errors } = await launch(dataDir())
+  await newGame(page)
+  const gold = await number(page, 'gold')
+  await page.keyboard.press('Tab')
+  await page.getByRole('button', { name: 'Order 5 Bread' }).click()
+  expect(await number(page, 'gold')).toBeLessThan(gold)
+  const before = await at(page), time = await page.getByTestId('clock').innerText()
+  await page.keyboard.down('KeyW'); await page.waitForTimeout(1500); await page.keyboard.up('KeyW')
+  expect(await at(page)).toEqual(before)
+  expect(await page.getByTestId('clock').innerText()).toBe(time)
+  for (const [key, text] of [['2', 'Markup over market'], ['3', 'Inherited debt'], ['4', '7-day change'], ['5', 'Trading profit'], ['6', 'Graphics and mouse']]) { await page.keyboard.press(`Digit${key}`); await page.getByText(text).first().waitFor() }
+  await page.keyboard.press('Tab')
+  await page.getByText('1 order on the way').waitFor()
+  expect(errors).toEqual([])
+  await app.close()
+})
+
+test('losing the window releases the keys, and stopping time stops the feet', async () => {
+  const { app, page } = await launch(dataDir())
+  await newGame(page)
+  await page.keyboard.down('KeyS')
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await page.waitForTimeout(400)
+  const p = await at(page)
+  await page.waitForTimeout(700)
+  expect(await at(page)).toEqual(p)
+  await page.keyboard.up('KeyS')
+  await page.keyboard.press('Space')
+  await page.getByText(/Time is stopped/).waitFor()
+  await page.keyboard.down('KeyS'); await page.waitForTimeout(700); await page.keyboard.up('KeyS')
+  expect(await at(page)).toEqual(p)
+  await app.close()
+})
+
+test('without 3D graphics there is a readable message', async () => {
+  const { app, page } = await launch(dataDir(), ['--disable-gpu', '--disable-software-rasterizer'])
+  await page.getByText('3D graphics could not start').waitFor()
+  await app.close()
+})
+
+test('nothing reaches the network', async () => {
+  const { app, page } = await launch(dataDir())
+  expect(await page.evaluate(() => fetch('https://example.com').then(() => 'open', () => 'blocked'))).toBe('blocked')
+  await app.close()
+})

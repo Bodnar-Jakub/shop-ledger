@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'preact/hooks'
-import { apply, newGame, tick } from '../sim/engine'
 import { deserialize, serialize } from '../sim/save'
+import { applyShop, newShop, type ShopCommand, tickShop } from '../sim/shop'
 import { dayOf } from '../sim/state'
-import type { Command, GameState } from '../sim/types'
+import type { GameState } from '../sim/types'
+import type { Act } from '../three/targets'
+import type { GameView, Quality } from '../three/view'
 import { type Speed, ticksDue } from './clock'
 
 export interface SaveInfo { slot: string; damaged: boolean; day?: number; gold?: number; milestone?: number }
@@ -21,26 +23,31 @@ const browserSaves: Saves = {
 }
 const saves: Saves = (window as unknown as { saves?: Saves }).saves ?? browserSaves
 
-export const SCREENS = ['Stock', 'Prices', 'Shop', 'Market', 'Champion', 'Reports', 'Settings'] as const
+/** An eight-minute day at normal speed. */
+const TICKS_PER_SECOND = 1.5
+export const SCREENS = ['Goods', 'Prices', 'Upgrades', 'Market', 'Reports', 'Settings'] as const
 export type Screen = (typeof SCREENS)[number]
-export type PauseOn = { warning: boolean; champion: boolean; opportunity: boolean; day: boolean }
-const PAUSE_DEFAULT: PauseOn = { warning: true, champion: true, opportunity: false, day: false }
-
-function stored<T extends object>(key: string, fallback: T): T {
-  try { return { ...fallback, ...JSON.parse(localStorage.getItem(key) ?? '{}') } } catch { return fallback }
-}
+export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' }
+export interface Options { quality: Quality; mouse: number; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean }
+const DEFAULTS: Options = { quality: 'high', mouse: 5, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false }
+function stored(): Options { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('options') ?? '{}') } } catch { return DEFAULTS } }
 
 export const ui = {
   game: null as GameState | null,
   speed: 0 as Speed,
   resume: 1 as Speed,
-  screen: 'Stock' as Screen,
-  selected: null as string | null,
+  /** Speed to return to when a panel that stopped time closes. */
+  held: 0 as Speed,
+  panel: null as Panel | null,
+  screen: 'Goods' as Screen,
+  prompt: '',
   notice: null as { text: string; tone: 'bad' | 'good' | 'info' } | null,
-  pauseOn: stored('pauseOn', PAUSE_DEFAULT),
+  options: stored(),
   guide: -1,
   wonSeen: false,
+  noGraphics: false,
 }
+export const view = { current: null as GameView | null }
 
 const listeners = new Set<() => void>()
 export function changed(): void { for (const f of [...listeners]) f() }
@@ -59,11 +66,12 @@ export function notify(text: string, tone: 'bad' | 'good' | 'info' = 'info'): vo
 }
 
 /** Sends a command to the simulation. A refusal is shown and nothing changes. */
-export function send(c: Command): boolean {
+export function send(c: ShopCommand): boolean {
   if (!ui.game) return false
-  const r = apply(ui.game, c)
+  const r = applyShop(ui.game, c)
   if (!r.ok) notify(r.error, 'bad')
   else ui.notice = null
+  closeStale()
   changed()
   return r.ok
 }
@@ -71,34 +79,62 @@ export function send(c: Command): boolean {
 export function setSpeed(speed: Speed): void {
   if (ui.game?.campaign.mode === 'bankrupt') speed = 0
   if (speed) ui.resume = speed
+  ui.held = 0
   ui.speed = speed
   changed()
 }
 export const togglePause = () => setSpeed(ui.speed ? 0 : ui.resume)
 export function show(screen: Screen): void { ui.screen = screen; changed() }
-export function select(id: string | null): void { ui.selected = id; changed() }
-export function setPauseOn(key: keyof PauseOn, on: boolean): void {
-  ui.pauseOn = { ...ui.pauseOn, [key]: on }
-  localStorage.setItem('pauseOn', JSON.stringify(ui.pauseOn))
+export function setOption<K extends keyof Options>(key: K, value: Options[K]): void {
+  ui.options = { ...ui.options, [key]: value }
+  localStorage.setItem('options', JSON.stringify(ui.options))
+  if (key === 'quality') view.current?.quality(value as Quality)
   changed()
 }
 
+export function open(panel: Panel): void {
+  ui.panel = panel
+  view.current?.still()
+  document.exitPointerLock?.()
+  if (ui.speed && (panel.kind === 'haggle' ? ui.options.pauseTalk : ui.options.pauseLedger)) { ui.held = ui.speed; ui.speed = 0 }
+  changed()
+}
+export function close(): void {
+  ui.panel = null
+  if (ui.held) { ui.speed = ui.held; ui.held = 0 }
+  // Back to steering with the mouse. If the browser refuses, a click does it.
+  if (ui.game && ui.guide < 0) void Promise.resolve(document.querySelector<HTMLCanvasElement>('canvas.world')?.requestPointerLock()).catch(() => {})
+  changed()
+}
+/** The conversation is over once the haggle is. */
+function closeStale(): void { if (ui.panel?.kind === 'haggle' && !ui.game?.haggles.length) close() }
+
+/** Carrying takes time, so it waits while time is stopped. Talking and trading do not. */
+const HANDS = new Set(['takeCrate', 'takeStore', 'stow', 'shelve', 'unshelve', 'putDown'])
+export function act(a: Act): void {
+  if (HANDS.has(a.type) && !ui.speed && !ui.held) return notify('Time is stopped. Press Space to go on.')
+  if (a.type === 'open') return open(a.what === 'shelf' ? { kind: 'shelf', shelf: a.shelf! } : { kind: a.what })
+  if (send(a) && a.type === 'serve' && ui.game!.haggles.length) open({ kind: 'haggle' })
+}
+export function useTarget(): void { const t = ui.game && view.current?.retarget(ui.game); if (t) act(t.act) }
+export function putDown(): void {
+  const v = view.current
+  if (!ui.game?.world!.hands || !v) return
+  const [x, z] = v.dropSpot(ui.game)
+  act({ type: 'putDown', x, z })
+}
+
 function begin(s: GameState): void {
-  ui.game = s
-  ui.speed = 0
-  ui.resume = 1
-  ui.selected = null
-  ui.notice = null
-  ui.wonSeen = s.campaign.mode === 'endless'
-  ui.screen = 'Stock'
+  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, notice: null, wonSeen: s.campaign.mode === 'endless', screen: 'Goods' })
+  view.current?.reset()
 }
 export function start(seed: number): void {
   backUp()
-  begin(newGame(seed))
+  begin(newShop(seed))
   ui.guide = 0
   changed()
 }
-export function leave(): void { save('auto', true); ui.game = null; ui.speed = 0; changed() }
+export function leave(): void { save('auto', true); Object.assign(ui, { game: null, speed: 0, held: 0, panel: null }); changed() }
 
 export function listSaves(): SaveInfo[] { try { return saves.list() } catch { return [] } }
 export function save(slot: string, quiet = false): void {
@@ -122,6 +158,7 @@ export function load(slot: string): void {
   try { text = saves.read(slot) } catch { /* reported below */ }
   const r = text === null ? { ok: false as const, error: 'That save could not be found.' } : deserialize(text)
   if (!r.ok) { notify(r.error, 'bad'); return }
+  if (!r.state.world) { notify('This save is from the 2D game and cannot be opened here.', 'bad'); return }
   if (ui.game) { save('auto', true); backUp() }
   begin(r.state)
   ui.guide = -1
@@ -131,38 +168,39 @@ export function load(slot: string): void {
 /** Runs one tick and reports whether something happened that the player wants to pause for. */
 function step(s: GameState): string | null {
   const { warningDays } = s.campaign
-  const report = s.missionReports.at(-1)?.id
-  const known = new Set(s.opportunities.map(o => o.id))
   const day = dayOf(s.tick)
-  tick(s)
+  tickShop(s)
   if (dayOf(s.tick) !== day) {
     // The last autosave from before the trouble started is the way back.
     if (s.campaign.warningDays === 1 && warningDays === 0) backUp()
     save('auto', true)
-    if (ui.pauseOn.day) return `Day ${dayOf(s.tick)} begins.`
+    if (ui.options.pauseDay) return `Day ${dayOf(s.tick)} begins.`
   }
   if (s.campaign.mode === 'bankrupt') return 'The shop has gone bankrupt.'
-  if (ui.pauseOn.warning && s.campaign.warningDays > warningDays) return 'The shop is in the red.'
-  const last = s.missionReports.at(-1)
-  if (ui.pauseOn.champion && last && last.id !== report) return `${last.champion} is back: ${last.mission}, ${last.success ? 'success' : 'failed'}.`
-  if (ui.pauseOn.opportunity && s.opportunities.some(o => o.pool > 0 && !known.has(o.id))) return 'New opportunity.'
+  if (ui.options.pauseWarning && s.campaign.warningDays > warningDays) return 'The shop is in the red.'
   return null
 }
 
 let last = performance.now(), carry = 0
-export function frame(now: number): void {
-  const due = ticksDue(now - last, ui.game ? ui.speed : 0, carry)
+function frame(now: number): void {
+  requestAnimationFrame(frame)
+  const elapsed = Math.min(now - last, 1000), s = ui.game
   last = now
+  if (!s) return
+  const due = ticksDue(elapsed, ui.speed, carry, TICKS_PER_SECOND)
   carry = due.carry
-  if (!due.ticks || !ui.game) return
   for (let i = 0; i < due.ticks; i++) {
-    const why = step(ui.game)
+    const why = step(s)
     if (why) { setSpeed(0); notify(why); break }
   }
-  changed()
+  if (due.ticks) closeStale()
+  const v = view.current
+  if (v) v.render(s, s.tick + carry, Math.min(elapsed, 100) / 1000, ui.speed > 0 && !ui.panel, ui.speed)
+  const prompt = v?.target?.label ?? ''
+  if (due.ticks || prompt !== ui.prompt) { ui.prompt = prompt; changed() }
 }
 
 export function startClock(): void {
-  setInterval(() => frame(performance.now()), 50)
+  requestAnimationFrame(frame)
   window.addEventListener('beforeunload', () => save('auto', true))
 }

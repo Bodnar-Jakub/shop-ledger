@@ -1,0 +1,61 @@
+import { useEffect, useRef } from 'preact/hooks'
+import { GameView, type Keys } from '../three/view'
+import { changed, close, open, putDown, SCREENS, setSpeed, show, togglePause, ui, useTarget, view } from './store'
+
+const MOVES: Record<string, keyof Keys> = {
+  KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run',
+}
+const typing = (e: Event) => !!(e.target as HTMLElement).closest?.('input:not([type=checkbox]):not([type=range]), select')
+
+function onDown(e: KeyboardEvent): void {
+  if (!ui.game || e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.code === 'Tab') { e.preventDefault(); if (ui.panel?.kind === 'ledger') close(); else if (!e.repeat) open({ kind: 'ledger' }); return }
+  if (typing(e)) return
+  const v = view.current
+  if (e.code === 'Escape' && ui.panel) close()
+  else if (ui.panel?.kind === 'ledger' && /^Digit[1-6]$/.test(e.code)) show(SCREENS[Number(e.code[5]) - 1])
+  else if (e.code === 'Space') { if (!e.repeat) togglePause() }
+  else if (ui.panel) { if (e.code === 'KeyE' && !e.repeat && ui.panel.kind !== 'haggle') close(); else return }
+  else if (MOVES[e.code]) { if (v) v.keys[MOVES[e.code]] = true }
+  else if (e.code === 'KeyE') { if (!e.repeat) useTarget() }
+  else if (e.code === 'KeyQ') { if (!e.repeat) putDown() }
+  else if (/^Digit[123]$/.test(e.code)) setSpeed(([1, 2, 4] as const)[Number(e.code[5]) - 1])
+  else return
+  e.preventDefault()
+}
+
+/** The 3D view, and everything the keyboard and mouse do in it. */
+export function World() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const el = canvas.current!
+    try { view.current = new GameView(el, ui.options.quality) } catch (e) { console.warn(String(e)); ui.noGraphics = true; setTimeout(changed); return }
+    const v = view.current
+    v.reset()
+    const up = (e: KeyboardEvent) => {
+      if (MOVES[e.code]) v.keys[MOVES[e.code]] = false
+      // Buttons keep focus after a click; without this Space would press them again.
+      if (e.key === ' ' && (e.target as HTMLElement).tagName === 'BUTTON') e.preventDefault()
+    }
+    let dragging = false
+    const locked = () => document.pointerLockElement === el
+    const move = (e: MouseEvent) => { if (locked() || dragging) { const k = 0.0005 * ui.options.mouse; v.look(e.movementX * k, e.movementY * k) } }
+    const down = () => {
+      if (ui.panel) return
+      if (locked()) return useTarget()
+      dragging = true
+      // Where the mouse cannot be captured, holding a button turns the camera instead.
+      void Promise.resolve(el.requestPointerLock()).catch(() => {})
+      if (!ui.speed && ui.guide < 0) togglePause()
+    }
+    const release = () => { dragging = false }
+    const freed = () => { if (!locked()) { v.still(); if (ui.game && !ui.panel && ui.speed) setSpeed(0) } }
+    const blur = () => { v.still(); dragging = false }
+    const size = () => v.resize()
+    const lost = (e: Event) => e.preventDefault()
+    const all: [EventTarget, string, (e: never) => void][] = [[window, 'keydown', onDown], [window, 'keyup', up], [window, 'mousemove', move], [el, 'mousedown', down], [window, 'mouseup', release], [document, 'pointerlockchange', freed], [window, 'blur', blur], [window, 'resize', size], [el, 'webglcontextlost', lost]]
+    for (const [t, n, f] of all) t.addEventListener(n, f as EventListener)
+    return () => { for (const [t, n, f] of all) t.removeEventListener(n, f as EventListener) }
+  }, [])
+  return <canvas ref={canvas} class="world" aria-label="The shop" data-testid="world" />
+}

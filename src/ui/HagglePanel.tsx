@@ -16,13 +16,14 @@ function haggling(s: GameState, h: Haggle) {
     const r = s.haggleResults.find(x => x.id === h.id)
     if (!r) return
     if (!r.price) notify(c.type === 'haggleRefuse' ? 'You turned them down.' : `${r.customer} walked away. Their limit was ${gold(r.best)}.`, 'info')
-    else if (r.side === 'sell') notify(`Sold for ${gold(r.price)}. Their limit was ${gold(r.best)}, and a clerk would have got ${gold(r.clerkPrice)}.`, 'good')
+    else if (r.side === 'sell') notify(`Sold for ${gold(r.price)}. Their limit was ${gold(r.best)}, and the price tag said ${gold(r.clerkPrice)}.`, 'good')
     else notify(`Bought for ${gold(r.price)}. They would have gone down to ${gold(r.best)}.`, 'good')
   }
 }
 
 export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
   const send = haggling(s, h)
+  const tag = s.world!.customers.find(c => c.haggle === h.id)?.unit ?? h.clerkPrice
   const selling = h.side === 'sell'
   const market = marketPrice(s, h.item)
   const [price, setPrice] = useState('')
@@ -37,6 +38,7 @@ export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
         <dt>Clue</dt><dd>{h.clue}</dd>
         <dt>Patience</dt><dd aria-label={`${h.patience} left`}>{'●'.repeat(h.patience)}{'○'.repeat(Math.max(0, 3 - h.patience))}</dd>
         {selling && <><dt>You paid</dt><dd>{gold(avgCost(s, h.item))}</dd></>}
+        <dt>Price tag</dt><dd>{gold(tag)}</dd>
         <dt>Market</dt><dd>about {gold(market)}</dd>
         {h.bundle && <><dt>Added</dt><dd>{name(h.bundle)}</dd></>}
       </dl>
@@ -58,7 +60,7 @@ export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
           <button disabled={!extra} onClick={() => send({ type: 'haggleBundle', id: h.id, item: extra })}>Add to deal</button>
         </div>
       )}
-      <p class="hint">{selling ? 'Out of patience, they settle at their last offer or leave.' : 'Out of patience, they leave.'} Leave it and a clerk will {selling ? 'close the sale for you' : 'let them move on'}.</p>
+      <p class="hint">{selling ? 'Out of patience, they settle at their last offer or leave.' : 'Out of patience, they leave.'}</p>
     </div>
   )
 }

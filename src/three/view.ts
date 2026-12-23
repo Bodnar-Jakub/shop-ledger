@@ -1,0 +1,258 @@
+import { BoxGeometry, type BufferGeometry, ConeGeometry, EdgesGeometry, Group, HalfFloatType, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, ACESFilmicToneMapping, PCFSoftShadowMap, PerspectiveCamera, Sprite, SpriteMaterial, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { FLOOR, onGround, type Point, SHELVES, START, STOREROOM } from '../sim/layout'
+import { whereIs } from '../sim/shop'
+import type { GameState } from '../sim/types'
+import type { Customer, Pile } from '../sim/world'
+import { BOARDS, crate, goods, shelf } from './models'
+import { cameraRoom, colliders, move } from './move'
+import { Person } from './people'
+import { buildStage, HEIGHT, solid } from './scene'
+import { bestTarget, type Target, targets } from './targets'
+
+export type Quality = 'low' | 'medium' | 'high'
+export interface Keys { forward: boolean; back: boolean; left: boolean; right: boolean; run: boolean }
+const LOOKS: Record<Quality, { scale: number; shadows: number; size: number; bloom: boolean }> = {
+  low: { scale: 0.75, shadows: 0, size: 256, bloom: false },
+  medium: { scale: 1, shadows: 2, size: 512, bloom: false },
+  high: { scale: 1, shadows: 3, size: 1024, bloom: true },
+}
+const WALK = 3, RUN = 5.2
+const crateShape = crate(), shelfShape = shelf()
+
+interface Walker { person: Person; bar: Sprite; back: Sprite; held: string; load: Group }
+
+export class GameView {
+  readonly keys: Keys = { forward: false, back: false, left: false, right: false, run: false }
+  position: Point = [...START]
+  yaw = Math.PI / 2
+  pitch = 0.22
+  target: Target | null = null
+  private readonly renderer: WebGLRenderer
+  private readonly camera = new PerspectiveCamera(62, 1, 0.08, 70)
+  private readonly stage = buildStage()
+  private readonly player = new Person(0, true)
+  private readonly load = new Group()
+  private readonly fixed = new Group()
+  private readonly walkers = new Map<string, Walker>()
+  private readonly marker: Mesh
+  private readonly frame: LineSegments
+  private composer: EffectComposer | null = null
+  private bloom = true
+  private drawn = ''
+  private heldKey = ''
+  private distance = 3
+  private time = 0
+
+  constructor(private readonly canvas: HTMLCanvasElement, quality: Quality) {
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    this.renderer.toneMapping = ACESFilmicToneMapping
+    this.renderer.toneMappingExposure = 1.15
+    this.renderer.info.autoReset = false
+    this.renderer.shadowMap.type = PCFSoftShadowMap
+    const gold = new MeshBasicMaterial({ color: '#ffc861', fog: false })
+    this.marker = new Mesh(new ConeGeometry(0.07, 0.15, 4).rotateX(Math.PI), gold)
+    this.frame = new LineSegments(new EdgesGeometry(new BoxGeometry(1, 1, 1)), new LineBasicMaterial({ color: '#ffc861', transparent: true, opacity: 0.5, fog: false }))
+    this.stage.scene.add(this.player.root, this.fixed, this.marker, this.frame)
+    this.load.position.set(0, 0.92, 0.5)
+    this.player.root.add(this.load)
+    this.quality(quality)
+  }
+
+  quality(q: Quality): void {
+    const look = LOOKS[q]
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * look.scale)
+    this.renderer.shadowMap.enabled = look.shadows > 0
+    this.stage.shadows(look.shadows, look.size)
+    this.stage.scene.traverse(o => { if (o instanceof Mesh) for (const m of [o.material].flat()) m.needsUpdate = true })
+    this.bloom = look.bloom
+    this.composer?.dispose()
+    this.composer = null
+    this.resize()
+  }
+
+  resize(): void {
+    const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight)
+    this.renderer.setSize(w, h, false)
+    this.camera.aspect = w / h
+    this.camera.updateProjectionMatrix()
+    if (!this.bloom) return
+    if (!this.composer) {
+      const size = this.renderer.getDrawingBufferSize(new Vector2())
+      this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(size.x, size.y, { type: HalfFloatType, samples: 4 }))
+      this.composer.addPass(new RenderPass(this.stage.scene, this.camera))
+      this.composer.addPass(new UnrealBloomPass(new Vector2(w, h), 0.32, 0.55, 0.82))
+      this.composer.addPass(new OutputPass())
+    }
+    this.composer.setPixelRatio(this.renderer.getPixelRatio())
+    this.composer.setSize(w, h)
+  }
+
+  look(dx: number, dy: number): void {
+    this.yaw -= dx
+    this.pitch = Math.min(1.1, Math.max(-0.35, this.pitch + dy))
+  }
+  still(): void { for (const k of Object.keys(this.keys) as (keyof Keys)[]) this.keys[k] = false }
+
+  /** A free spot just ahead of the player, or their feet when there is none. */
+  dropSpot(s: GameState): Point {
+    const f = this.player.root.rotation.y, all = colliders(s)
+    const p = move(this.position, Math.sin(f) * 0.75, Math.cos(f) * 0.75, all)
+    return onGround(p) ? p : this.position
+  }
+  face(): Point { const f = this.player.root.rotation.y; return [Math.sin(f), Math.cos(f)] }
+
+  /** Draws one frame. `at` is the moment in ticks and may lie between two of them. */
+  render(s: GameState, at: number, dt: number, moving: boolean, running: number): void {
+    this.time += dt
+    let speed = 0
+    if (moving) {
+      const x = Number(this.keys.right) - Number(this.keys.left), z = Number(this.keys.forward) - Number(this.keys.back)
+      if (x || z) {
+        const n = Math.hypot(x, z), sin = Math.sin(this.yaw), cos = Math.cos(this.yaw)
+        const dx = (-sin * z + cos * x) / n, dz = (-cos * z - sin * x) / n
+        const pace = (this.keys.run ? RUN : WALK) * (s.world!.boots ? 1.25 : 1)
+        const next = move(this.position, dx * pace * dt, dz * pace * dt, colliders(s))
+        speed = Math.hypot(next[0] - this.position[0], next[1] - this.position[1]) / Math.max(dt, 0.001)
+        this.position = next
+        this.player.turn(dx, dz, dt)
+      }
+    }
+    this.player.root.position.set(this.position[0], 0, this.position[1])
+    this.player.animate(dt, speed, !!s.world!.hands)
+    this.goods(s)
+    this.customers(s, at, dt, running)
+    this.aim(s)
+    this.place(dt)
+    this.stage.flicker(this.time)
+    this.renderer.info.reset()
+    if (this.composer && this.bloom) this.composer.render(dt)
+    else this.renderer.render(this.stage.scene, this.camera)
+    const d = this.canvas.dataset
+    d.x = this.position[0].toFixed(2); d.z = this.position[1].toFixed(2); d.target = this.target?.id ?? ''; d.draws = String(this.renderer.info.render.calls)
+  }
+
+  /** What E would act on this very moment, not when the last frame was drawn. */
+  retarget(s: GameState): Target | null { return (this.target = bestTarget(targets(s), this.position, this.face())) }
+
+  private aim(s: GameState): void {
+    const t = this.retarget(s)
+    this.marker.visible = this.frame.visible = !!t
+    if (!t) return
+    const { box: b } = t, top = t.id === 'counter' ? 1.08 : t.y - 0.02, h = t.id.startsWith('b') ? 0.42 : top
+    this.marker.position.set((b.x0 + b.x1) / 2, t.y + 0.25 + Math.sin(this.time * 4) * 0.05, (b.z0 + b.z1) / 2)
+    this.marker.rotation.y = this.time * 1.5
+    this.frame.position.set((b.x0 + b.x1) / 2, h / 2, (b.z0 + b.z1) / 2)
+    this.frame.scale.set(b.x1 - b.x0 + 0.06, h, b.z1 - b.z0 + 0.06)
+  }
+
+  private place(dt: number): void {
+    const [x, z] = this.position, back: Point = [Math.sin(this.yaw), Math.cos(this.yaw)], flat = Math.cos(this.pitch)
+    const room = cameraRoom(this.position, back, 3.4 * flat) / Math.max(flat, 0.3)
+    // Snap in when something is in the way, ease back out.
+    this.distance = room < this.distance ? room : this.distance + (room - this.distance) * Math.min(1, dt * 5)
+    const d = this.distance, cx = x + back[0] * d * flat, cz = z + back[1] * d * flat
+    const roofed = [FLOOR, STOREROOM].some(r => cx > r.x0 - 0.3 && cx < r.x1 + 0.3 && cz > r.z0 - 0.3 && cz < r.z1 + 0.3)
+    let cy = 1.75 + Math.sin(this.pitch) * d
+    cy = Math.max(0.25, roofed ? Math.min(cy, HEIGHT - 0.35) : cy)
+    const side = 0.62 * Math.min(1, d / 2)
+    this.camera.position.set(cx + back[1] * side, cy, cz - back[0] * side)
+    this.camera.lookAt(x - back[0] * 2 + back[1] * side, 1.6 - Math.sin(this.pitch) * 1.4, z - back[1] * 2 - back[0] * side)
+    this.player.root.visible = d > 0.75
+  }
+
+  private unit(id: string): Mesh { const m = new Mesh(goods(id), solid); m.castShadow = true; m.receiveShadow = true; return m }
+  /** One mesh for many pieces, so full shelves cost no more to draw than empty ones. */
+  private join(all: BufferGeometry[]): Mesh {
+    const m = new Mesh(mergeGeometries(all), solid)
+    for (const g of all) g.dispose()
+    m.castShadow = m.receiveShadow = true
+    return m
+  }
+  private empty(g: Group): void { g.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() }); g.clear() }
+  private box(p: Pile): Mesh {
+    const all = [crateShape.clone()]
+    for (let i = 0; i < Math.min(p.qty, 9); i++) all.push(goods(p.item).clone().rotateY(i).translate((i % 3 - 1) * 0.16, 0.22, (Math.floor(i / 3) - 1) * 0.16))
+    return this.join(all)
+  }
+
+  private goods(s: GameState): void {
+    const w = s.world!, key = JSON.stringify([w.shelves, w.crates])
+    if (key !== this.drawn) {
+      this.drawn = key
+      this.empty(this.fixed)
+      w.shelves.forEach((slots, i) => {
+        const p = SHELVES[i], g = new Group(), all = [shelfShape.clone()]
+        g.position.set(p.x, 0, p.z)
+        g.rotation.y = Math.atan2(p.dx, p.dz)
+        slots.forEach((pile, k) => {
+          if (!pile) return
+          for (let n = 0; n < pile.qty; n++) {
+            all.push(goods(pile.item).clone().translate((k % 2 ? 0.59 : -0.59) + ((n % 5) - 2) * 0.205, BOARDS[[1, 2, 0][Math.floor(k / 2)]], 0.14 - Math.floor(n / 5) * 0.27))
+          }
+        })
+        g.add(this.join(all))
+        this.fixed.add(g)
+      })
+      for (const c of w.crates) { const g = this.box(c); g.position.set(c.x, 0, c.z); g.rotation.y = (c.x * 7 + c.z * 3) % 0.5; this.fixed.add(g) }
+    }
+    const held = w.hands ? `${w.hands.item}${w.hands.qty}` : ''
+    if (held !== this.heldKey) {
+      this.heldKey = held
+      this.empty(this.load)
+      if (w.hands) { const g = this.box(w.hands); g.scale.setScalar(0.8); this.load.add(g) }
+    }
+  }
+
+  private customers(s: GameState, at: number, dt: number, running: number): void {
+    const here = new Set<string>()
+    for (const c of s.world!.customers) {
+      here.add(c.id)
+      let v = this.walkers.get(c.id)
+      const p = whereIs(c, at)
+      if (!v) this.walkers.set(c.id, (v = this.welcome(c)))
+      const { root } = v.person
+      const speed = running ? Math.hypot(p.x - root.position.x, p.z - root.position.z) / Math.max(dt, 0.001) : 0
+      root.position.set(p.x, 0, p.z)
+      if (p.walking) v.person.turn(p.dx, p.dz, dt)
+      else if (c.state === 'queue') v.person.turn(c.place ? 0 : 1, c.place ? -1 : 0, dt)
+      else if (c.state === 'browsing') v.person.turn(-SHELVES[c.shelf].dx, -SHELVES[c.shelf].dz, dt)
+      const carries = c.item && (c.place >= 0 || c.mood === 'happy') ? c.item : ''
+      v.person.animate(dt, p.walking ? speed : 0, !!carries)
+      if (carries !== v.held) { v.held = carries; v.load.clear(); if (carries) for (let i = 0; i < c.qty; i++) { const u = this.unit(carries); u.position.set((i % 2) * 0.13 - (c.qty > 1 ? 0.065 : 0), Math.floor(i / 2) * 0.12, 0); v.load.add(u) } }
+      const left = (c.until - at) / 130
+      v.bar.visible = v.back.visible = c.state === 'queue'
+      v.bar.scale.x = 0.4 * Math.min(1, Math.max(0.02, left))
+      v.bar.material.color.set(c.haggles ? '#ffc861' : left < 0.3 ? '#ff6b52' : '#9ad08f')
+    }
+    for (const [id, v] of this.walkers) if (!here.has(id)) { v.person.dispose(); this.walkers.delete(id) }
+  }
+
+  private welcome(c: Customer): Walker {
+    const person = new Person(c.look), load = new Group()
+    load.position.set(0, 1.02, 0.5)
+    const sprite = (color: string, h: number, order: number) => { const m = new Sprite(new SpriteMaterial({ color, depthTest: false, transparent: true, fog: false })); m.position.y = 2.15; m.scale.set(0.44, h, 1); m.renderOrder = order; return m }
+    const back = sprite('#14110d', 0.075, 5), bar = sprite('#9ad08f', 0.04, 6)
+    person.root.add(back, bar, load)
+    this.stage.scene.add(person.root)
+    return { person, bar, back, held: '', load }
+  }
+
+  /** Clears everything tied to one game, before another is shown. */
+  reset(): void {
+    for (const v of this.walkers.values()) v.person.dispose()
+    this.walkers.clear()
+    this.drawn = this.heldKey = ''
+    this.empty(this.load)
+    this.empty(this.fixed)
+    this.position = [...START]
+    this.yaw = Math.PI / 2
+    this.pitch = 0.22
+    this.player.root.rotation.y = -Math.PI / 2
+    this.still()
+  }
+}

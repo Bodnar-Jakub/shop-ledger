@@ -5,18 +5,27 @@ import { _electron, type ElectronApplication, type Page } from 'playwright'
 
 export const dataDir = () => mkdtempSync(join(tmpdir(), 'shop-ledger-'))
 
-export async function launch(data: string): Promise<{ app: ElectronApplication; page: Page; errors: string[] }> {
+/** This machine has no graphics card, so tests draw in software. */
+const SOFTWARE = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+
+export async function launch(data: string, flags = SOFTWARE): Promise<{ app: ElectronApplication; page: Page; errors: string[] }> {
   const packaged = process.env.PACKAGED_APP
   const env: Record<string, string> = { ...(process.env as Record<string, string>), SHOP_LEDGER_DATA: data }
   delete env.NODE_OPTIONS
   delete env.ELECTRON_RUN_AS_NODE
-  const app = await _electron.launch(packaged ? { executablePath: packaged, args: ['--no-sandbox'], env } : { args: ['--no-sandbox', process.cwd()], env })
+  const app = await _electron.launch(packaged ? { executablePath: packaged, args: ['--no-sandbox', ...flags], env } : { args: ['--no-sandbox', ...flags, process.cwd()], env })
   const page = await app.firstWindow()
   page.setDefaultTimeout(5000)
   const errors: string[] = []
   page.on('pageerror', e => errors.push(String(e)))
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
-  await page.waitForSelector('#app > *')
+  await page.waitForSelector('main.title')
+  // Drawing in software is slow, so tests use the lightest graphics in a small window.
+  await resize(app, 960, 600)
+  await page.evaluate(() => localStorage.setItem('options', JSON.stringify({ quality: 'low' })))
+  await page.reload()
+  await page.waitForSelector('main.title')
+  await page.waitForTimeout(300)
   return { app, page, errors }
 }
 

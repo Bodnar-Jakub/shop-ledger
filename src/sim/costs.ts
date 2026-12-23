@@ -20,7 +20,7 @@ export function payBills(s: GameState): void {
   post(s, -rent(s), { kind: 'rent', note: 'Rent and upkeep' })
   for (const k of s.clerks) post(s, -k.wage, { kind: 'wage', clerk: k.id, note: `Wage for ${k.name}` })
   if (s.loan) post(s, -interest(s), { kind: 'interest', note: 'Loan interest' })
-  log(s, 'info', 'Paid rent, wages and interest', -total)
+  log(s, 'info', s.world ? 'Paid rent and upkeep' : 'Paid rent, wages and interest', -total)
   s.reputation += (50 - s.reputation) * 0.02
   s.reputation = clamp(s.reputation, 0, 100)
 }

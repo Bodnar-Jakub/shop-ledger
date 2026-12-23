@@ -1,0 +1,47 @@
+import { nextPayment } from '../sim/campaign'
+import { rent, interest } from '../sim/costs'
+import { netByDay } from '../sim/reports'
+import { clockOf, dayOf } from '../sim/state'
+import type { GameState } from '../sim/types'
+import { gold, name, signed } from './format'
+import { open, setSpeed, togglePause, useUi } from './store'
+
+export function TopBar({ s }: { s: GameState }) {
+  const { speed } = useUi()
+  const today = netByDay(s).at(-1)!.net
+  return <header class="top">
+    <div class="when"><b>Day {dayOf(s.tick)}</b> <span data-testid="clock">{clockOf(s.tick)}</span></div>
+    <div class="speeds" role="group" aria-label="Speed">
+      <button class={speed === 0 ? 'on' : ''} title="Space" onClick={togglePause}>{speed === 0 ? 'Stopped' : 'Stop'}</button>
+      {([1, 2, 4] as const).map(x => <button key={x} class={speed === x ? 'on' : ''} onClick={() => setSpeed(x)}>{x}x</button>)}
+    </div>
+    <div class="stat"><span>Gold</span><b data-testid="gold" class={s.gold < 0 ? 'neg' : 'gold'}>{gold(s.gold)}</b></div>
+    <div class="stat"><span>Profit today</span><b class={today < 0 ? 'neg' : 'pos'}>{signed(today)}</b></div>
+    <div class="stat"><span>Bills tonight</span><b>{gold(rent(s) + interest(s))}</b></div>
+    <div class="stat"><span>Reputation</span><b>{Math.round(s.reputation)}</b></div>
+    {s.campaign.debtLeft > 0 && <div class="stat"><span>Next debt payment</span><b>{gold(nextPayment(s))}</b></div>}
+    <button class="ledger" onClick={() => open({ kind: 'ledger' })}><kbd>Tab</kbd> Ledger</button>
+  </header>
+}
+
+/** What you see while walking: hands, what E does, what just happened. */
+export function Hud({ s }: { s: GameState }) {
+  const { prompt, speed, held, guide, panel } = useUi()
+  const w = s.world!
+  const waiting = w.customers.filter(c => c.state === 'queue').length
+  const empty = w.shelves.flat().filter(x => !x).length
+  return <div class="hud">
+    <ol class="feed" aria-label="Shop log">{s.log.slice(-5).map((l, i) => <li key={`${s.log.length}-${i}`} class={l.tone}>{l.text}{l.amount !== undefined && <b class={l.amount < 0 ? 'neg' : 'pos'}> {signed(l.amount)}</b>}</li>)}</ol>
+    <div class="centre">
+      {speed === 0 && held === 0 && guide < 0 && <p class="stopped">Time is stopped. Click or press <kbd>Space</kbd> to go on.</p>}
+      {prompt && !panel && <p class="prompt" data-testid="prompt"><kbd>E</kbd> {prompt}</p>}
+      {w.hands && <p class="hands" data-testid="hands">Carrying {name(w.hands.item)} x{w.hands.qty} <small><kbd>Q</kbd> put down</small></p>}
+    </div>
+    <ul class="needs" aria-label="To do">
+      {waiting > 0 && <li class="gold">{waiting} at the counter</li>}
+      {w.crates.length > 0 && <li>{w.crates.length} {w.crates.length === 1 ? 'crate' : 'crates'} to carry in</li>}
+      {w.deliveries.length > 0 && <li>{w.deliveries.length} {w.deliveries.length === 1 ? 'order' : 'orders'} on the way</li>}
+      {empty > 0 && <li>{empty} empty shelf {empty === 1 ? 'space' : 'spaces'}</li>}
+    </ul>
+  </div>
+}
