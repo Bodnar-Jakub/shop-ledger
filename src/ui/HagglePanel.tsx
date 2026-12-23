@@ -1,0 +1,64 @@
+import { useEffect, useState } from 'preact/hooks'
+import { ITEMS } from '../sim/catalog'
+import type { Haggle } from '../sim/haggle'
+import { marketPrice } from '../sim/market'
+import { available, avgCost } from '../sim/stock'
+import type { GameState } from '../sim/types'
+import { Draft } from './fields'
+import { gold, name } from './format'
+import type { HaggleCommand } from '../sim/haggle'
+import { notify, send as sendCommand } from './store'
+
+/** Sends a move and, once the haggle is over, says how close to the limit it came. */
+function haggling(s: GameState, h: Haggle) {
+  return (c: HaggleCommand) => {
+    if (!sendCommand(c)) return
+    const r = s.haggleResults.find(x => x.id === h.id)
+    if (!r) return
+    if (!r.price) notify(c.type === 'haggleRefuse' ? 'You turned them down.' : `${r.customer} walked away. Their limit was ${gold(r.best)}.`, 'info')
+    else if (r.side === 'sell') notify(`Sold for ${gold(r.price)}. Their limit was ${gold(r.best)}, and a clerk would have got ${gold(r.clerkPrice)}.`, 'good')
+    else notify(`Bought for ${gold(r.price)}. They would have gone down to ${gold(r.best)}.`, 'good')
+  }
+}
+
+export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
+  const send = haggling(s, h)
+  const selling = h.side === 'sell'
+  const market = marketPrice(s, h.item)
+  const [price, setPrice] = useState('')
+  const [extra, setExtra] = useState('')
+  useEffect(() => { setPrice(String(Math.round((h.offer + market) / 2))) }, [h.id, h.offer])
+  const extras = ITEMS.filter(i => i.id !== h.item && available(s, i.id) > 0 && marketPrice(s, i.id) <= market)
+  const counter = () => send({ type: 'haggleCounter', id: h.id, price: price as never })
+  return (
+    <div class="haggle">
+      <blockquote>“{h.reply}”</blockquote>
+      <dl class="facts">
+        <dt>Clue</dt><dd>{h.clue}</dd>
+        <dt>Patience</dt><dd aria-label={`${h.patience} left`}>{'●'.repeat(h.patience)}{'○'.repeat(Math.max(0, 3 - h.patience))}</dd>
+        {selling && <><dt>You paid</dt><dd>{gold(avgCost(s, h.item))}</dd></>}
+        <dt>Market</dt><dd>about {gold(market)}</dd>
+        {h.bundle && <><dt>Added</dt><dd>{name(h.bundle)}</dd></>}
+      </dl>
+      <div class="row">
+        <button class="primary" onClick={() => send({ type: 'haggleCounter', id: h.id, price: h.offer })}>{selling ? 'Accept' : 'Pay'} {gold(h.offer)}</button>
+        <Draft label="Your price" value={price} set={setPrice} enter={counter} />
+        <button onClick={counter}>Counter</button>
+      </div>
+      <div class="row">
+        <button onClick={() => send({ type: 'haggleQuality', id: h.id })}>{selling ? 'Point out quality' : 'Point out flaws'}</button>
+        <button onClick={() => send({ type: 'haggleRefuse', id: h.id })}>Refuse</button>
+      </div>
+      {selling && !h.bundle && extras.length > 0 && (
+        <div class="row">
+          <select aria-label="Item to add" value={extra} onChange={e => setExtra(e.currentTarget.value)}>
+            <option value="">Add an item...</option>
+            {extras.map(i => <option key={i.id} value={i.id}>{i.name} ({gold(marketPrice(s, i.id))})</option>)}
+          </select>
+          <button disabled={!extra} onClick={() => send({ type: 'haggleBundle', id: h.id, item: extra })}>Add to deal</button>
+        </div>
+      )}
+      <p class="hint">Leave it and a clerk will {selling ? 'close the sale for you' : 'let them move on'}.</p>
+    </div>
+  )
+}

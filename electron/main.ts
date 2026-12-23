@@ -4,6 +4,9 @@ import { SaveFiles } from './files'
 
 // Tests use their own folder so they never touch real saves.
 if (process.env.SHOP_LEDGER_DATA) app.setPath('userData', process.env.SHOP_LEDGER_DATA)
+// No spell-check downloads, updates or other traffic from the browser engine.
+app.commandLine.appendSwitch('disable-background-networking')
+app.commandLine.appendSwitch('disable-component-update')
 const saves = new SaveFiles(join(app.getPath('userData'), 'saves'))
 
 /** Answers on the event itself, so a save made while closing finishes in time. */
@@ -19,7 +22,7 @@ answer('saves:write', (slot, text) => saves.write(slot, text))
 function open(): void {
   const win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 1180, minHeight: 700, backgroundColor: '#14181a', title: 'Shop Ledger',
-    webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', e => e.preventDefault())

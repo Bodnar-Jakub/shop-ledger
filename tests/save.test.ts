@@ -10,7 +10,7 @@ import type { GameState } from '../src/sim/types'
 
 function played(seed: number, days: number): GameState {
   const s = newGame(seed)
-  for (let t = 0; t < days * 720; t++) { tick(s); if (t % 10 === 0) for (const c of BOTS.careful(s)) apply(s, c) }
+  for (let t = 0; t < days * 720; t++) { tick(s); if (s.tick % 10 === 0) for (const c of BOTS.careful(s)) apply(s, c) }
   return s
 }
 
