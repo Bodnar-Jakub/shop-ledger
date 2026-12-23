@@ -41,7 +41,7 @@ const TRAITS: Record<Personality, Traits> = {
   hurried: { limit: 1.27, patience: [1, 2], quality: -0.04, bundle: 0.55, accept: 0.75, clues: ['Keeps glancing at the door', 'Their caravan leaves within the hour'] },
   proud: { limit: 1.14, patience: [2, 3], quality: 0.13, bundle: 0.5, accept: 0.4, clues: ['Wears their guild badge high', 'Mentions their famous patron twice'] },
   thrifty: { limit: 1.03, patience: [2, 3], quality: 0.01, bundle: 1.15, accept: 0.35, clues: ['Counts their coins before speaking', 'Asks what else is on sale'] },
-  friendly: { limit: 1.13, patience: [3, 3], quality: 0.05, bundle: 0.95, accept: 0.55, clues: ['Asks how business is going', 'Remembers your name'] },
+  friendly: { limit: 1.13, patience: [3, 3], quality: 0.05, bundle: 1.05, accept: 0.6, clues: ['Asks how business is going', 'Remembers your name'] },
 }
 
 const roundUpTo = (h: Haggle, x: number) => (h.side === 'sell' ? Math.min(h.maxPrice, Math.round(x)) : Math.max(h.maxPrice, Math.round(x)))
@@ -49,7 +49,7 @@ const roundUpTo = (h: Haggle, x: number) => (h.side === 'sell' ? Math.min(h.maxP
 /** The price a clerk reaches, or 0 when no deal is possible. */
 export function clerkResult(s: GameState, h: Haggle): number {
   const skill = s.clerks.reduce((a, k) => Math.max(a, k.skill), 0)
-  const price = Math.round(h.offer + (h.maxPrice - h.offer) * (0.5 + 0.4 * skill))
+  const price = Math.round(h.offer + (h.maxPrice - h.offer) * (0.3 + 0.25 * skill))
   if (h.side === 'buy') return price
   const floor = floorPrice(s, h.item)
   return floor > h.maxPrice ? 0 : Math.max(floor, price)

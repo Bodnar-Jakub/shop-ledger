@@ -42,7 +42,7 @@ const LIMIT: Record<string, { ask: number; first: 'counter' | 'quality' | 'bundl
   'Keeps glancing at the door': { ask: 1.2, first: 'counter' }, 'Their caravan leaves within the hour': { ask: 1.2, first: 'counter' },
   'Wears their guild badge high': { ask: 1.15, first: 'quality' }, 'Mentions their famous patron twice': { ask: 1.15, first: 'quality' },
   'Counts their coins before speaking': { ask: 1.0, first: 'bundle' }, 'Asks what else is on sale': { ask: 1.0, first: 'bundle' },
-  'Asks how business is going': { ask: 1.08, first: 'bundle' }, 'Remembers your name': { ask: 1.08, first: 'bundle' },
+  'Asks how business is going': { ask: 1.08, first: 'counter' }, 'Remembers your name': { ask: 1.08, first: 'counter' },
 }
 
 function haggle(s: GameState, h: Haggle, push: number): Command | null {
@@ -61,6 +61,8 @@ function haggle(s: GameState, h: Haggle, push: number): Command | null {
     if (extra) return { type: 'haggleBundle', id: h.id, item: extra.id }
   }
   if (h.patience >= 2 && read.first === 'quality' && !h.reply.startsWith('A fair')) return { type: 'haggleQuality', id: h.id }
+  // With one move left, another counter risks losing the sale. Hurried customers often start there, and have room to give.
+  if (h.patience < 2 && read.first !== 'counter') return { type: 'haggleCounter', id: h.id, price: h.offer }
   const total = market + (h.bundle ? marketPrice(s, h.bundle) : 0)
   return { type: 'haggleCounter', id: h.id, price: Math.max(h.offer, Math.round(total * read.ask * push * (h.patience < 2 ? 0.95 : 1))) }
 }
