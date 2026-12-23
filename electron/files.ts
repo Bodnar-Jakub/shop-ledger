@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const SLOTS = ['auto', '1', '2', '3'] as const
+export const SLOTS = ['auto', 'backup', '1', '2', '3'] as const
 export interface SaveInfo { slot: string; damaged: boolean; day?: number; gold?: number; milestone?: number }
 
 export class SaveFiles {

@@ -105,13 +105,12 @@ function close(s: GameState, h: Haggle, price: number, byPlayer: boolean): void 
   log(s, 'good', `${who} sold ${name}${h.bundle ? ` and ${byId(h.bundle).name}` : ''} to ${h.customer}`, price)
 }
 
-/** Uses up patience. When it runs out the customer settles at their last offer. */
+/** Uses up patience. When it runs out a buyer settles at their last offer; a seller leaves, so gold is never spent unasked. */
 function spend(s: GameState, h: Haggle, reply: string): Result {
   h.patience--
   h.reply = reply
   if (h.patience <= 0) {
-    const affordable = h.side === 'sell' ? h.offer >= avgCost(s, h.item) : (s.gold >= h.offer && space(s) > 0)
-    close(s, h, affordable ? h.offer : 0, true)
+    close(s, h, h.side === 'sell' && h.offer >= avgCost(s, h.item) ? h.offer : 0, true)
   }
   return OK
 }
@@ -163,6 +162,7 @@ export function applyHaggle(s: GameState, c: HaggleCommand): Result {
       h.bundle = c.item
       const extra = marketPrice(s, c.item) * t.bundle
       h.maxPrice += Math.round(extra)
+      h.clerkPrice += marketPrice(s, c.item)
       h.offer = roundUpTo(h, h.offer + extra * 0.95 + (h.maxPrice - extra - h.offer) * clamp(t.bundle - 0.7, 0, 0.5))
       return spend(s, h, t.bundle > 1 ? `Now that is a bargain. ${h.offer} for both.` : `${h.offer} for the pair.`)
     }

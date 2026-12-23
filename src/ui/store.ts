@@ -10,7 +10,7 @@ interface Saves { list(): SaveInfo[]; read(slot: string): string | null; write(s
 
 /** Used only when the page runs in a plain browser during development. */
 const browserSaves: Saves = {
-  list: () => ['auto', '1', '2', '3'].flatMap((slot): SaveInfo[] => {
+  list: () => ['auto', 'backup', '1', '2', '3'].flatMap((slot): SaveInfo[] => {
     const text = localStorage.getItem(`save-${slot}`)
     if (!text) return []
     const r = deserialize(text)
@@ -93,6 +93,7 @@ function begin(s: GameState): void {
   ui.screen = 'Stock'
 }
 export function start(seed: number): void {
+  backUp()
   begin(newGame(seed))
   ui.guide = 0
   changed()
@@ -101,17 +102,27 @@ export function leave(): void { save('auto', true); ui.game = null; ui.speed = 0
 
 export function listSaves(): SaveInfo[] { try { return saves.list() } catch { return [] } }
 export function save(slot: string, quiet = false): void {
-  if (!ui.game) return
+  // A bankrupt shop has no future, so it must not replace a save that does.
+  if (!ui.game || ui.game.campaign.mode === 'bankrupt') return
   try {
     saves.write(slot, serialize(ui.game))
     if (!quiet) notify(`Saved to slot ${slot}.`, 'good')
   } catch { notify('The game could not be saved. Check that the disk is not full.', 'bad') }
+}
+/** Keeps the autosave from being lost when something is about to replace it. Barely started games are not worth keeping. */
+function backUp(): void {
+  try {
+    const text = saves.read('auto')
+    const r = text === null ? null : deserialize(text)
+    if (text !== null && r?.ok && dayOf(r.state.tick) > 2) saves.write('backup', text)
+  } catch { /* the game itself is unaffected */ }
 }
 export function load(slot: string): void {
   let text: string | null = null
   try { text = saves.read(slot) } catch { /* reported below */ }
   const r = text === null ? { ok: false as const, error: 'That save could not be found.' } : deserialize(text)
   if (!r.ok) { notify(r.error, 'bad'); return }
+  if (ui.game) { save('auto', true); backUp() }
   begin(r.state)
   ui.guide = -1
   changed()
@@ -125,6 +136,8 @@ function step(s: GameState): string | null {
   const day = dayOf(s.tick)
   tick(s)
   if (dayOf(s.tick) !== day) {
+    // The last autosave from before the trouble started is the way back.
+    if (s.campaign.warningDays === 1 && warningDays === 0) backUp()
     save('auto', true)
     if (ui.pauseOn.day) return `Day ${dayOf(s.tick)} begins.`
   }

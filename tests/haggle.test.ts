@@ -119,3 +119,21 @@ test('bad prices and ended haggles are refused', () => {
   expect(apply(s, { type: 'haggleCounter', id: h.id, price: 10 }).ok).toBe(false)
   expect(s.gold).toBe(gold)
 })
+
+test('pointing out flaws never buys anything by itself', () => {
+  for (let seed = 0; seed < 300; seed++) {
+    const [s, h] = setup(seed, 'buy')
+    const gold = s.gold
+    while (live(s, h)) apply(s, { type: 'haggleQuality', id: h.id })
+    expect(s.gold).toBe(gold)
+  }
+})
+
+test('the clerk comparison includes an item added to the deal', () => {
+  for (let seed = 0; seed < 50; seed++) {
+    const [s, h] = setup(seed)
+    const alone = h.clerkPrice, extra = marketPrice(s, 'tonic')
+    apply(s, { type: 'haggleBundle', id: h.id, item: 'tonic' })
+    expect((result(s, h) ?? h).clerkPrice).toBe(alone + extra)
+  }
+})

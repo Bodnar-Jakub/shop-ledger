@@ -58,7 +58,7 @@ export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
           <button disabled={!extra} onClick={() => send({ type: 'haggleBundle', id: h.id, item: extra })}>Add to deal</button>
         </div>
       )}
-      <p class="hint">Leave it and a clerk will {selling ? 'close the sale for you' : 'let them move on'}.</p>
+      <p class="hint">{selling ? 'Out of patience, they settle at their last offer or leave.' : 'Out of patience, they leave.'} Leave it and a clerk will {selling ? 'close the sale for you' : 'let them move on'}.</p>
     </div>
   )
 }

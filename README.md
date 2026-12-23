@@ -20,7 +20,7 @@ Only the Linux version has been run. The Windows and macOS versions were built f
 | O | Open the next opportunity |
 | Esc | Close the open opportunity |
 
-Everything works while paused. The game saves itself at the end of each day and when you close it, and there are three more save slots in Settings. It never connects to the internet.
+Everything works while paused. The game saves itself at the end of each day and when you close it, and there are a backup of your previous autosave plus three save slots in Settings. It never connects to the internet.
 
 ## Development
 

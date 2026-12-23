@@ -51,8 +51,8 @@ export function Reports({ s }: { s: GameState }) {
       <div class="tabs small" role="group" aria-label="Group by">{(Object.keys(KEYS) as Key[]).map(k => <button key={k} class={k === key ? 'on' : ''} onClick={() => { setKey(k); setOpen(null) }}>{KEYS[k]}</button>)}</div>
       <label>Last <select aria-label="Period" value={days} onChange={e => setDays(Number(e.currentTarget.value))}>{[1, 7, 30].map(d => <option key={d} value={d}>{d === 1 ? 'today' : `${d} days`}</option>)}</select></label>
       <span>Trading profit <b data-testid="trading">{signed(total)}</b></span>
-      <span>Your haggles <b>{mine.length}</b>{mine.length > 0 && <>, {signed(sum(r => r.price - r.clerkPrice))} against clerks, {gold(sum(r => r.best - r.price))} left on the table</>}</span>
-      <span>Missions <b>{back.filter(r => r.success).length} of {back.length}</b> won, returned {gold(back.reduce((a, r) => a + r.value - r.cost, 0))}</span>
+      <span>Your recent haggles <b>{mine.length}</b>{mine.length > 0 && <>, {signed(sum(r => r.price - r.clerkPrice))} against clerks, {gold(sum(r => r.best - r.price))} left on the table</>}</span>
+      <span>Recent missions <b>{back.filter(r => r.success).length} of {back.length}</b> won, returned {gold(back.reduce((a, r) => a + r.value - r.cost, 0))}</span>
     </div>
     {row ? <>
       <div class="tools"><button onClick={() => setOpen(null)}>Back to all</button><b>{label(s, key, row)}: {signed(row.profit)} from {row.entries.length} entries</b>{row.entries.length > LIMIT && <span>Showing the latest {LIMIT}.</span>}</div>
