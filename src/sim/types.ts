@@ -1,5 +1,7 @@
+import type { Campaign, CampaignCommand } from './campaign'
 import type { ChainProgress, Champion, ChampionCommand, Mission, MissionReport } from './champion'
 import type { Clerk, ClerkCommand } from './clerks'
+import type { LoanCommand } from './costs'
 import type { MarketEvent } from './events'
 import type { Haggle, HaggleCommand, HaggleResult } from './haggle'
 import type { LogLine } from './log'
@@ -7,6 +9,7 @@ import type { Market } from './market'
 import type { Opportunity, OpportunityCommand } from './opportunities'
 import type { RuleCommand, Rules } from './rules'
 import type { StockLine } from './stock'
+import type { CraftCommand, CraftJob } from './workshop'
 
 export interface Cause {
   kind: string
@@ -51,12 +54,17 @@ export interface GameState {
   missions: Mission[]
   missionReports: MissionReport[]
   chain: ChainProgress
+  crafting: CraftJob[]
+  crafted: number
+  loan: number
+  upgrades: string[]
+  campaign: Campaign
   /** Today's counters, and yesterday's for the reports. */
   stats: Stats
   lastStats: Stats
 }
 
-export type Command = RuleCommand | ClerkCommand | HaggleCommand | OpportunityCommand | ChampionCommand
+export type Command = RuleCommand | ClerkCommand | HaggleCommand | OpportunityCommand | ChampionCommand | LoanCommand | CraftCommand | CampaignCommand
 export type Result = { ok: true } | { ok: false; error: string }
 export const OK: Result = { ok: true }
 export const fail = (error: string): Result => ({ ok: false, error })

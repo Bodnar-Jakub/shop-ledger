@@ -1,0 +1,43 @@
+import { post } from './ledger'
+import { log } from './log'
+import { clamp } from './state'
+import { TUNE } from './tuning'
+import { fail, type GameState, OK, type Result } from './types'
+import { MAX_PRICE } from './rules'
+import { wholeNumber } from './validate'
+
+export type LoanCommand = { type: 'takeLoan'; amount: number } | { type: 'repayLoan'; amount: number }
+
+export const rent = (s: GameState) => Math.round(TUNE.rent + s.shop.capacity * 0.08 + s.shop.districts.length * 28 + (s.shop.shops - 1) * 70)
+export const interest = (s: GameState) => Math.ceil(s.loan * 0.02)
+export const loanLimit = (s: GameState) => 500 + s.campaign.milestone * 700
+export const dailyBills = (s: GameState) => rent(s) + interest(s) + s.clerks.reduce((a, k) => a + k.wage, 0)
+
+export function payBills(s: GameState): void {
+  const total = dailyBills(s)
+  post(s, -rent(s), { kind: 'rent', note: 'Rent and upkeep' })
+  for (const k of s.clerks) post(s, -k.wage, { kind: 'wage', clerk: k.id, note: `Wage for ${k.name}` })
+  if (s.loan) post(s, -interest(s), { kind: 'interest', note: 'Loan interest' })
+  log(s, 'info', 'Paid rent, wages and interest', -total)
+  s.reputation += (50 - s.reputation) * 0.02
+  s.reputation = clamp(s.reputation, 0, 100)
+}
+
+export function applyLoan(s: GameState, c: LoanCommand): Result {
+  const amount = wholeNumber(c.amount, 1, MAX_PRICE)
+  if (amount === null) return fail('Amount must be a whole number of 1 or more.')
+  if (c.type === 'takeLoan') {
+    if (s.loan + amount > loanLimit(s)) return fail(`The bank lends you up to ${loanLimit(s)} in total.`)
+    s.loan += amount
+    post(s, amount, { kind: 'loan', note: 'Loan taken' })
+    log(s, 'info', 'Loan taken', amount)
+    return OK
+  }
+  if (!s.loan) return fail('You have no loan.')
+  const paid = Math.min(amount, s.loan)
+  if (paid > s.gold) return fail('Not enough gold.')
+  s.loan -= paid
+  post(s, -paid, { kind: 'loan', note: 'Loan repaid' })
+  log(s, 'info', 'Loan repaid', -paid)
+  return OK
+}
