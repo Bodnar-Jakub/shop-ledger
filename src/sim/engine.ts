@@ -18,7 +18,7 @@ const noStats = (): Stats => ({ visitors: 0, sales: 0, noStock: 0, tooDear: 0, l
 export function newGame(seed: number): GameState {
   const s = {
     version: 1, seed, rng: seed | 0, tick: 0, nextId: 1, gold: 600, startGold: 600, ledger: [], totals: [], log: [],
-    contacts: 0, reputation: 50, queue: 0, haggles: [], haggleResults: [], opportunities: [], crafting: [], crafted: 0, loan: 0, upgrades: [], stats: noStats(), lastStats: noStats(),
+    contacts: 0, reputation: 50, queue: 0, haggles: [], haggleResults: [], opportunities: [], dealPool: 2, sideDeals: 0, crafting: [], crafted: 0, loan: 0, upgrades: [], stats: noStats(), lastStats: noStats(),
     shop: { capacity: 140, workshop: false, districts: [], shops: 1, clerkSlots: 2 },
   } as unknown as GameState
   initCampaign(s)
@@ -32,6 +32,7 @@ export function newGame(seed: number): GameState {
 
 function newDay(s: GameState): void {
   s.lastStats = s.stats
+  s.sideDeals = 0
   s.stats = noStats()
   spoilDaily(s)
   payBills(s)

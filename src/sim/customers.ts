@@ -7,6 +7,7 @@ import { rand, randInt } from './rng'
 import { floorPrice, listPrice } from './rules'
 import { clamp, DAY } from './state'
 import { available, takeStock } from './stock'
+import { TUNE } from './tuning'
 import type { GameState } from './types'
 
 const WANTS: [Category, number][] = [['food', 0.27], ['materials', 0.16], ['potions', 0.2], ['weapons', 0.14], ['armor', 0.13], ['curios', 0.1]]
@@ -25,13 +26,13 @@ export function willingness(s: GameState): number {
 }
 
 export const customersPerDay = (s: GameState) =>
-  28 * (0.6 + s.reputation / 125) * (1 + 0.3 * s.shop.districts.length) * (1 + 0.7 * (s.shop.shops - 1))
+  28 * (0.6 + s.reputation / 125) * (1 + 0.2 * s.shop.districts.length) * (1 + 0.7 * (s.shop.shops - 1))
 
 function choose(s: GameState): string | null {
   const category = wantedCategory(s)
   const options = ITEMS.filter(i => i.category === category && available(s, i.id) > 0)
   if (!options.length) return null
-  const weights = options.map(i => i.basePrice ** -0.35)
+  const weights = options.map(i => i.basePrice ** -TUNE.thrift)
   let r = rand(s) * weights.reduce((a, b) => a + b, 0)
   for (let i = 0; i < options.length; i++) if ((r -= weights[i]) < 0) return options[i].id
   return options[options.length - 1].id

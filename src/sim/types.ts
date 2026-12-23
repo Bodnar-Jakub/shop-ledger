@@ -50,6 +50,8 @@ export interface GameState {
   haggles: Haggle[]
   haggleResults: HaggleResult[]
   opportunities: Opportunity[]
+  dealPool: number
+  sideDeals: number
   champions: Champion[]
   missions: Mission[]
   missionReports: MissionReport[]

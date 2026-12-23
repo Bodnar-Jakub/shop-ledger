@@ -15,7 +15,9 @@ export function rollUp(s: GameState): void {
   let n = 0
   while (n < s.ledger.length && dayOf(s.ledger[n].tick) < oldest) n++
   if (!n) return
-  const index = new Map(s.totals.map(t => [`${t.day}|${t.kind}|${t.item ?? ''}`, t]))
+  // Days are rolled up in order, so only totals from the days being folded can match.
+  const from = dayOf(s.ledger[0].tick)
+  const index = new Map(s.totals.filter(t => t.day >= from).map(t => [`${t.day}|${t.kind}|${t.item ?? ''}`, t]))
   for (const e of s.ledger.splice(0, n)) {
     const day = dayOf(e.tick)
     const key = `${day}|${e.cause.kind}|${e.cause.item ?? ''}`

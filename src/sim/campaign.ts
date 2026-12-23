@@ -1,4 +1,4 @@
-import { addChampion } from './champion'
+import { addChampion, MAX_CONTACTS } from './champion'
 import { post } from './ledger'
 import { log } from './log'
 import { MAX_PRICE } from './rules'
@@ -63,6 +63,7 @@ export function applyCampaign(s: GameState, c: CampaignCommand): Result {
     s.campaign.debtLeft -= paid
     while (s.campaign.milestone < MILESTONES.length && nextPayment(s) === 0) {
       s.campaign.milestone++
+      s.contacts = Math.min(MAX_CONTACTS, s.contacts + 1)
       s.reputation = clamp(s.reputation + 5, 0, 100)
       log(s, 'good', `Milestone ${s.campaign.milestone} of ${MILESTONES.length} reached`)
     }

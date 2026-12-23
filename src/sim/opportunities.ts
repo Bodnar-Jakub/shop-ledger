@@ -8,6 +8,7 @@ import { between, pick, rand, randInt } from './rng'
 import { MAX_PRICE, supplied } from './rules'
 import { clamp, nextId } from './state'
 import { addStock, available, space } from './stock'
+import { TUNE } from './tuning'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
 
@@ -20,7 +21,7 @@ export type OpportunityData =
   | { kind: 'swing'; mode: 'buy' | 'sell'; item: string; price: number; max: number }
   | { kind: 'appraise'; item: string; real: string; price: number; fee: number; revealed: boolean }
   | { kind: 'champion'; champion: string; mission: string }
-export interface Opportunity { id: string; kind: OpportunityKind; title: string; low: number; high: number; endsAt: number; data: OpportunityData }
+export interface Opportunity { id: string; kind: OpportunityKind; title: string; low: number; high: number; endsAt: number; data: OpportunityData; /** Share of the deal pool it used, refunded if ignored. */ pool: number }
 export type OpportunityCommand =
   | { type: 'bidLot'; id: string; amount: number }
   | { type: 'fillOrder'; id: string }
@@ -33,18 +34,25 @@ const LOT_SOURCES = ['a ruined chapel', 'a bankrupt caravan', 'an old armory', '
 const FINDS = ['silver_ring', 'music_box', 'carved_idol', 'spyglass', 'star_chart', 'jade_mask', 'old_map']
 
 /** Bigger shops attract bigger deals. */
-export const scale = (s: GameState) => 1 + (s.shop.capacity - 140) / 260 + (s.shop.shops - 1) * 0.7 + s.contacts * 0.12
+export const scale = (s: GameState) => 1 + (s.shop.capacity - 140) / 450 + (s.shop.shops - 1) * 0.4 + s.contacts * 0.06
+
+/**
+ * Full-size deals arrive at a steady rate (the pool). Between them come small side deals,
+ * and after a few of those in one day only scraps, so pausing to click cannot farm profit.
+ */
+const appetite = (s: GameState) => (s.dealPool > 0 ? 1 : s.sideDeals < 8 ? 0.18 : 0.04)
+const size = (s: GameState) => scale(s) * appetite(s) * TUNE.dealSize
 
 type Draft = Pick<Opportunity, 'title' | 'low' | 'high' | 'data'> & { ticks: number }
 const goods = (s: GameState) => ITEMS.filter(i => supplied(s, i.id))
 const plain = (n: number, name: string) => `${n} x ${name}`
 
 function lot(s: GameState): Draft {
-  const budget = between(s, 90, 190) * scale(s)
+  const budget = Math.max(12, between(s, 90, 190) * size(s))
   const pool = ITEMS.filter(i => i.basePrice <= budget * 0.6 && i.category !== 'food' && !i.shelfLife)
   const contents: LotLine[] = []
   let value = 0
-  while (value < budget && contents.length < 6) {
+  while (value < budget && contents.length < Math.min(6, pool.length)) {
     const i = pick(s, pool)
     if (contents.some(c => c.item === i.id)) continue
     const qty = clamp(Math.floor((budget * between(s, 0.2, 0.5)) / i.basePrice), 1, 12)
@@ -64,8 +72,8 @@ function lot(s: GameState): Draft {
 }
 
 function order(s: GameState): Draft {
-  const i = pick(s, goods(s).filter(g => g.basePrice >= 14 && g.category !== 'curios'))
-  const qty = clamp(Math.round((between(s, 110, 230) * scale(s)) / i.basePrice), 1, 24)
+  const i = pick(s, goods(s).filter(g => g.basePrice >= 14 * appetite(s) && g.category !== 'curios'))
+  const qty = clamp(Math.round((between(s, 110, 230) * size(s)) / i.basePrice), 1, 24)
   const cost = wholesalePrice(s, i.id) * qty
   const reward = Math.round(marketPrice(s, i.id) * qty * between(s, 0.98, 1.2))
   const customer = pick(s, ['The garrison', 'The healers', 'A ship captain', 'The temple', 'A caravan master', 'The miners', 'A traveling circus', 'The harbor inn'])
@@ -76,9 +84,9 @@ function order(s: GameState): Draft {
 }
 
 function swing(s: GameState): Draft {
-  const i = pick(s, goods(s).filter(g => g.basePrice >= 9))
+  const i = pick(s, goods(s).filter(g => g.basePrice >= 9 * appetite(s) && g.basePrice <= Math.max(6, 200 * size(s))))
   const mode = rand(s) < 0.5 ? 'buy' : 'sell'
-  const max = clamp(Math.round((between(s, 90, 190) * scale(s)) / i.basePrice), 1, 30)
+  const max = clamp(Math.round((between(s, 90, 190) * size(s)) / i.basePrice), 1, 30)
   const market = marketPrice(s, i.id)
   const price = Math.max(1, Math.round(mode === 'buy' ? market * between(s, 0.36, 0.5) : market * between(s, 1.0, 1.25)))
   const profit = (mode === 'buy' ? market - price : price - wholesalePrice(s, i.id)) * max
@@ -120,27 +128,32 @@ function haggle(s: GameState): Draft | null {
 export function spawn(s: GameState, kind: Exclude<OpportunityKind, 'champion'>): Opportunity | null {
   const d = { haggle, lot, order, swing, appraise }[kind](s)
   if (!d) return null
-  const o: Opportunity = { id: nextId(s, 'o'), kind, title: d.title, low: d.low, high: d.high, endsAt: s.tick + d.ticks, data: d.data }
+  const o: Opportunity = { id: nextId(s, 'o'), kind, title: d.title, low: d.low, high: d.high, endsAt: s.tick + d.ticks, data: d.data, pool: s.dealPool > 0 ? 1 : 0 }
   s.opportunities.push(o)
+  if (o.pool) s.dealPool--
+  else s.sideDeals++
   return o
 }
 
 const MIX: [Exclude<OpportunityKind, 'champion'>, number][] = [['haggle', 0.34], ['lot', 0.17], ['order', 0.19], ['swing', 0.18], ['appraise', 0.12]]
-function spawnAny(s: GameState): void {
+export function spawnAny(s: GameState): void {
   let r = rand(s)
-  for (const [kind, weight] of MIX) if ((r -= weight) < 0) { if (spawn(s, kind)) return; break }
+  // One-off customers and finds only turn up when there is appetite for them.
+  if (s.dealPool > 0) for (const [kind, weight] of MIX) if ((r -= weight) < 0) { if (spawn(s, kind)) return; break }
   spawn(s, 'swing')
 }
 
 /** Drops finished ones, then refills at once so there is always something to do. */
 export function refresh(s: GameState): void {
+  for (const o of s.opportunities) if (o.endsAt <= s.tick && o.kind !== 'haggle') s.dealPool += o.pool // clerks finish ignored haggles
   s.opportunities = s.opportunities.filter(o => o.endsAt > s.tick && (o.data.kind !== 'haggle' || s.haggles.some(h => h.id === (o.data as { haggleId: string }).haggleId)))
   while (s.opportunities.length < 2) spawnAny(s)
 }
 
 export function tickOpportunities(s: GameState): void {
+  s.dealPool = Math.min(2, s.dealPool + TUNE.dealRegen)
   refresh(s)
-  if (s.opportunities.length < MAX_OPEN - 1 && rand(s) < 1 / 75) spawnAny(s)
+  if (s.dealPool > 0 && s.opportunities.length < MAX_OPEN - 1 && rand(s) < 1 / 75) spawnAny(s)
 }
 
 const remove = (s: GameState, o: Opportunity) => { s.opportunities = s.opportunities.filter(x => x !== o); refresh(s) }

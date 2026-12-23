@@ -49,7 +49,7 @@ export type ChampionCommand =
 
 export const SLOTS: Record<string, number> = { weapons: 1, armor: 2, potions: 1 }
 const LOSS = 0.3
-const MAX_CONTACTS = 6
+export const MAX_CONTACTS = 6
 
 export const gearPower = (id: string) => byId(id).gear?.power ?? (byId(id).category === 'potions' ? Math.round(byId(id).basePrice / 14) + 1 : 0)
 export const power = (c: Champion) => 6 + c.level * 4 + c.gear.reduce((a, g) => a + gearPower(g), 0)
@@ -212,7 +212,7 @@ function offer(s: GameState): void {
     const lose = c.gear.reduce((a, g) => a + marketPrice(s, g), 0)
     s.opportunities.push({
       id: nextId(s, 'o'), kind: 'champion', title: `${c.name} is ready: ${b.mission.name}`, low: -b.mission.cost - lose, high: Math.round(terms(b.mission).reward * 1.15 - b.mission.cost),
-      endsAt: Math.min(s.tick + 500, b.mission.endsAt), data: { kind: 'champion', champion: c.id, mission: b.mission.id },
+      endsAt: Math.min(s.tick + 500, b.mission.endsAt), data: { kind: 'champion', champion: c.id, mission: b.mission.id }, pool: 0,
     })
     return
   }

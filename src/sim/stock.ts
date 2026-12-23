@@ -7,7 +7,11 @@ import type { GameState } from './types'
 export interface Batch { qty: number; tick: number }
 export interface StockLine { qty: number; reserved: number; avgCost: number; batches: Batch[] }
 
-export const units = (s: GameState) => Object.values(s.stock).reduce((a, l) => a + l.qty, 0)
+export function units(s: GameState): number {
+  let n = 0
+  for (const id in s.stock) n += s.stock[id].qty
+  return n
+}
 export const stockValue = (s: GameState) => Math.round(Object.values(s.stock).reduce((a, l) => a + l.qty * l.avgCost, 0))
 export const space = (s: GameState) => Math.max(0, s.shop.capacity - units(s))
 export const available = (s: GameState, id: string) => (s.stock[id] ? s.stock[id].qty - s.stock[id].reserved : 0)

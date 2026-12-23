@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { apply, newGame, run } from '../src/sim/engine'
 import { marketPrice, wholesalePrice } from '../src/sim/market'
-import { type Opportunity, spawn } from '../src/sim/opportunities'
+import { type Opportunity, refresh, spawn, spawnAny } from '../src/sim/opportunities'
 import { addStock, available } from '../src/sim/stock'
 import type { GameState } from '../src/sim/types'
 
@@ -63,7 +63,7 @@ test.each(['haggle', 'lot', 'order', 'swing', 'appraise'] as const)('%s estimate
   let inside = 0, n = 0, total = 0
   for (let seed = 0; n < 1000 && seed < 6000; seed++) {
     const s = newGame(seed)
-    s.gold = 50_000; s.shop.capacity = 2000
+    s.gold = 50_000; s.shop.capacity = 2000; s.dealPool = 2
     addStock(s, 'mace', 3, wholesalePrice(s, 'mace'))
     const o = spawn(s, kind)
     if (!o) continue
@@ -121,4 +121,34 @@ test('ignoring everything costs nothing', () => {
   run(s, 720 * 10)
   const kinds = new Set(s.ledger.map(e => e.cause.kind))
   for (const k of ['lot', 'order', 'swing', 'swingBuy', 'find', 'appraisal', 'haggleBuy']) expect(kinds.has(k)).toBe(false)
+})
+
+test('deals cannot be farmed while paused', () => {
+  const s = newGame(9)
+  s.gold = 50_000; s.shop.capacity = 400
+  const gains: number[] = []
+  for (let i = 0; i < 120; i++) {
+    s.stock = {} // keep storage free; only the deals matter here
+    s.haggles = s.haggles.filter(h => h.side === 'buy')
+    refresh(s)
+    const o = s.opportunities.find(x => x.kind !== 'champion')!
+    gains.push(settle(s, o) ?? 0)
+    if (s.opportunities.includes(o)) o.endsAt = s.tick
+    s.opportunities = s.opportunities.filter(x => x !== o)
+    if (s.opportunities.length < 2) spawnAny(s)
+  }
+  expect(gains.slice(60).reduce((a, b) => a + b, 0) / 60).toBeLessThan(6)
+})
+
+test('even the smallest lot can be put together', () => {
+  // Once looped forever when there were too few cheap goods to fill the lot.
+  for (let seed = 0; seed < 300; seed++) {
+    const s = newGame(seed)
+    s.dealPool = 0
+    s.sideDeals = 99
+    s.contacts = 0
+    for (const id of Object.keys(s.market.drift)) s.market.drift[id] = -0.9
+    const o = spawn(s, 'lot')!
+    expect(o.data.kind === 'lot' && o.data.contents.length).toBeGreaterThan(0)
+  }
 })
