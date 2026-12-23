@@ -1,5 +1,9 @@
+import type { Clerk, ClerkCommand } from './clerks'
 import type { MarketEvent } from './events'
+import type { LogLine } from './log'
 import type { Market } from './market'
+import type { RuleCommand, Rules } from './rules'
+import type { StockLine } from './stock'
 
 export interface Cause {
   kind: string
@@ -13,6 +17,8 @@ export interface Cause {
 }
 export interface LedgerEntry { tick: number; amount: number; cause: Cause }
 export interface DailyTotal { day: number; kind: string; item?: string; amount: number; cogs: number; count: number }
+export interface Shop { capacity: number; workshop: boolean; districts: string[]; shops: number; clerkSlots: number }
+export interface Stats { visitors: number; sales: number; noStock: number; tooDear: number; leftQueue: number }
 
 export interface GameState {
   version: number
@@ -24,12 +30,23 @@ export interface GameState {
   startGold: number
   ledger: LedgerEntry[]
   totals: DailyTotal[]
+  log: LogLine[]
   market: Market
   events: MarketEvent[]
   contacts: number
+  reputation: number
+  shop: Shop
+  stock: Record<string, StockLine>
+  rules: Rules
+  clerks: Clerk[]
+  candidates: Clerk[]
+  queue: number
+  /** Today's counters, and yesterday's for the reports. */
+  stats: Stats
+  lastStats: Stats
 }
 
-export type Command = { type: 'none' }
+export type Command = RuleCommand | ClerkCommand
 export type Result = { ok: true } | { ok: false; error: string }
 export const OK: Result = { ok: true }
 export const fail = (error: string): Result => ({ ok: false, error })
