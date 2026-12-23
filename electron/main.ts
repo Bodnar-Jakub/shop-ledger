@@ -1,0 +1,40 @@
+import { app, BrowserWindow, ipcMain, Menu, session } from 'electron'
+import { join } from 'node:path'
+import { SaveFiles } from './files'
+
+// Tests use their own folder so they never touch real saves.
+if (process.env.SHOP_LEDGER_DATA) app.setPath('userData', process.env.SHOP_LEDGER_DATA)
+const saves = new SaveFiles(join(app.getPath('userData'), 'saves'))
+
+/** Answers on the event itself, so a save made while closing finishes in time. */
+function answer(channel: string, fn: (...args: string[]) => unknown): void {
+  ipcMain.on(channel, (e, ...args: unknown[]) => {
+    try { e.returnValue = { ok: true, value: fn(...(args.map(String))) } } catch (err) { e.returnValue = { ok: false, error: String(err) } }
+  })
+}
+answer('saves:list', () => saves.list())
+answer('saves:read', slot => saves.read(slot))
+answer('saves:write', (slot, text) => saves.write(slot, text))
+
+function open(): void {
+  const win = new BrowserWindow({
+    width: 1440, height: 900, minWidth: 1180, minHeight: 700, backgroundColor: '#14181a', title: 'Shop Ledger',
+    webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', e => e.preventDefault())
+  void win.loadFile(join(__dirname, '..', 'dist', 'index.html'))
+}
+
+if (!app.requestSingleInstanceLock()) app.quit()
+else {
+  app.on('second-instance', () => BrowserWindow.getAllWindows()[0]?.focus())
+  void app.whenReady().then(() => {
+    if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
+    // The game is fully offline: nothing but its own files may load.
+    session.defaultSession.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^(file|devtools|data|blob):/.test(d.url) }))
+    open()
+    app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) open() })
+  })
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
+}
