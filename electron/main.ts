@@ -34,6 +34,8 @@ else {
   app.on('second-instance', () => BrowserWindow.getAllWindows()[0]?.focus())
   void app.whenReady().then(() => {
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
+    session.defaultSession.setSpellCheckerEnabled(false)
+    session.defaultSession.setSpellCheckerLanguages([])
     // The game is fully offline: nothing but its own files may load.
     session.defaultSession.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^(file|devtools|data|blob):/.test(d.url) }))
     open()
