@@ -1,5 +1,6 @@
 import type { Clerk, ClerkCommand } from './clerks'
 import type { MarketEvent } from './events'
+import type { Haggle, HaggleCommand, HaggleResult } from './haggle'
 import type { LogLine } from './log'
 import type { Market } from './market'
 import type { RuleCommand, Rules } from './rules'
@@ -41,12 +42,14 @@ export interface GameState {
   clerks: Clerk[]
   candidates: Clerk[]
   queue: number
+  haggles: Haggle[]
+  haggleResults: HaggleResult[]
   /** Today's counters, and yesterday's for the reports. */
   stats: Stats
   lastStats: Stats
 }
 
-export type Command = RuleCommand | ClerkCommand
+export type Command = RuleCommand | ClerkCommand | HaggleCommand
 export type Result = { ok: true } | { ok: false; error: string }
 export const OK: Result = { ok: true }
 export const fail = (error: string): Result => ({ ok: false, error })

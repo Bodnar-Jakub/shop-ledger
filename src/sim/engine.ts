@@ -1,5 +1,6 @@
 import { applyClerk, initClerks, refreshCandidates } from './clerks'
 import { tickCustomers } from './customers'
+import { applyHaggle, tickHaggles } from './haggle'
 import { rollUp } from './ledger'
 import { initMarket, tickMarket } from './market'
 import { applyRule, initRules, restock } from './rules'
@@ -12,7 +13,7 @@ const noStats = (): Stats => ({ visitors: 0, sales: 0, noStock: 0, tooDear: 0, l
 export function newGame(seed: number): GameState {
   const s = {
     version: 1, seed, rng: seed | 0, tick: 0, nextId: 1, gold: 600, startGold: 600, ledger: [], totals: [], log: [],
-    contacts: 0, reputation: 50, queue: 0, stats: noStats(), lastStats: noStats(),
+    contacts: 0, reputation: 50, queue: 0, haggles: [], haggleResults: [], stats: noStats(), lastStats: noStats(),
     shop: { capacity: 140, workshop: false, districts: [], shops: 1, clerkSlots: 2 },
   } as unknown as GameState
   initMarket(s)
@@ -34,6 +35,7 @@ export function tick(s: GameState): void {
   tickMarket(s)
   if (s.tick % DAY === 0) newDay(s)
   if (s.tick % 60 === 0) restock(s, 0)
+  tickHaggles(s)
   tickCustomers(s)
 }
 
@@ -45,6 +47,7 @@ export function apply(s: GameState, c: Command): Result {
   switch (c.type) {
     case 'setRestock': case 'setMarkup': case 'setPrice': case 'setMinMargin': case 'buyStock': return applyRule(s, c)
     case 'hireClerk': case 'fireClerk': return applyClerk(s, c)
+    case 'haggleCounter': case 'haggleQuality': case 'haggleBundle': case 'haggleRefuse': return applyHaggle(s, c)
     default: return fail('Unknown command.')
   }
 }
