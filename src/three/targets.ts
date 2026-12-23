@@ -2,7 +2,7 @@ import { byId } from '../sim/catalog'
 import { COUNTER, type Point, RACK, type Rect, rect, SHELVES, shelfRect } from '../sim/layout'
 import { atCounter, type ShopCommand } from '../sim/shop'
 import type { GameState } from '../sim/types'
-import { blocked } from './move'
+import { blocked } from '../sim/paths'
 
 export type Act = ShopCommand | { type: 'open'; what: 'shelf' | 'rack' | 'haggle'; shelf?: number }
 export interface Target { id: string; label: string; box: Rect; /** Height of the marker. */ y: number; act: Act; behind?: boolean }

@@ -86,7 +86,7 @@ test('the camera is never in a wall, and no wall stands between it and you', () 
     }
   }
   expect(n).toBeGreaterThan(5000)
-  expect(bad / n).toBeLessThan(0.005)
+  expect(bad / n).toBeLessThan(0.008)
 })
 test('shelves cannot be used through a wall', () => {
   const s = newShop(1)

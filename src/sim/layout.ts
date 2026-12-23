@@ -10,15 +10,19 @@ const along = (axis: 'x' | 'z', at: number, from: number, to: number): Rect =>
 export const FLOOR: Rect = { x0: -6, z0: -4, x1: 6, z1: 5 }
 export const STOREROOM: Rect = { x0: -6, z0: -9, x1: 1, z1: -4 }
 export const YARD: Rect = { x0: 1, z0: -10, x1: 9, z1: -4 }
+export const WORKSHOP: Rect = { x0: -12, z0: -9, x1: -6, z1: -4 }
 export const STREET: Rect = { x0: -9, z0: 5, x1: 9, z1: 9.5 }
 
 /** Full-height walls of the building. */
 export const WALLS: Rect[] = [
   along('x', 5, -6.15, -2.8), along('x', 5, -1.2, 6.15),
-  along('z', -6, -9.15, 5.15), along('z', 6, -4.15, 5.15),
+  along('z', -6, -9.15, -7.1), along('z', -6, -5.7, -4), along('z', -6, -4, 5.15), along('z', 6, -4.15, 5.15),
   along('x', -4, -6, -1), along('x', -4, 0.4, 3.6), along('x', -4, 5, 6),
   along('x', -9, -6.15, 1.15), along('z', 1, -9.15, -7.2), along('z', 1, -5.8, -4),
+  along('x', -9, -12.15, -6), along('x', -4, -12.15, -6), along('z', -12, -9.15, -3.85),
 ]
+/** Boarded up until the workshop is bought. */
+export const WORKSHOP_DOOR: Rect = along('z', -6, -7.1, -5.7)
 /** Low fences around the yard and the edge of the street. */
 export const FENCES: Rect[] = [
   along('x', -10, 1, 9.15), along('z', 9, -10.15, -4), along('x', -4, 6, 9.15), along('z', 1, -10.15, -9),
@@ -26,6 +30,18 @@ export const FENCES: Rect[] = [
 ]
 export const COUNTER: Rect = rect(2.6, 0.9, 0.8, 3.2)
 export const RACK: Rect = rect(-3.4, -8.5, 4, 0.8)
+
+export const FORGE: Rect = rect(-10.8, -8.3, 1.7, 1)
+export const ANVIL: Rect = rect(-9.1, -7.9, 0.7, 0.45)
+export const BENCH: Rect = rect(-9, -4.55, 2.4, 0.75)
+export const WORKSHOP_THINGS = [FORGE, ANVIL, BENCH]
+/** Where a helper stands to work. */
+export const FORGE_SPOT: Point = [-9.9, -7.1]
+export const BENCH_SPOT: Point = [-9, -5.6]
+export const RACK_SPOT: Point = [-3.4, -7.6]
+export const TILL_SPOTS: Point[] = [[3.5, 0], [3.5, 1.5], [3.5, 2.3]]
+/** Where helpers wait for work. */
+export const REST_SPOTS: Point[] = [[-5.2, -5], [-4.3, -5], [-3.4, -5], [-2.5, -5], [-1.6, -5]]
 
 export interface ShelfPlace { x: number; z: number; /** Way it faces. */ dx: number; dz: number }
 export const SHELVES: ShelfPlace[] = [
@@ -49,7 +65,9 @@ export const QUEUE_PLACES: Point[] = [[1.75, 0.4], [1.75, 1.5], [1.75, 2.6], [1.
 export const ASIDE: Point = [0.4, 0.6]
 export const START: Point = [3.9, 0.6]
 
+/** Where finished crafts are left. */
+export const madeSpot = (i: number): Point => [-7.1 - (i % 2) * 0.9, -8.4 + Math.floor(i / 2) * 0.8]
 export const crateSpot = (i: number): Point => [2.4 + (i % 6) * 1.1, -9 + (Math.floor(i / 6) % 3) * 1.1]
 const within = (r: Rect, [x, z]: Point) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1
 /** Anywhere a crate may be put down. */
-export const onGround = (p: Point) => p.every(Number.isFinite) && [FLOOR, STOREROOM, YARD, STREET].some(r => within(r, p))
+export const onGround = (p: Point) => p.every(Number.isFinite) && [FLOOR, STOREROOM, YARD, STREET, WORKSHOP].some(r => within(r, p))

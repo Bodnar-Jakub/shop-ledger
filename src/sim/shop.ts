@@ -1,22 +1,24 @@
 import { applyCampaign, type CampaignCommand, checkBankruptcy } from './campaign'
 import { byId, type Category, isItem, ITEMS } from './catalog'
 import { NAMES } from './clerks'
+import { craftByHand, mendByHand } from './craft'
 import { applyLoan, type LoanCommand, payBills } from './costs'
 import { sell, wantedCategory, willingness } from './customers'
 import { newGame } from './engine'
 import { applyHaggle, type HaggleCommand, startHaggle } from './haggle'
+import { applyHelper, type HelperCommand, nightly, refreshGoblins, tickHelpers } from './helpers'
 import { ASIDE, browseSpot, crateSpot, DOOR, INSIDE, onGround, OUTSIDE, type Point, QUEUE_PLACES } from './layout'
 import { post, rollUp } from './ledger'
 import { log } from './log'
 import { marketPrice, recordTrade, tickMarket, wholesalePrice } from './market'
 import { between, pick, rand, randInt } from './rng'
 import { applyRule, listPrice, type RuleCommand } from './rules'
-import { clamp, DAY, nextId } from './state'
+import { clamp, DAY, dayOf, nextId } from './state'
 import { addStock, release, reserve, space, spoilDaily } from './stock'
 import { TUNE } from './tuning'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
-import { CRATE_SIZE, type Customer, fillShelf, incoming, inStore, type Pile, settle, SLOTS, tidy } from './world'
+import { CRATE_SIZE, type Customer, fillShelf, incoming, inStore, NEW_WORLD, type Pile, settle, SLOTS, tidy } from './world'
 
 export type WorldCommand =
   | { type: 'order'; item: string; qty: number }
@@ -27,9 +29,11 @@ export type WorldCommand =
   | { type: 'shelve'; shelf: number }
   | { type: 'unshelve'; shelf: number; slot: number }
   | { type: 'serve' }
+  | { type: 'craft'; item: string; skill: number }
+  | { type: 'mend'; helper: string; skill: number }
   | { type: 'upgrade'; id: string }
-export type ShopCommand = WorldCommand | HaggleCommand | LoanCommand
-  | Extract<RuleCommand, { type: 'setMarkup' | 'setPrice' | 'setMinMargin' }>
+export type ShopCommand = WorldCommand | HaggleCommand | LoanCommand | HelperCommand
+  | Extract<RuleCommand, { type: 'setMarkup' | 'setPrice' | 'setMinMargin' | 'setRestock' }>
   | Extract<CampaignCommand, { type: 'payDebt' }>
 
 export const SOLO = {
@@ -49,6 +53,8 @@ const FIRST_GOODS = ['bread', 'cheese', 'twine', 'herbs', 'salve', 'healing', 'd
 const TOWN_GOODS = ['apples', 'trail_rations', 'honey', 'glass', 'oak', 'leather', 'iron', 'antidote', 'gloves', 'buckler', 'boots', 'short_bow', 'iron_sword']
 export function sellsToYou(s: GameState, id: string): boolean {
   const n = s.world!.suppliers
+  if (id === 'coal' && s.upgrades.includes('golems')) return true
+  if (id === 'steel' && s.upgrades.includes('workshop')) return true
   if (FIRST_GOODS.includes(id) || (n >= 1 && TOWN_GOODS.includes(id))) return true
   const i = byId(id)
   return n >= 2 && i.basePrice <= 90 + s.contacts * 90 && (i.category !== 'curios' || s.contacts >= 1)
@@ -57,6 +63,23 @@ export function sellsToYou(s: GameState, id: string): boolean {
 export interface ShopUpgrade { id: string; name: string; text: string; cost: number; after?: string; effect(s: GameState): void }
 const shelf = (id: string, name: string, cost: number, after?: string): ShopUpgrade =>
   ({ id, name, text: `${SLOTS} more places to show goods, +6 rent a night`, cost, after, effect: s => { s.world!.shelves.push(Array(SLOTS).fill(null)) } })
+const beds = (id: string, name: string, more: number, cost: number, after?: string): ShopUpgrade =>
+  ({ id, name, text: `Room for ${more} more ${more === 1 ? 'helper' : 'helpers'}`, cost, after, effect: s => { s.world!.slots += more } })
+/** These only switch something on, which the rules look up by name. */
+const open = (id: string, name: string, text: string, cost: number, after?: string): ShopUpgrade => ({ id, name, text, cost, after, effect: () => {} })
+export const HELP_UPGRADES: ShopUpgrade[] = [
+  { ...beds('nook', 'Goblin nook', 1, 140), text: 'Hire your first helper, to carry and shelve goods' },
+  open('orderbook', 'Order book', 'Goods are reordered by your rules', 220, 'nook'),
+  open('training', 'Counter training', 'Helpers can serve customers', 280, 'nook'),
+  open('workshop', 'Open the workshop', 'Craft goods by hand at the forge and the potion bench. Steel can be ordered', 320, 'supplier1'),
+  beds('beds', 'More straw beds', 1, 260, 'nook'),
+  open('tools', 'Helper tools', 'Goblins craft and mend golems, golems craft', 420, 'workshop'),
+  { ...beds('golems', 'Golem plans', 1, 480, 'workshop'), text: 'Build golems, with room for one. Coal can be ordered' },
+  open('shoes', 'Goblin shoes', 'Goblins walk 20% faster', 240, 'beds'),
+  open('plating', 'Golem plating', 'Golems wear down 40% slower', 360, 'golems'),
+  beds('loft', 'Sleeping loft', 2, 850, 'beds'),
+  open('overseer', "Overseer's bell", 'Helpers can pick their own jobs, in your order of importance', 950, 'training'),
+]
 export const SHOP_UPGRADES: ShopUpgrade[] = [
   { id: 'basket', name: 'Carrying basket', text: 'Carry 20 units instead of 10', cost: 70, effect: s => { s.world!.carry = 20 } },
   shelf('shelf2', 'Second shelf', 130),
@@ -68,14 +91,18 @@ export const SHOP_UPGRADES: ShopUpgrade[] = [
   { id: 'supplier2', name: 'Caravan suppliers', text: 'Order costlier goods. Trade contacts open even more', cost: 700, after: 'supplier1', effect: s => { s.world!.suppliers = 2 } },
   { id: 'sign2', name: 'Lantern sign', text: '35% more customers', cost: 800, after: 'sign1', effect: s => { s.world!.fame += 0.35 } },
   shelf('shelf4', 'Fourth shelf', 900, 'shelf3'),
+  { id: 'crier', name: 'Town crier', text: '60% more customers', cost: 1600, after: 'sign2', effect: s => { s.world!.fame += 0.6 } },
 ]
+
+export const ALL_UPGRADES = [...HELP_UPGRADES, ...SHOP_UPGRADES]
 
 export function newShop(seed: number): GameState {
   const s = newGame(seed)
   Object.assign(s, { version: 2, gold: SOLO.startGold, startGold: SOLO.startGold, clerks: [], candidates: [], champions: [], missions: [], opportunities: [], haggles: [], log: [], stock: {} })
   s.rules.restock = {}
   s.shop.capacity = SOLO.capacity
-  s.world = { shelves: [Array(SLOTS).fill(null)], crates: [], deliveries: [], hands: null, carry: CRATE_SIZE, fame: 0, suppliers: 0, boots: 0, customers: [] }
+  s.world = { shelves: [Array(SLOTS).fill(null)], crates: [], deliveries: [], hands: null, carry: CRATE_SIZE, fame: 0, suppliers: 0, boots: 0, customers: [], ...NEW_WORLD() }
+  refreshGoblins(s)
   for (const [item, qty] of [['bread', 10], ['cheese', 5], ['salve', 6], ['dagger', 3], ['cap', 3]] as const) arrive(s, item, qty, wholesalePrice(s, item))
   s.log = []
   log(s, 'info', 'Your first crates are in the yard')
@@ -138,7 +165,7 @@ function goBrowse(s: GameState, c: Customer, via: Point[]): boolean {
 function visit(s: GameState): void {
   const c: Customer = {
     id: nextId(s, 'c'), name: pick(s, NAMES), look: randInt(s, 0, 99_999), want: wantedCategory(s), state: 'arriving',
-    path: [OUTSIDE], t0: s.tick, t1: s.tick, until: 0, shelf: 0, tried: [], place: -1, item: null, qty: 0, unit: 0, haggles: false, haggle: null, mood: 'none',
+    path: [OUTSIDE], t0: s.tick, t1: s.tick, until: 0, shelf: 0, tried: [], place: -1, item: null, qty: 0, unit: 0, fine: [], haggles: false, haggle: null, mood: 'none',
   }
   s.world!.customers.push(c)
   s.stats.visitors++
@@ -159,6 +186,12 @@ function leave(s: GameState, c: Customer, mood: Customer['mood']): void {
   }
 }
 
+/** The customer decides against buying: what they held keeps its quality. */
+function returnGoods(s: GameState, c: Customer): void {
+  if (c.fine.length) (s.world!.fine[c.item!] ??= []).push(...c.fine)
+  c.fine = []
+  putBack(s, c.item!, c.qty)
+}
 /** Goods a customer decides against go back on a shelf, or to the storeroom when there is no room. */
 function putBack(s: GameState, item: string, qty: number): void {
   let left = Math.min(qty, inStore(s, item))
@@ -196,6 +229,8 @@ function choose(s: GameState, c: Customer): void {
   c.qty = c.haggles ? 1 : Math.min(p.qty, base < 32 ? randInt(s, 1, 4) : 1)
   p.qty -= c.qty
   tidy(w)
+  c.fine = w.fine[c.item]?.splice(0, c.qty) ?? []
+  c.unit = Math.round(unit * (1 + c.fine.reduce((a, b) => a + b, 0) / c.qty))
   reserve(s, c.item, c.qty)
   c.state = 'toQueue'
   c.place = place
@@ -214,7 +249,7 @@ function tickVisitors(s: GameState): void {
       log(s, 'bad', `${c.name} got tired of waiting`)
       if (h) { applyHaggle(s, { type: 'haggleRefuse', id: h.id }); if (h.bundle) putBack(s, h.bundle, 1) }
       else release(s, c.item!, c.qty)
-      putBack(s, c.item!, c.qty)
+      returnGoods(s, c)
       leave(s, c, 'cross')
       continue
     }
@@ -233,8 +268,15 @@ function afterHaggle(s: GameState, id: string): void {
   const r = s.haggleResults.findLast(x => x.id === id)
   if (!c || c.place < 0 || !r) return
   if (r.price) { s.stats.sales++; s.reputation = clamp(s.reputation + 0.4, 0, 100) }
-  else putBack(s, c.item!, 1)
+  else returnGoods(s, c)
   leave(s, c, r.price ? 'happy' : 'none')
+}
+
+/** Ends a customer's visit after a helper has dealt with them. */
+export function letGo(s: GameState, c: Customer, sold: boolean): void {
+  if (sold) s.stats.sales++
+  else returnGoods(s, c)
+  leave(s, c, sold ? 'happy' : 'none')
 }
 
 export const atCounter = (s: GameState) => s.world!.customers.find(c => c.place === 0 && c.state === 'queue')
@@ -248,6 +290,11 @@ function serve(s: GameState): Result {
     const h = startHaggle(s, c.item!)!
     h.customer = c.name
     h.clerkPrice = c.unit
+    if (c.fine.length) {
+      h.maxPrice = Math.round(h.maxPrice * (1 + c.fine[0]))
+      h.offer = Math.round(h.offer * (1 + c.fine[0]))
+      h.reply = `That is fine work. I'll give you ${h.offer} for it.`
+    }
     // They give you time to talk, and this module ends it, not the haggle's own clock.
     c.until = Math.max(c.until, s.tick + 75)
     h.endsAt = Number.MAX_SAFE_INTEGER
@@ -270,7 +317,9 @@ function newDay(s: GameState): void {
   s.stats = { visitors: 0, sales: 0, noStock: 0, tooDear: 0, leftQueue: 0 }
   spoilDaily(s)
   for (const i of ITEMS) settle(s, i.id)
+  nightly(s)
   payBills(s)
+  if (dayOf(s.tick) % 2 === 0) refreshGoblins(s)
   checkBankruptcy(s)
   rollUp(s)
 }
@@ -284,6 +333,7 @@ export function tickShop(s: GameState): void {
   for (const d of w.deliveries.filter(x => x.at <= s.tick)) arrive(s, d.item, d.qty, d.unit)
   w.deliveries = w.deliveries.filter(x => x.at > s.tick)
   tickVisitors(s)
+  tickHelpers(s)
 }
 
 // What the player does
@@ -303,6 +353,7 @@ function grab(s: GameState, from: Pile): Result {
   return OK
 }
 
+export const applyWorldOrder = (s: GameState, item: string, qty: number) => applyWorld(s, { type: 'order', item, qty })
 function applyWorld(s: GameState, c: WorldCommand): Result {
   const w = s.world!
   switch (c.type) {
@@ -356,11 +407,13 @@ function applyWorld(s: GameState, c: WorldCommand): Result {
       return OK
     }
     case 'serve': return serve(s)
+    case 'craft': return craftByHand(s, c.item, c.skill)
+    case 'mend': return mendByHand(s, c.helper, c.skill)
     case 'upgrade': {
-      const u = SHOP_UPGRADES.find(x => x.id === c.id)
+      const u = ALL_UPGRADES.find(x => x.id === c.id)
       if (!u) return fail('Unknown upgrade.')
       if (s.upgrades.includes(u.id)) return fail('You already have this.')
-      if (u.after && !s.upgrades.includes(u.after)) return fail(`Needs ${SHOP_UPGRADES.find(x => x.id === u.after)!.name} first.`)
+      if (u.after && !s.upgrades.includes(u.after)) return fail(`Needs ${ALL_UPGRADES.find(x => x.id === u.after)!.name} first.`)
       if (u.cost > s.gold) return fail('Not enough gold.')
       post(s, -u.cost, { kind: 'upgrade', ref: u.id, note: u.name })
       s.upgrades.push(u.id)
@@ -385,8 +438,9 @@ export function applyShop(s: GameState, c: ShopCommand): Result {
       return r
     }
     case 'takeLoan': case 'repayLoan': return applyLoan(s, c)
-    case 'setMarkup': case 'setPrice': case 'setMinMargin': return applyRule(s, c)
+    case 'setMarkup': case 'setPrice': case 'setMinMargin': case 'setRestock': return applyRule(s, c)
     case 'payDebt': return applyCampaign(s, c)
+    case 'hire': case 'buildGolem': case 'dismiss': case 'setJob': case 'setPriorities': case 'setCraft': case 'setHidden': case 'setLeaveHaggles': return applyHelper(s, c)
     default: return applyWorld(s, c)
   }
 }

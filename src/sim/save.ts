@@ -1,6 +1,7 @@
 import { newGame } from './engine'
 import type { GameState } from './types'
-import type { World } from './world'
+import { NEW_WORLD, type World } from './world'
+import { refreshGoblins } from './helpers'
 
 export const SAVE_VERSION = 1
 /** Saves of the 3D shop. */
@@ -22,5 +23,13 @@ export function deserialize(text: string): { ok: true; state: GameState } | { ok
   }
   const w = d.world as World | undefined
   if (solo && !(kindOf(w) === 'object' && [w!.shelves, w!.crates, w!.deliveries, w!.customers].every(Array.isArray))) return { ok: false, error: 'This save is damaged (world).' }
-  return { ok: true, state: data as GameState }
+  const state = data as GameState
+  if (w) {
+    // Saves from before helpers existed gain empty ones.
+    const early = !Array.isArray(w.helpers)
+    Object.assign(w, { ...NEW_WORLD(), ...w })
+    for (const c of w.customers) c.fine ??= []
+    if (early) refreshGoblins(state)
+  }
+  return { ok: true, state }
 }

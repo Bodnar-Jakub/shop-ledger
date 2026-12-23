@@ -3,7 +3,7 @@ import { DAY, dayOf } from './state'
 import type { GameState, LedgerEntry } from './types'
 
 /** Selling goods, or losing them. Their cost counts when they leave, not when bought. */
-const TRADE = new Set(['sale', 'haggle', 'order', 'swing', 'missionSale', 'spoilage', 'gearLost', 'potionUsed'])
+const TRADE = new Set(['sale', 'haggle', 'order', 'swing', 'missionSale', 'spoilage', 'broken', 'gearLost', 'potionUsed'])
 /** Gold turned into stock, or spent on growing and financing the shop. */
 const NOT_PROFIT = new Set(['restock', 'lot', 'swingBuy', 'find', 'haggleBuy', 'upgrade', 'debt', 'loan'])
 

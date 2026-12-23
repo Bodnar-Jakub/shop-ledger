@@ -13,14 +13,14 @@ const soloRent = (s: GameState) => Math.round(16 + s.shop.capacity * 0.08 + (s.w
 export const rent = (s: GameState) => s.world ? soloRent(s) : Math.round(TUNE.rent + s.shop.capacity * 0.08 + s.shop.districts.length * 28 + (s.shop.shops - 1) * 70)
 export const interest = (s: GameState) => Math.ceil(s.loan * 0.02)
 export const loanLimit = (s: GameState) => 500 + s.campaign.milestone * 700
-export const dailyBills = (s: GameState) => rent(s) + interest(s) + s.clerks.reduce((a, k) => a + k.wage, 0)
+export const dailyBills = (s: GameState) => rent(s) + interest(s) + [...s.clerks, ...(s.world?.helpers ?? [])].reduce((a, k) => a + k.wage, 0)
 
 export function payBills(s: GameState): void {
   const total = dailyBills(s)
   post(s, -rent(s), { kind: 'rent', note: 'Rent and upkeep' })
-  for (const k of s.clerks) post(s, -k.wage, { kind: 'wage', clerk: k.id, note: `Wage for ${k.name}` })
+  for (const k of [...s.clerks, ...(s.world?.helpers ?? [])]) if (k.wage) post(s, -k.wage, { kind: 'wage', clerk: k.id, note: `Wage for ${k.name}` })
   if (s.loan) post(s, -interest(s), { kind: 'interest', note: 'Loan interest' })
-  log(s, 'info', s.world ? 'Paid rent and upkeep' : 'Paid rent, wages and interest', -total)
+  log(s, 'info', s.world && !s.world.helpers.length ? 'Paid rent and upkeep' : 'Paid rent, wages and interest', -total)
   s.reputation += (50 - s.reputation) * 0.02
   s.reputation = clamp(s.reputation, 0, 100)
 }
