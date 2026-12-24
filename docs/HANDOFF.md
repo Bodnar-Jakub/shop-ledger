@@ -35,8 +35,8 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 | Branch | Version | What it is |
 | --- | --- | --- |
-| `main` | 2.3.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.4.0 | As `main`, plus the new shelves. Not merged into `main` |
+| `main` | 2.4.0 | The 3D game, as the owner approved it for GitHub |
+| `rename` | 2.4.0 | The same as `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -128,7 +128,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup] [comma list of sp
 ## Open
 
 - **Waiting on the owner**: how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.
-- **Waiting on the owner**: whether 2.4.0 goes on `main`, whether news and talk come at the right rate, and whether the split of class goods feels right.
+- **Waiting on the owner**: whether news and talk come at the right rate, and whether the split of class goods feels right.
 - **2D game**: loading a save from the bankruptcy screen can replace the good backup with the failing shop. Fixed in the 3D game only. Until then, load Backup and not Autosave after going bankrupt there. A fixed 2D version was offered and never answered.
 - Known limits of the 3D game are listed in [decisions-3d.md](decisions-3d.md): fine quality does not help a champion, helpers can clip furniture in tight corners, and reloading an older save lets you feed the cellar something else for the same roll.
 - Mac builds are configured but have never been tried, as far as these notes know (unsure).
