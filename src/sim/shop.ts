@@ -1,6 +1,5 @@
 import { applyCampaign, type CampaignCommand, checkBankruptcy, setGoals } from './campaign'
 import { byId, type Category, isItem, ITEMS } from './catalog'
-import { NAMES } from './clerks'
 import { applyCellar, cellarDaily, type CellarCommand, effect, tickCellar } from './cellar'
 import { addChampion, applyChampion, type ChampionCommand, refreshMissions, tickChampions } from './champion'
 import { beginCraft, craftByHand, giveUp, mendByHand } from './craft'
@@ -8,12 +7,15 @@ import { applyLoan, type LoanCommand, payBills } from './costs'
 import { sell, wantedCategory } from './customers'
 import { award } from './feats'
 import { newGame } from './engine'
-import { applyHaggle, type HaggleCommand, startHaggle } from './haggle'
+import { bought, calm, feel, FOLK, FRIEND, greet, GRUDGE, hash, lookOf, regardOf, regularOf, talked, temperOf, warmth } from './folk'
+import { applyHaggle, type HaggleCommand, say, startHaggle } from './haggle'
 import { applyHelper, type HelperCommand, nightly, refreshGoblins, tickHelpers } from './helpers'
 import { ASIDE, browseSpot, DOOR, INSIDE, onGround, OUTSIDE, type Point, QUEUE_PLACES } from './layout'
 import { post, rollUp } from './ledger'
+import { type Chat, CHATTER, fill, GOSSIP } from './lines'
 import { log } from './log'
 import { marketPrice, recordTrade, tickMarket, wholesalePrice } from './market'
+import { newsDaily, newsFor, running } from './news'
 import { applyOpportunity, type OpportunityCommand, tickDeals } from './opportunities'
 import { between, pick, rand, randInt } from './rng'
 import { applyRule, listPrice, type RuleCommand } from './rules'
@@ -53,6 +55,8 @@ export const SOLO = {
   delivery: 100,
   /** Ticks a customer waits at the counter. */
   patience: 110,
+  /** Ticks left when someone waiting speaks up. */
+  warning: 45,
   /** Metres a customer walks per tick. */
   pace: 1.25,
   haggleShare: 0.3,
@@ -129,7 +133,9 @@ export const LATE_UPGRADES: ShopUpgrade[] = [
   late(4, open('charter', 'Guild charter', 'Customers pay 10% more', 8000)),
 ]
 export const ALL_UPGRADES = [...HELP_UPGRADES, ...SHOP_UPGRADES, ...LUCK_UPGRADES, ...LATE_UPGRADES]
-export const SHOP_GOALS = [500, 1600, 6000, 14000, 28000]
+/** The debt before 2.2.0. A save from before the 3D shop had its own keeps to it, so nobody is asked for more. */
+export const FIRST_GOALS = [500, 1600, 6000, 14000, 28000]
+export const SHOP_GOALS = [600, 1800, 6600, 16000, 35500]
 
 export function newShop(seed: number): GameState {
   const s = newGame(seed)
@@ -185,13 +191,32 @@ function goBrowse(s: GameState, c: Customer, via: Point[]): boolean {
   return true
 }
 
+/** Says something out loud. `share` is how often they bother, from 0 to 1. */
+function speak(s: GameState, c: Customer, what: Chat | string[], share = 1, words: Parameters<typeof fill>[2] = {}): void {
+  const key = hash(`${c.id} ${typeof what === 'string' ? what : 'gossip'} ${s.tick}`)
+  if ((key >>> 8) % 100 >= share * 100) return
+  c.said = fill(typeof what === 'string' ? CHATTER[what] : what, key, { want: c.want, ...words })
+  c.saidAt = s.tick
+}
+/** What they say on coming in: about the news, or about you. */
+function hello(s: GameState, c: Customer): void {
+  const news = running(s), regard = regardOf(s, c.name), h = hash(`${c.id} hello`)
+  if (news.length && h % 10 < 4) speak(s, c, GOSSIP[news[(h >>> 5) % news.length].id])
+  else if (regard <= GRUDGE) speak(s, c, 'grudge', 0.8)
+  else if (regard >= FRIEND) speak(s, c, 'friend', 0.4)
+  else speak(s, c, regularOf(s, c.name)?.visits === 1 ? 'first' : 'back', 0.3)
+}
+const named = (id: string) => byId(id).name.toLowerCase()
+
 function visit(s: GameState): void {
+  const inside = new Set(s.world!.customers.map(c => c.name)), free = FOLK.filter(n => !inside.has(n)), name = pick(s, free.length ? free : FOLK)
   const c: Customer = {
-    id: nextId(s, 'c'), name: pick(s, NAMES), look: randInt(s, 0, 99_999), want: wantedCategory(s), state: 'arriving',
+    id: nextId(s, 'c'), name, look: lookOf(s, name), want: wantedCategory(s), state: 'arriving',
     path: [OUTSIDE], t0: s.tick, t1: s.tick, until: 0, shelf: 0, tried: [], place: -1, item: null, qty: 0, unit: 0, fine: [], haggles: false, haggle: null, mood: 'none',
   }
   s.world!.customers.push(c)
   s.stats.visitors++
+  greet(s, name)
   goBrowse(s, c, [DOOR, INSIDE])
 }
 
@@ -237,22 +262,35 @@ function choose(s: GameState, c: Customer): void {
   }
   if (!options.length) {
     s.stats.noStock++
+    speak(s, c, 'none', 0.8)
     log(s, 'info', `${c.name} wanted ${c.want} and found none`)
     return leave(s, c, 'none')
   }
   const weights = options.map(p => byId(p.item).basePrice ** -TUNE.thrift)
   let r = rand(s) * weights.reduce((a, b) => a + b, 0)
-  const p = options[Math.max(0, weights.findIndex(x => (r -= x) < 0))]
-  const unit = listPrice(s, p.item)
-  const base = byId(p.item).basePrice
+  let p = options[Math.max(0, weights.findIndex(x => (r -= x) < 0))]
+  const take = (x: Pile) => { p = x; unit = listPrice(s, x.item); base = byId(x.item).basePrice }
+  let unit = 0, base = 0
+  take(p)
   c.haggles = base >= 20 && rand(s) < SOLO.haggleShare
-  if (!c.haggles && unit > marketPrice(s, p.item) * willing(s)) {
-    s.stats.tooDear++
-    log(s, 'info', `${c.name} found ${byId(p.item).name} too expensive at ${unit}`)
-    return leave(s, c, 'none')
+  if (!c.haggles) {
+    const limit = willing(s)
+    if (unit > marketPrice(s, p.item) * limit) {
+      // Some look for something cheaper of the same kind before they give up. A smaller sum hurts less, so they forgive a little more.
+      const other = options.filter(x => x !== p && listPrice(s, x.item) < unit && listPrice(s, x.item) <= marketPrice(s, x.item) * (limit + 0.05)).sort((a, b) => listPrice(s, b.item) - listPrice(s, a.item))[0]
+      if (!other || rand(s) < 0.6) {
+        s.stats.tooDear++
+        feel(s, c.name, -0.4)
+        speak(s, c, 'dear', 0.8, { x: unit, item: named(p.item) })
+        log(s, 'info', `${c.name} found ${byId(p.item).name} too expensive at ${unit}`)
+        return leave(s, c, 'none')
+      }
+      take(other)
+      speak(s, c, 'swap', 1, { item: named(other.item) })
+    }
   }
   const place = w.customers.filter(x => x.place >= 0).length
-  if (place >= QUEUE_PLACES.length) { s.stats.leftQueue++; return leave(s, c, 'cross') }
+  if (place >= QUEUE_PLACES.length) { s.stats.leftQueue++; speak(s, c, 'crowded'); return leave(s, c, 'cross') }
   c.item = p.item
   c.unit = unit
   c.qty = c.haggles ? 1 : Math.min(p.qty, base < 32 ? randInt(s, 1, 4) : 1)
@@ -263,7 +301,7 @@ function choose(s: GameState, c: Customer): void {
   reserve(s, c.item, c.qty)
   c.state = 'toQueue'
   c.place = place
-  c.until = s.tick + SOLO.patience + randInt(s, 0, 40)
+  c.until = s.tick + SOLO.patience + randInt(s, 0, 40) + calm(s, c.name)
   walk(s, c, ...(place < 3 ? [[ASIDE[0], QUEUE_PLACES[place][1]] as Point] : []), QUEUE_PLACES[place])
 }
 
@@ -276,14 +314,18 @@ function tickVisitors(s: GameState): void {
       s.stats.leftQueue++
       s.reputation = clamp(s.reputation - 1.5, 0, 100)
       log(s, 'bad', `${c.name} got tired of waiting`)
+      feel(s, c.name, -2.5)
       if (h) { applyHaggle(s, { type: 'haggleRefuse', id: h.id }); if (h.bundle) putBack(s, h.bundle, 1) }
       else release(s, c.item!, c.qty)
       returnGoods(s, c)
       leave(s, c, 'cross')
+      speak(s, c, 'tired')
       continue
     }
+    // A word of warning, once, while there is still time to serve them.
+    if (c.state === 'queue' && !c.haggle && c.until - s.tick === SOLO.warning) speak(s, c, 'waiting')
     if (s.tick < c.t1) continue
-    if (c.state === 'arriving') { c.state = 'browsing'; c.until = s.tick + randInt(s, 4, 10) }
+    if (c.state === 'arriving') { if (c.tried.length === 1) hello(s, c); c.state = 'browsing'; c.until = s.tick + randInt(s, 4, 10) }
     else if (c.state === 'browsing' && s.tick >= c.until) choose(s, c)
     else if (c.state === 'toQueue') c.state = 'queue'
     else if (c.state === 'leaving') w.customers = w.customers.filter(x => x !== c)
@@ -299,6 +341,9 @@ function afterHaggle(s: GameState, id: string): void {
   if (r.price) { s.stats.sales++; s.reputation = clamp(s.reputation + 0.4, 0, 100) }
   else returnGoods(s, c)
   leave(s, c, r.price ? 'happy' : 'none')
+  // Pushed to the edge of what they would pay, they still buy, but they notice.
+  if (r.price) { bought(s, c.name); feel(s, c.name, r.price < r.best * 0.95 ? 0.8 : -0.4) } else feel(s, c.name, -0.6)
+  if (r.words) { c.said = r.words; c.saidAt = s.tick }
 }
 
 /** Ends a customer's visit after a helper has dealt with them. */
@@ -306,6 +351,7 @@ export function letGo(s: GameState, c: Customer, sold: boolean): void {
   if (sold) s.stats.sales++
   else returnGoods(s, c)
   leave(s, c, sold ? 'happy' : 'none')
+  if (sold) { bought(s, c.name); speak(s, c, 'helped', 0.25) }
 }
 
 /** What the thing being haggled over is worth, counting how well it was made. */
@@ -324,20 +370,15 @@ function serve(s: GameState): Result {
   if (c.haggle) return fail(`You are already talking to ${c.name}.`)
   release(s, c.item!, c.qty)
   if (c.haggles) {
-    const h = startHaggle(s, c.item!)!
+    const h = startHaggle(s, c.item!, 'sell', temperOf(s, c.name))!
     h.customer = c.name
     h.clerkPrice = c.unit
-    const pay = effect(s, 'pay')
-    if (pay !== 1) {
-      h.maxPrice = Math.max(1, Math.round(h.maxPrice * pay))
-      h.offer = Math.max(1, Math.round(h.offer * pay))
-      h.reply = `I'll give you ${h.offer} for it.`
-    }
-    if (c.fine.length) {
-      h.maxPrice = Math.round(h.maxPrice * (1 + c.fine[0]))
-      h.offer = Math.round(h.offer * (1 + c.fine[0]))
-      h.reply = `That is fine work. I'll give you ${h.offer} for it.`
-    }
+    // Blessings, upgrades, news, friendship and good work all move what they offer and what they would pay.
+    const pay = effect(s, 'pay') * warmth(s, c.name) * (1 + (c.fine[0] ?? 0))
+    h.maxPrice = Math.max(1, Math.round(h.maxPrice * pay))
+    h.offer = Math.max(1, Math.min(h.maxPrice, Math.round(h.offer * pay)))
+    say(h, c.fine.length ? 'fine' : 'open')
+    talked(s, c.name)
     // They give you time to talk, and this module ends it, not the haggle's own clock.
     c.until = Math.max(c.until, s.tick + 75)
     h.endsAt = Number.MAX_SAFE_INTEGER
@@ -350,6 +391,8 @@ function serve(s: GameState): Result {
   s.reputation = clamp(s.reputation + 0.4, 0, 100)
   log(s, 'sale', `${c.name} bought ${name}${c.qty > 1 ? ` x${c.qty}` : ''}`, total)
   leave(s, c, 'happy')
+  bought(s, c.name)
+  speak(s, c, 'thanks', 0.45)
   return OK
 }
 
@@ -364,6 +407,7 @@ function newDay(s: GameState): void {
   cellarDaily(s)
   payBills(s)
   if (dayOf(s.tick) % 2 === 0) refreshGoblins(s)
+  newsDaily(s, k => ITEMS.some(i => i.category === k && (sellsToYou(s, i.id) || (s.stock[i.id]?.qty ?? 0) > 0)))
   checkBankruptcy(s)
   rollUp(s)
 }
@@ -386,6 +430,9 @@ export function tickShop(s: GameState): void {
 }
 
 // What the player does
+
+/** Ticks an order placed now takes to reach the yard. */
+export const deliveryTime = (s: GameState) => Math.round(SOLO.delivery * newsFor(s, 'delivery'))
 
 /** Room left in the player's hands for this item. */
 const room = (s: GameState, item: string) => {
@@ -417,7 +464,7 @@ function applyWorld(s: GameState, c: WorldCommand): Result {
       if (unit * qty > s.gold) return fail('Not enough gold.')
       post(s, -unit * qty, { kind: 'restock', item: c.item, qty, note: `Ordered ${name}` })
       recordTrade(s, c.item, -qty)
-      w.deliveries.push({ item: c.item, qty, unit, at: s.tick + SOLO.delivery })
+      w.deliveries.push({ item: c.item, qty, unit, at: s.tick + deliveryTime(s) })
       log(s, 'info', `Ordered ${name} x${qty}`, -unit * qty)
       return OK
     }

@@ -1,6 +1,6 @@
 import { isItem } from './catalog'
 import { setGoals } from './campaign'
-import { SHOP_GOALS } from './shop'
+import { FIRST_GOALS } from './shop'
 import { newGame } from './engine'
 import type { GameState } from './types'
 import { NEW_WORLD, type World } from './world'
@@ -9,6 +9,8 @@ import { HATCH, HATCH_SIDE } from './layout'
 import { dayOf } from './state'
 import { award, featsFit } from './feats'
 import { helpersFit, refreshGoblins } from './helpers'
+import { adopt, townFits } from './news'
+import { folkFit } from './folk'
 
 export const SAVE_VERSION = 1
 /** Saves of the 3D shop. */
@@ -38,15 +40,18 @@ function check(text: string): Loaded {
   if (w) {
     // Saves from before helpers existed gain empty ones.
     if (!w.shelves.every(Array.isArray) || !w.crates.every(c => isItem(c.item) && [c.qty, c.x, c.z].every(Number.isFinite))) return { ok: false, error: 'This save is damaged (goods).' }
-    const early = w.helpers === undefined, unmarked = w.feats === undefined
+    const early = w.helpers === undefined, unmarked = w.feats === undefined, untold = w.town === undefined
     Object.assign(w, { ...NEW_WORLD(state.seed, dayOf(state.tick)), ...w })
     for (const c of w.customers) c.fine ??= []
     if (!helpersFit(w) || !w.customers.every(c => Array.isArray(c.fine))) return { ok: false, error: 'This save is damaged (helpers).' }
     if (!featsFit(w.feats)) return { ok: false, error: 'This save is damaged (achievements).' }
+    if (!townFits(w.town) || !folkFit(w.folk)) return { ok: false, error: 'This save is damaged (town).' }
+    for (const h of state.haggles) if (h.talk && !(Array.isArray(h.talk) && h.talk.every(t => typeof t?.text === 'string'))) delete h.talk
+    if (untold) adopt(state)
     if (!cellarFits(w)) return { ok: false, error: 'This save is damaged (cellar).' }
     if (!adventuresFit(state)) return { ok: false, error: 'This save is damaged (champion or deals).' }
     if (!campaignFits(state.campaign)) return { ok: false, error: 'This save is damaged (campaign).' }
-    if (!state.campaign.goals) setGoals(state, SHOP_GOALS)
+    if (!state.campaign.goals) setGoals(state, FIRST_GOALS)
     const [hx, hz] = HATCH_SIDE[0]
     for (const c of w.crates) if (c.x > HATCH.x0 - 0.2 && c.x < HATCH.x1 + 0.2 && c.z > HATCH.z0 - 0.2 && c.z < HATCH.z1 + 0.2) { c.x = hx; c.z = hz }
     if (early) refreshGoblins(state)

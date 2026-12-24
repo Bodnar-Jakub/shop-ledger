@@ -16,9 +16,10 @@ import type { Customer, Pile } from '../sim/world'
 import { CellarView } from './cellar'
 import { GRADE, ScenePass } from './finish'
 import { board, BOARDS, corners, crate, goods, shelf, plain } from './models'
-import { cameraSide, cameraSpot, colliders, move } from './move'
-import { Person } from './people'
+import { cameraRoom, cameraSide, cameraSpot, colliders, move } from './move'
+import { Person, type Pose } from './people'
 import { buildStage, HEIGHT, solid } from './scene'
+import { bubble } from './speech'
 import { bestTarget, type Target, targets } from './targets'
 
 export type Quality = 'low' | 'medium' | 'high'
@@ -32,7 +33,9 @@ const WALK = 3, RUN = 5.2
 const crateShape = crate(), shelfShape = shelf()
 
 interface Crew { person: Person; load: Group; held: string; flag: Sprite }
-interface Walker { person: Person; bar: Sprite; back: Sprite; held: string; load: Group }
+interface Walker { person: Person; bar: Sprite; back: Sprite; held: string; load: Group; bubble: Sprite | null; heard: number; age: number }
+/** Seconds a line stays up, and how far away it can be read. */
+const SPOKEN = 5, EARSHOT = 9
 
 export class GameView {
   readonly keys: Keys = { forward: false, back: false, left: false, right: false, run: false }
@@ -42,6 +45,8 @@ export class GameView {
   target: Target | null = null
   /** Steps, and scratching from below, since they were last collected. */
   readonly noises: [SoundName, number][] = []
+  /** Whether customers' words are shown. */
+  chatter = true
   private walked = 0
   private readonly rising: { sprite: Sprite; age: number }[] = []
   private bare = false
@@ -300,15 +305,41 @@ export class GameView {
       else if (c.state === 'queue') v.person.turn(c.place ? 0 : 1, c.place ? -1 : 0, dt)
       else if (c.state === 'browsing') v.person.turn(-SHELVES[c.shelf].dx, -SHELVES[c.shelf].dz, dt)
       const carries = c.item && (c.place >= 0 || c.mood === 'happy') ? c.item : ''
-      v.person.animate(dt, p.walking ? speed : 0, !!carries)
-      if (carries !== v.held) { v.held = carries; v.load.clear(); if (carries) for (let i = 0; i < c.qty; i++) { const u = this.unit(carries); u.position.set((i % 2) * 0.13 - (c.qty > 1 ? 0.065 : 0), Math.floor(i / 2) * 0.12, 0); v.load.add(u) } }
       const left = (c.until - at) / 130
+      const pose: Pose = c.state === 'browsing' ? 'browse' : c.haggle && c.state === 'queue' ? 'talk' : c.state === 'queue' && left < 0.35 ? 'wait' : c.state === 'leaving' && c.mood !== 'none' ? (c.mood === 'cross' ? 'cross' : 'glad') : ''
+      v.person.animate(dt, p.walking ? speed : 0, !!carries, false, false, pose)
+      this.speech(s, c, v, at, running ? dt : 0)
+      if (carries !== v.held) { v.held = carries; v.load.clear(); if (carries) for (let i = 0; i < c.qty; i++) { const u = this.unit(carries); u.position.set((i % 2) * 0.13 - (c.qty > 1 ? 0.065 : 0), Math.floor(i / 2) * 0.12, 0); v.load.add(u) } }
       v.bar.visible = v.back.visible = c.state === 'queue'
       v.bar.scale.x = 0.4 * Math.min(1, Math.max(0.02, left))
       v.bar.material.color.set(c.haggles ? '#ffc861' : left < 0.3 ? '#ff6b52' : '#9ad08f')
     }
-    for (const [id, v] of this.walkers) if (!here.has(id)) { v.person.dispose(); this.walkers.delete(id) }
+    for (const [id, v] of this.walkers) if (!here.has(id)) { this.hush(v); v.person.dispose(); this.walkers.delete(id) }
   }
+
+  /** Puts what someone just said over their head, for as long as it takes to read. */
+  private speech(s: GameState, c: Customer, v: Walker, at: number, dt: number): void {
+    if (c.said && c.saidAt !== undefined && c.saidAt !== v.heard) {
+      v.heard = c.saidAt
+      this.hush(v)
+      if (this.chatter && at - c.saidAt < 8 && Math.hypot(v.person.root.position.x - this.position[0], v.person.root.position.z - this.position[1]) < EARSHOT) {
+        // Two people talking side by side could not be read, so the newest is heard.
+        for (const o of this.walkers.values()) if (o !== v && o.bubble && o.person.root.position.distanceTo(v.person.root.position) < 1.7) this.hush(o)
+        v.bubble = bubble(c.said, this.bloom)
+        this.canvas.dataset.said = c.said
+        v.age = 0
+        v.person.root.add(v.bubble)
+      }
+    }
+    if (!v.bubble) return
+    v.age += dt
+    v.bubble.material.opacity = Math.min(1, v.age * 6 + 0.1, (SPOKEN - v.age) * 3)
+    if (v.age > SPOKEN || !this.chatter) return this.hush(v)
+    // Lamps and shelves never cover the words, but walls do.
+    const { x, z } = v.person.root.position, dx = x - this.position[0], dz = z - this.position[1], far = Math.hypot(dx, dz)
+    v.bubble.visible = far < 0.1 || cameraRoom(this.position, [dx / far, dz / far], far, wallsOf(s)) > far - 0.4
+  }
+  private hush(v: Walker): void { if (v.bubble) this.gone(v.bubble); v.bubble = null }
 
   private helpers(s: GameState, at: number, dt: number, running: number): void {
     const here = new Set<string>()
@@ -415,12 +446,12 @@ export class GameView {
     const back = sprite('#14110d', 0.062, 5), bar = sprite('#9ad08f', 0.034, 6)
     person.root.add(back, bar, load)
     this.stage.scene.add(person.root)
-    return { person, bar, back, held: '', load }
+    return { person, bar, back, held: '', load, bubble: null, heard: -1, age: 0 }
   }
 
   /** Clears everything tied to one game, before another is shown. */
   reset(): void {
-    for (const v of this.walkers.values()) v.person.dispose()
+    for (const v of this.walkers.values()) { this.hush(v); v.person.dispose() }
     this.walkers.clear()
     for (const v of this.crew.values()) { this.empty(v.load); v.person.dispose() }
     this.crew.clear()

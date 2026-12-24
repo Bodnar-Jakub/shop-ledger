@@ -3,13 +3,14 @@ import { type Item, ITEMS } from '../../sim/catalog'
 import { marketPrice, WHOLESALE, wholesalePrice } from '../../sim/market'
 import { profitBy } from '../../sim/reports'
 import { listPrice } from '../../sim/rules'
-import { sellsToYou, SOLO } from '../../sim/shop'
+import { deliveryTime, sellsToYou } from '../../sim/shop'
 import { stockValue, units } from '../../sim/stock'
 import type { GameState } from '../../sim/types'
 import { incoming, inStore, onShelves } from '../../sim/world'
 import { keptBack } from '../../sim/helpers'
 import { NumberField } from '../fields'
 import { gold, percent, tint, title } from '../format'
+import { Mark } from '../News'
 import { send } from '../store'
 import { type Column, Table } from '../Table'
 
@@ -26,7 +27,7 @@ export function Goods({ s }: { s: GameState }) {
   const rule = (i: Item) => s.rules.restock[i.id], book = s.upgrades.includes('orderbook')
   const set = (i: Item, target: unknown, maxPrice: unknown) => send({ type: 'setRestock', item: i.id, target: target as never, maxPrice: maxPrice as never })
   const columns: Column<Item>[] = [
-    { id: 'item', label: 'Item', text: true, value: i => i.name },
+    { id: 'item', label: 'Item', text: true, value: i => i.name, show: i => <>{i.name} <Mark s={s} kind={i.category} /></> },
     // Rules take the room that types had.
     ...(book ? [] : [{ id: 'category', label: 'Type', text: true, value: (i: Item) => title(i.category) }]),
     { id: 'shelf', label: 'On shelves', value: i => onShelves(s, i.id), show: i => { const n = onShelves(s, i.id); return n || !s.stock[i.id] ? count(n) : <b class="neg" title="You have some, but customers cannot see it">0</b> } },
@@ -48,7 +49,7 @@ export function Goods({ s }: { s: GameState }) {
     <div class="tools">
       <label>Order <select value={qty} onChange={e => setQty(Number(e.currentTarget.value))}>{[1, 3, 5, 10, 20].map(n => <option key={n} value={n}>{n}</option>)}</select> at a time</label>
       <span>Space used <b class={tint((units(s) + incoming(s)) / s.shop.capacity, 0.8, 0.97)}>{units(s) + incoming(s)} / {s.shop.capacity}</b></span><span>Stock worth <b>{gold(stockValue(s))}</b></span>
-      <span class="hint">Orders reach the yard after about {Math.round(SOLO.delivery / 60 * 10) / 10} hours on the shop clock. Only goods on shelves sell.</span>
+      <span class="hint">Orders reach the yard after about {Math.round(deliveryTime(s) / 60 * 10) / 10} hours on the shop clock. Only goods on shelves sell.</span>
     </div>
     <Table label="Goods" rows={ITEMS.filter(i => buys(i) || s.stock[i.id])} columns={columns} id={i => i.id} />
   </>

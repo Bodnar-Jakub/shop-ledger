@@ -2,7 +2,8 @@ import { byId, type Category, ITEMS } from '../sim/catalog'
 import { nextPayment, UPGRADES } from '../sim/campaign'
 import { type Champion, forecast, gearPower, SLOTS } from '../sim/champion'
 import { dailyBills } from '../sim/costs'
-import type { Haggle } from '../sim/haggle'
+import { type Haggle, type Personality, temperFrom } from '../sim/haggle'
+import { YOURS } from '../sim/lines'
 import { marketPrice, wholesalePrice } from '../sim/market'
 import { supplied } from '../sim/rules'
 import { DAY } from '../sim/state'
@@ -38,20 +39,20 @@ function manage(s: GameState): Command[] {
   return out
 }
 
-const LIMIT: Record<string, { ask: number; first: 'counter' | 'quality' | 'bundle' }> = {
-  'Keeps glancing at the door': { ask: 1.2, first: 'counter' }, 'Their caravan leaves within the hour': { ask: 1.2, first: 'counter' },
-  'Wears their guild badge high': { ask: 1.15, first: 'quality' }, 'Mentions their famous patron twice': { ask: 1.15, first: 'quality' },
-  'Counts their coins before speaking': { ask: 1.0, first: 'bundle' }, 'Asks what else is on sale': { ask: 1.0, first: 'bundle' },
-  'Asks how business is going': { ask: 1.08, first: 'counter' }, 'Remembers your name': { ask: 1.08, first: 'counter' },
+/** Players learn which clue goes with which temper, so bots may read it too. */
+const LIMIT: Record<Personality, { ask: number; first: 'counter' | 'quality' | 'bundle' }> = {
+  hurried: { ask: 1.2, first: 'counter' }, proud: { ask: 1.15, first: 'quality' }, thrifty: { ask: 1.0, first: 'bundle' }, friendly: { ask: 1.08, first: 'counter' },
 }
+/** Whether the last thing said was praise for the goods. */
+const praised = (h: Haggle) => YOURS.quality.includes(h.talk?.at(-2)?.text ?? '')
 
 function haggle(s: GameState, h: Haggle, push: number): Command | null {
-  const read = LIMIT[h.clue]
+  const read = LIMIT[temperFrom(h.clue)]
   const market = marketPrice(s, h.item)
   if (h.side === 'buy') {
     if (space(s) < 1 || h.offer > s.gold) return null
     const bid = Math.round(market * (1.62 - read.ask * 0.85) * (2 - push))
-    if (h.patience >= 2 && read.first === 'quality' && !h.reply.startsWith('A fair')) return { type: 'haggleQuality', id: h.id }
+    if (h.patience >= 2 && read.first === 'quality' && !praised(h)) return { type: 'haggleQuality', id: h.id }
     const price = Math.min(h.offer, Math.max(1, bid))
     return price > market * 0.92 ? { type: 'haggleRefuse', id: h.id } : { type: 'haggleCounter', id: h.id, price }
   }
@@ -60,7 +61,7 @@ function haggle(s: GameState, h: Haggle, push: number): Command | null {
       .sort((a, b) => b.basePrice - a.basePrice)[0]
     if (extra) return { type: 'haggleBundle', id: h.id, item: extra.id }
   }
-  if (h.patience >= 2 && read.first === 'quality' && !h.reply.startsWith('A fair')) return { type: 'haggleQuality', id: h.id }
+  if (h.patience >= 2 && read.first === 'quality' && !praised(h)) return { type: 'haggleQuality', id: h.id }
   // With one move left, another counter risks losing the sale. Hurried customers often start there, and have room to give.
   if (h.patience < 2 && read.first !== 'counter') return { type: 'haggleCounter', id: h.id, price: h.offer }
   const total = market + (h.bundle ? marketPrice(s, h.bundle) : 0)

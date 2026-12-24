@@ -5,6 +5,7 @@ import { marketPrice } from '../sim/market'
 import { suggested, worthWith } from '../sim/shop'
 import { available, avgCost } from '../sim/stock'
 import type { GameState } from '../sim/types'
+import { FRIEND, GRUDGE, readable, regularOf, temperOf } from '../sim/folk'
 import { Draft } from './fields'
 import { gold, name, sign, signed, tint } from './format'
 import type { HaggleCommand } from '../sim/haggle'
@@ -22,6 +23,19 @@ function haggling(s: GameState, h: Haggle) {
   }
 }
 
+/** What you learn about someone after a few talks. */
+const READ = {
+  hurried: 'Always in a hurry. Pays the most, but loses patience fast.',
+  proud: 'Proud. Praise for the goods works well.',
+  thrifty: 'Counts every coin. Loves getting something extra.',
+  friendly: 'Friendly and patient. Take your time.',
+}
+function Who({ s, name }: { s: GameState; name: string }) {
+  const r = regularOf(s, name)
+  if (!r) return null
+  return <p class="who"><span>{r.visits === 1 ? 'First visit' : `Visit ${r.visits}, bought ${r.bought} ${r.bought === 1 ? 'time' : 'times'}`}</span>{r.regard >= FRIEND ? <b class="pos">Likes you</b> : r.regard <= GRUDGE ? <b class="neg">Holds a grudge</b> : null}{readable(s, name) && <small>{READ[temperOf(s, name)]}</small>}</p>
+}
+
 export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
   const send = haggling(s, h)
   const tag = s.world!.customers.find(c => c.haggle === h.id)?.unit ?? h.clerkPrice
@@ -35,7 +49,8 @@ export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
   const counter = () => send({ type: 'haggleCounter', id: h.id, price: price as never })
   return (
     <div class="haggle">
-      <blockquote>“{h.reply}”</blockquote>
+      <Who s={s} name={h.customer} />
+      <ol class="talk" aria-label="Talk">{(h.talk ?? [{ you: false, text: h.reply }]).slice(-5).map((t, i, all) => <li key={`${h.talk?.length}${i}`} class={`${t.you ? 'you' : 'them'} ${i === all.length - 1 ? 'latest' : ''}`}>{t.text}</li>)}</ol>
       <dl class="facts">
         <dt>Clue</dt><dd>{h.clue}</dd>
         <dt>Patience</dt><dd class={tint(h.patience, 3, 1)} aria-label={`${h.patience} left`}>{'●'.repeat(h.patience)}{'○'.repeat(Math.max(0, 3 - h.patience))}</dd>

@@ -1,6 +1,6 @@
 # Shop Ledger
 
-A dark little fantasy shop you run on foot, in third person. You inherited the shop and its debt, and nobody to help you: order goods, carry them in, fill the shelf, serve and haggle. Later, goblins and golems take over the jobs you hand them, and a workshop lets you craft fine goods yourself. Something in the cellar turns whatever you feed it into luck, a champion goes on missions with gear from your stock, and a notice board brings special orders, auctions and odd finds. Paying off the debt in five steps opens the last upgrades, and after that you can play for as long as you like. Sound effects have a volume setting; there is no music.
+A dark little fantasy shop you run on foot, in third person. You inherited the shop and its debt, and nobody to help you: order goods, carry them in, fill the shelf, serve and haggle. Later, goblins and golems take over the jobs you hand them, and a workshop lets you craft fine goods yourself. Something in the cellar turns whatever you feed it into luck, a champion goes on missions with gear from your stock, and a notice board brings special orders, auctions and odd finds. News from town, heard a day ahead, moves prices and crowds, and the townspeople remember how you treat them. Paying off the debt in five steps opens the last upgrades, and after that you can play for as long as you like. Sound effects have a volume setting; there is no music.
 
 The original 2D game is on the `build-game` branch. The two keep separate saves.
 

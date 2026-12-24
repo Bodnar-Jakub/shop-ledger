@@ -3,6 +3,7 @@ import { holdRate, serviceTime } from './clerks'
 import { post } from './ledger'
 import { log } from './log'
 import { marketPrice, recordTrade } from './market'
+import { countSale, newsOn } from './news'
 import { rand, randInt } from './rng'
 import { floorPrice, listPrice } from './rules'
 import { clamp, DAY } from './state'
@@ -14,8 +15,9 @@ const WANTS: [Category, number][] = [['food', 0.27], ['materials', 0.16], ['poti
 const QUEUE = 4
 
 export function wantedCategory(s: GameState): Category {
-  let r = rand(s)
-  for (const [c, w] of WANTS) if ((r -= w) < 0) return c
+  const wants = WANTS.map(([c, w]): [Category, number] => [c, w * newsOn(s, 'want', c)])
+  let r = rand(s) * (s.world ? wants.reduce((a, [, w]) => a + w, 0) : 1)
+  for (const [c, w] of wants) if ((r -= w) < 0) return c
   return 'food'
 }
 
@@ -42,6 +44,7 @@ export function sell(s: GameState, id: string, qty: number, total: number, cause
   const cogs = takeStock(s, id, qty)
   post(s, total, { ...cause, item: id, qty, cogs })
   recordTrade(s, id, qty)
+  if (s.world) countSale(s, byId(id).category, qty, total)
 }
 
 function serve(s: GameState): void {

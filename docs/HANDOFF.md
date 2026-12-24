@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.1.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.1.1 | 2.1.0 with the name changed to Shop Ledger. Not merged into `main` |
+| `rename` | 2.2.0 | The name Shop Ledger, town news and livelier customers. Not merged into `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -44,9 +44,12 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.1.0**: new graphics and interface, green and red numbers, 45 achievements, more forgiving customers, rising gold numbers, optional frame counter.
 - **2.1.1**: only the name. The zip and program are now named `ShopLedger-...` and `Shop Ledger.exe`.
 
+- **2.2.0**: town news in place of the plain market events, with its own screens, and customers who remember you, speak and haggle in their own words. Asked for by the owner, who was away while it was built, so every detail was our choice and may need tuning.
+
 ### Tested
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
+- 2.2.0: 210 of 210 and 22 of 22, in the same way.
 - 2.1.1: the same, 192 of 192 and 20 of 20. Also checked that the renamed game still finds saves in the old folder.
 
 ### Never tested
@@ -60,8 +63,10 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **The save folder is still called "Shop Ledger 3D"** (`electron/main.ts`). Do not tidy it up. The owner's saves are there, and the 2D game uses a folder called "Shop Ledger" with the same slot names, so sharing it would mix the two up.
 - **The rules know nothing about drawing.** `src/sim` is plain, seeded code: the same seed and actions give the same game. `src/three` draws, `src/ui` is the interface. Anything that rolls the main dice changes every later roll, which can upset tests that rely on a certain seed. The cellar has its own dice.
 - **Old saves must keep opening.** New fields go into `NEW_WORLD` in `src/sim/world.ts`, so older saves gain them on loading. `src/sim/save.ts` checks the shape and refuses damaged saves with a message. Add a check for each new field, and a test with a save that lacks it.
+- **Town news** (`src/sim/news.ts`) and **what people say** (`src/sim/lines.ts`, `src/sim/folk.ts`) never touch the main dice. News comes from the seed and the day, lines from who speaks and when. Keep it so. A new piece of news also needs gossip in `lines.ts`; a test checks.
+- **The 2D rules still use `src/sim/events.ts`**, and its balance tests depend on it. The 3D shop never does, except to turn an older save's event into news.
 - **Achievements give no gold**, so they never change the balance. An older save is quietly given what it had already done, dated the day it is first opened.
-- **Price patience** (`willing` in `src/sim/shop.ts`): customers who do not haggle accept 1.15 times market on average, plus up to 0.1 more, fading over the first ten days. Visitors who found something too expensive: day 1, 23% before and 3% now; day 10, about 13% now; day 20, 28% before and 16% now. A campaign takes about 66 days, was 71. A test keeps it between 60 and 90.
+- **Price patience** (`willing` in `src/sim/shop.ts`): customers who do not haggle accept 1.15 times market on average, plus up to 0.1 more, fading over the first ten days. Visitors who found something too expensive: day 1, 23% before and 3% now; day 10, about 13% now; day 20, 28% before and 16% now. A test keeps the campaign between 60 and 90 days. It takes about 61 since 2.2.0, and took about 63 before, over the same 16 games. The middle of 16 games moves by two days from luck alone, so compare at least 16 of each before tuning.
 - **Colours**: green is good, red is bad, and numbers that are neither stay plain. Use `tint` and `sign` from `src/ui/format.ts`.
 - **Low must stay light.** The app tests run on it, as do PCs without a graphics card. Such PCs start on Low unless a quality was chosen. New effects belong in Medium or High.
 - **The title page shows the live shop**, but turns into a still picture when drawing is slow. It must be redrawn after a resize and after leaving a game (`redraw` in `src/ui/store.ts`).
@@ -98,7 +103,7 @@ PACKAGED_APP=$PWD/release/linux-unpacked/shop-ledger xvfb-run -a npx vitest run 
 ```
 
 - Without `PACKAGED_APP` the tests start the app from `dist`, so run `npm run build` first.
-- There are eight test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
+- There are nine test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
 - `e2e/walk.ts` walks with real keys and counts **game frames, not milliseconds**. Keep it so. Timed key taps get lost or overshoot when frames are slow.
 - A loaded game starts with time stopped. Press 1 to start it.
 - Before sending, check that `app.asar` is the same in the zip, `release/win-unpacked/resources` and `release/linux-unpacked/resources` (compare with `sha256sum`), and that `unzip -t` finds no errors.
@@ -117,7 +122,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup] [comma list of sp
 ## Open
 
 - **Waiting on the owner**: how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.
-- **Waiting on the owner**: whether 2.1.1 goes on `main`.
+- **Waiting on the owner**: whether 2.2.0 goes on `main`, and whether news and talk come at the right rate.
 - **2D game**: loading a save from the bankruptcy screen can replace the good backup with the failing shop. Fixed in the 3D game only. Until then, load Backup and not Autosave after going bankrupt there. A fixed 2D version was offered and never answered.
 - Known limits of the 3D game are listed in [decisions-3d.md](decisions-3d.md): fine quality does not help a champion, helpers can clip furniture in tight corners, and reloading an older save lets you feed the cellar something else for the same roll.
 - Mac builds are configured but have never been tried, as far as these notes know (unsure).

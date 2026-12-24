@@ -75,3 +75,20 @@ Deferred minors:
 - The title page shows the shop. If drawing is slow it becomes a still picture.
 - Patience bars no longer show through walls. The list on the right still says how many are waiting.
 - Settings can show frames per second.
+
+
+## Town news and customers (2.2.0)
+
+The owner asked for more impact and a new interface for the small events, then for livelier customers with new haggling lines. The choices below were made without them.
+
+- Fifteen pieces of news, up from twelve events: two for each kind of goods, plus a fair, payday at the mines and black rain. Each is heard a day ahead, so there is time to prepare.
+- Shortages raise prices by 45 to 60% (was 40 to 50) and bring 1.6 to 3 times as many people looking for those goods. A glut lowers prices by about a third, and suppliers take off another 15%. The broken bridge doubles delivery time, the convoy halves it.
+- The first news starts on day 4 at the earliest, gluts on day 6 and rain on day 8, so the first days stay calm. At most two run or wait at once. Goods you cannot get are never in demand.
+- News is shown in the corner of the screen, on a crier's sheet at dawn for 14 seconds, on the Market page, and as small arrows beside goods. It never stops time unless that is switched on in Settings.
+- When news ends, the game says how much you sold because of it. Special orders and price swings are not counted.
+- Forty townspeople, up from twenty names. Each keeps one face and one temper for a whole game. They remember being served, refused, overcharged or kept waiting, and it fades by 15% with every visit.
+- A friend pays up to 3% more in a haggle and waits up to 20 ticks longer. A grudge does the reverse. After two talks the haggle window says what someone is like.
+- About 220 lines. Each temper has its own words for every step of a haggle, and the window keeps the last five.
+- Some customers who find a thing too dear take a cheaper one of the same kind.
+- Customers search shelves, gesture while they talk, tap a foot when kept waiting, and shake their head when they leave cross.
+- The debt for new games is 600, 1,800, 6,600, 16,000 and 35,500, 60,500 in all (was 50,100). News and regulars bring in more, and without this a campaign would be about five days shorter. Saves keep the debt they have.

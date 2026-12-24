@@ -5,13 +5,14 @@ import { dayOf } from '../../sim/state'
 import type { GameState } from '../../sim/types'
 import { Chart } from '../Chart'
 import { gold, title } from '../format'
+import { Mark, TownPage } from '../News'
 import { type Column, Table } from '../Table'
 
 export function Market({ s }: { s: GameState }) {
   const [item, setItem] = useState('iron_sword')
   const change = (i: Item) => { const h = priceHistory(s, i.id); const then = h[Math.max(0, h.length - 8)]; return (marketPrice(s, i.id) - then) / then }
   const columns: Column<Item>[] = [
-    { id: 'item', label: 'Item', text: true, value: i => i.name },
+    { id: 'item', label: 'Item', text: true, value: i => i.name, show: i => <>{i.name} <Mark s={s} kind={i.category} /></> },
     { id: 'category', label: 'Type', text: true, value: i => title(i.category) },
     { id: 'price', label: 'Price', value: i => marketPrice(s, i.id), show: i => gold(marketPrice(s, i.id)) },
     { id: 'usual', label: 'Usual', value: i => i.basePrice },
@@ -21,7 +22,7 @@ export function Market({ s }: { s: GameState }) {
   const h = priceHistory(s, item)
   const today = dayOf(s.tick)
   return <>
-    <div class="news">{s.events.length ? s.events.map(e => <p key={e.id}><b class={e.multiplier > 1 ? 'pos' : 'neg'}>{e.multiplier > 1 ? '▲' : '▼'}</b> {e.text} <small>{Math.max(1, Math.ceil((e.endsAt - s.tick) / 720))} days left</small></p>) : <p>No market news today.</p>}</div>
+    <TownPage s={s} />
     <Chart label={`${ITEMS.find(i => i.id === item)!.name}, daily price`} days={h.map((_, i) => today - h.length + 1 + i)} values={h} />
     <Table label="Market" rows={ITEMS} columns={columns} id={i => i.id} pick={i => setItem(i.id)} picked={item} />
   </>

@@ -2,6 +2,8 @@ import type { Category } from './catalog'
 import { type Cellar, newCellar } from './cellar'
 import type { Helper, Job } from './helpers'
 import type { Point } from './layout'
+import type { Regular } from './folk'
+import { newTown, type Town } from './news'
 import { available } from './stock'
 import type { GameState } from './types'
 
@@ -35,6 +37,9 @@ export interface Customer {
   haggles: boolean
   haggle: string | null
   mood: 'none' | 'happy' | 'cross'
+  /** The last thing they said out loud, and when. */
+  said?: string
+  saidAt?: number
 }
 export interface World {
   shelves: (Pile | null)[][]
@@ -71,9 +76,13 @@ export interface World {
   autoSend: number
   /** Achievements, and the tick each was earned at. */
   feats: Record<string, number>
+  /** Town news now, soon and before. */
+  town: Town
+  /** Everyone who has been in, by name. */
+  folk: Record<string, Regular>
 }
 export const NEW_WORLD = (seed: number, day = 1): Omit<World, 'shelves' | 'crates' | 'deliveries' | 'hands' | 'carry' | 'fame' | 'suppliers' | 'boots' | 'customers'> =>
-  ({ helpers: [], candidates: [], slots: 0, crafts: {}, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {} })
+  ({ helpers: [], candidates: [], slots: 0, crafts: {}, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {} })
 
 const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
 /** Units out of the storeroom but not in a customer's arms. Those are reserved. */

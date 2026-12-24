@@ -4,7 +4,7 @@ import { BARRELS, GATE, HATCH, HATCH_SIDE, HERO_SPOTS, onGround, type Point, RES
 import { blocked, colliders, route, wallsOf } from '../src/sim/paths'
 import { profitBy } from '../src/sim/reports'
 import { deserialize, serialize } from '../src/sim/save'
-import { ALL_UPGRADES, applyShop, newShop, type ShopCommand, tickShop } from '../src/sim/shop'
+import { ALL_UPGRADES, applyShop, newShop, SHOP_GOALS, type ShopCommand, tickShop } from '../src/sim/shop'
 import { DAY } from '../src/sim/state'
 import { addStock } from '../src/sim/stock'
 import type { GameState } from '../src/sim/types'
@@ -104,7 +104,7 @@ test('what happens in the shop can be heard, and nothing is heard twice', () => 
   expect(hear()).toEqual(['lift'])
   ok(s, { type: 'shelve', shelf: 0 })
   expect(hear()).toEqual(['place'])
-  ok(s, { type: 'payDebt', amount: 500 })
+  ok(s, { type: 'payDebt', amount: SHOP_GOALS[0] })
   expect(hear()).toEqual(['milestone'])
   for (let i = 0; i < 4 * DAY; i++) { tickShop(s); if (!all.has('coins') && i % 3 === 0) applyShop(s, { type: 'serve' }); for (const h of s.haggles) applyShop(s, { type: 'haggleCounter', id: h.id, price: h.offer }); for (const x of hear()) all.add(x); expect(hear()).toEqual([]) }
   for (const x of ['bell', 'coins', 'crate', 'grumble', 'night']) expect([...all], x).toContain(x)

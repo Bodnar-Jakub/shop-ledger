@@ -4,7 +4,7 @@ import { goalsOf, nextPayment } from '../src/sim/campaign'
 import { byId } from '../src/sim/catalog'
 import { netByDay } from '../src/sim/reports'
 import { deserialize, serialize } from '../src/sim/save'
-import { ALL_UPGRADES, applyShop, LATE_UPGRADES, newShop, SHOP_GOALS, tickShop, visitsPerDay } from '../src/sim/shop'
+import { ALL_UPGRADES, applyShop, FIRST_GOALS, LATE_UPGRADES, newShop, SHOP_GOALS, tickShop, visitsPerDay } from '../src/sim/shop'
 import { DAY, dayOf } from '../src/sim/state'
 
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
@@ -62,7 +62,7 @@ test('a save on the old debt schedule keeps what was paid, and is never asked fo
     expect(again.ok && serialize(again.state)).toBe(serialize(r.state))
     return r.state
   }
-  const total = SHOP_GOALS.reduce((a, b) => a + b, 0)
+  const total = FIRST_GOALS.reduce((a, b) => a + b, 0)
   const fresh = load(0, 0)
   expect([fresh.campaign.debtLeft, fresh.campaign.milestone]).toEqual([total, 0])
   const some = load(1200, 1)

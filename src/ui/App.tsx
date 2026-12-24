@@ -9,6 +9,7 @@ import { Guide } from './Guide'
 import { Hud, TopBar } from './Hud'
 import { Log } from './Log'
 import { Menu } from './Menus'
+import { Crier } from './News'
 import { Achievements } from './screens/Achievements'
 import { Cellar } from './screens/Cellar'
 import { Champion } from './screens/Champion'
@@ -73,7 +74,7 @@ export function App() {
       <TopBar s={s} />
       {panel?.kind === 'ledger' ? <Ledger s={s} /> : <Hud s={s} />}
       {panel && panel.kind !== 'ledger' && <Menu s={s} panel={panel} />}
-      <Guide /><Ending s={s} />
+      <Crier s={s} /><Guide /><Ending s={s} />
     </div> : <Title />}
     {notice && <div class={`notice ${notice.tone}`} role="status">{notice.text}</div>}
   </>

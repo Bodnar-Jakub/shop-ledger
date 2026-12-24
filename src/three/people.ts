@@ -32,6 +32,9 @@ const BEARD = (c: string): Part[] => [[oval(0.112, 0.1, 0.078), c, [0, -0.13, 0.
 
 interface Limb { root: Group; lower: Mesh }
 
+/** What someone does while standing: search a shelf, talk with a hand, or grow tired of waiting. */
+export type Pose = '' | 'browse' | 'talk' | 'wait' | 'cross' | 'glad'
+
 /** A figure facing +z, about 1.75 metres tall. */
 export class Person {
   readonly root = new Group()
@@ -42,6 +45,8 @@ export class Person {
   private stride = 0
   private pace = 0
   private hold = 0
+  /** How far into each pose they are, so that nobody snaps from one to the next. */
+  private readonly posed = { browse: 0, talk: 0, wait: 0, cross: 0, glad: 0 }
   private clock: number
 
   private readonly work: number
@@ -152,7 +157,7 @@ export class Person {
   }
 
   /** speed in metres per second of real time. */
-  animate(dt: number, speed: number, carrying: boolean, working = false, limp = false): void {
+  animate(dt: number, speed: number, carrying: boolean, working = false, limp = false, pose: Pose = ''): void {
     this.clock += dt
     this.pace += (Math.min(1, speed / 2.2) - this.pace) * Math.min(1, dt * 10)
     this.hold += ((carrying ? 1 : 0) - this.hold) * Math.min(1, dt * 12)
@@ -179,6 +184,31 @@ export class Person {
     this.body.position.y = Math.abs(Math.cos(this.stride)) * 0.04 * pace + Math.sin(clock * 1.7) * 0.004 * still
     this.head.rotation.y = (Math.sin(clock * 0.37) * 0.3 + Math.sin(clock * 0.91 + this.work) * 0.16) * still
     this.head.rotation.x = Math.sin(clock * 0.53) * 0.05 + (working ? 0.25 : 0)
+    this.head.rotation.z = 0
+    this.act(dt, pose)
+  }
+  private act(dt: number, pose: Pose): void {
+    const { posed: p, clock, head, arms, legs } = this, [left, right] = arms
+    for (const k of Object.keys(p) as (keyof typeof p)[]) p[k] += ((k === pose ? 1 : 0) - p[k]) * Math.min(1, dt * 5)
+    const mix = (o: { rotation: { x: number; y: number; z: number } }, axis: 'x' | 'y' | 'z', to: number, by: number) => { if (by > 0.01) o.rotation[axis] += (to - o.rotation[axis]) * by }
+    // Eyes go along the boards, and now and then a hand reaches for something.
+    mix(head, 'y', Math.sin(clock * 0.9 + this.work) * 0.5, p.browse)
+    mix(head, 'x', 0.12 + Math.sin(clock * 0.6 + this.work) * 0.28, p.browse)
+    const reach = p.browse * Math.max(0, Math.sin(clock * 0.8 + this.work)) ** 3
+    mix(right.root, 'x', -1.35, reach); mix(right.lower, 'x', -0.25, reach)
+    // Talking: they look at you, nod, and one hand makes the point.
+    mix(head, 'y', 0, p.talk)
+    mix(head, 'x', Math.sin(clock * 2.6) * 0.07, p.talk)
+    mix(right.root, 'x', -0.55 + Math.sin(clock * 3.1) * 0.16, p.talk); mix(right.lower, 'x', -1.05 + Math.sin(clock * 4.3) * 0.3, p.talk)
+    // Waiting too long: folded arms if they are free, a tapping foot and a hard look.
+    const fold = p.wait * (1 - this.hold)
+    for (const [arm, side] of [[left, 1], [right, -1]] as const) { mix(arm.root, 'x', -0.62, fold); mix(arm.root, 'z', side * 0.12, fold); mix(arm.lower, 'x', -1.55, fold); mix(arm.lower, 'z', side * 0.95, fold) }
+    if (fold < 0.01) for (const arm of arms) arm.lower.rotation.z = 0
+    mix(legs[1].lower, 'x', Math.max(0, Math.sin(clock * 9)) * 0.22, p.wait)
+    mix(head, 'x', 0.1, p.wait)
+    // Leaving: shaking the head, or holding it high.
+    mix(head, 'y', Math.sin(clock * 7) * 0.32, p.cross); mix(head, 'x', 0.22, p.cross)
+    mix(head, 'x', -0.1, p.glad); mix(head, 'z', Math.sin(clock * 4) * 0.08, p.glad)
   }
   turn(dx: number, dz: number, dt: number): void {
     if (!dx && !dz) return

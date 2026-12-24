@@ -6,6 +6,7 @@ import { avgCost } from '../../sim/stock'
 import type { GameState } from '../../sim/types'
 import { NumberField } from '../fields'
 import { gold, percent, sign, signed, tint, title } from '../format'
+import { Mark } from '../News'
 import { send } from '../store'
 import { type Column, Table } from '../Table'
 
@@ -13,7 +14,7 @@ export function Prices({ s }: { s: GameState }) {
   const week = new Map(profitBy(s, 'item', 7).map(r => [r.key, r.profit]))
   const margin = (i: Item) => { const p = listPrice(s, i.id); return (p - avgCost(s, i.id)) / p }
   const columns: Column<Item>[] = [
-    { id: 'item', label: 'Item', text: true, value: i => i.name },
+    { id: 'item', label: 'Item', text: true, value: i => i.name, show: i => <>{i.name} <Mark s={s} kind={i.category} /></> },
     { id: 'category', label: 'Type', text: true, value: i => title(i.category) },
     { id: 'cost', label: 'Avg cost', value: i => avgCost(s, i.id), show: i => gold(avgCost(s, i.id)) },
     { id: 'market', label: 'Market', value: i => marketPrice(s, i.id), show: i => gold(marketPrice(s, i.id)) },

@@ -4,6 +4,7 @@ import { post } from './ledger'
 import { log } from './log'
 import { marketPrice, wholesalePrice } from './market'
 import { between, pick, rand } from './rng'
+import { newsFor } from './news'
 import { clamp, DAY, dayOf, nextId } from './state'
 import { addStock, takeStock } from './stock'
 import { fail, type GameState, OK, type Result } from './types'
@@ -71,9 +72,9 @@ export const cellarOpen = (s: GameState) => dayOf(s.tick) >= OPENS
 const cravingOn = (seed: number, day: number): Category => pick({ rng: (seed * 7919 + day * 104729) | 0 }, CATEGORIES)
 export const newCellar = (seed: number, day = 1): Cellar => ({ rng: (seed * 48271 + 11939) | 0, craving: cravingOn(seed, day), eaten: 0, sulk: 0, record: {}, history: [], auto: null })
 
-/** Everything a blessing or curse changes goes through here, and what makes customers pay more for good. */
+/** Everything a blessing, a curse or town news changes goes through here, and what makes customers pay more for good. */
 export const effect = (s: GameState, what: 'visits' | 'pace' | 'pay') =>
-  s.world!.effects.reduce((a, e) => a * (EFFECTS[e.id][what] ?? 1), what === 'pay' ? (s.upgrades.includes('cases') ? 1.06 : 1) * (s.upgrades.includes('charter') ? 1.1 : 1) : 1)
+  s.world!.effects.reduce((a, e) => a * (EFFECTS[e.id][what] ?? 1), what === 'pay' ? (s.upgrades.includes('cases') ? 1.06 : 1) * (s.upgrades.includes('charter') ? 1.1 : 1) : 1) * (what === 'pace' ? 1 : newsFor(s, what))
 
 export function cellarDaily(s: GameState): void {
   const c = s.world!.cellar

@@ -6,6 +6,7 @@ import { netByDay } from '../sim/reports'
 import { clockOf, dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import { gold, left, name, sign, signed, tint } from './format'
+import { TownCorner } from './News'
 import { open, setSpeed, togglePause, useUi } from './store'
 
 export function TopBar({ s }: { s: GameState }) {
@@ -34,6 +35,7 @@ export function Hud({ s }: { s: GameState }) {
   const empty = w.shelves.flat().filter(x => !x).length
   const next = advice(s)
   return <div class="hud">
+    <TownCorner s={s} />
     <ol class="feed" aria-label="Shop log">{s.log.slice(-5).map((l, i) => <li key={`${s.log.length}-${i}`} class={l.tone}>{l.text}{l.amount !== undefined && <b class={l.amount < 0 ? 'neg' : 'pos'}> {signed(l.amount)}</b>}</li>)}</ol>
     <div class="centre">
       {speed === 0 && held === 0 && guide < 0 && <p class="stopped">Time is stopped. Click or press <kbd>Space</kbd> to go on.</p>}

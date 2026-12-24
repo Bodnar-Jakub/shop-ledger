@@ -1,7 +1,9 @@
 import { byId, isItem } from './catalog'
 import { NAMES } from './clerks'
 import { sell } from './customers'
+import { hash } from './folk'
 import { post } from './ledger'
+import { fill, type Moment, TALK, YOURS } from './lines'
 import { log } from './log'
 import { marketPrice, recordTrade } from './market'
 import { between, pick, rand, randInt } from './rng'
@@ -28,21 +30,26 @@ export interface Haggle {
   maxPrice: number
   clerkPrice: number
   endsAt: number
+  /** What was said so far, by you and by them. */
+  talk?: Said[]
 }
-export interface HaggleResult { id: string; tick: number; side: 'sell' | 'buy'; customer: string; item: string; price: number; best: number; clerkPrice: number; byPlayer: boolean }
+export interface Said { you: boolean; text: string }
+export interface HaggleResult { /** Their parting words. */ words?: string; id: string; tick: number; side: 'sell' | 'buy'; customer: string; item: string; price: number; best: number; clerkPrice: number; byPlayer: boolean }
 export type HaggleCommand =
   | { type: 'haggleCounter'; id: string; price: number }
   | { type: 'haggleQuality'; id: string }
   | { type: 'haggleBundle'; id: string; item: string }
   | { type: 'haggleRefuse'; id: string }
 
-interface Traits { limit: number; patience: [number, number]; quality: number; bundle: number; accept: number; clues: [string, string] }
+interface Traits { limit: number; patience: [number, number]; quality: number; bundle: number; accept: number; clues: string[] }
 const TRAITS: Record<Personality, Traits> = {
-  hurried: { limit: 1.27, patience: [1, 2], quality: -0.04, bundle: 0.55, accept: 0.75, clues: ['Keeps glancing at the door', 'Their caravan leaves within the hour'] },
-  proud: { limit: 1.14, patience: [2, 3], quality: 0.13, bundle: 0.5, accept: 0.4, clues: ['Wears their guild badge high', 'Mentions their famous patron twice'] },
-  thrifty: { limit: 1.03, patience: [2, 3], quality: 0.01, bundle: 1.15, accept: 0.35, clues: ['Counts their coins before speaking', 'Asks what else is on sale'] },
-  friendly: { limit: 1.13, patience: [3, 3], quality: 0.05, bundle: 1.05, accept: 0.6, clues: ['Asks how business is going', 'Remembers your name'] },
+  hurried: { limit: 1.27, patience: [1, 2], quality: -0.04, bundle: 0.55, accept: 0.75, clues: ['Keeps glancing at the door', 'Their caravan leaves within the hour', 'Did not take their gloves off', 'Answers before you finish asking'] },
+  proud: { limit: 1.14, patience: [2, 3], quality: 0.13, bundle: 0.5, accept: 0.4, clues: ['Wears their guild badge high', 'Mentions their famous patron twice', 'Looks at the ceiling, and sighs', 'Holds goods up to the light, for everyone to see'] },
+  thrifty: { limit: 1.03, patience: [2, 3], quality: 0.01, bundle: 1.15, accept: 0.35, clues: ['Counts their coins before speaking', 'Asks what else is on sale', 'Has mended the same coat five times', 'Turns every price tag over'] },
+  friendly: { limit: 1.13, patience: [3, 3], quality: 0.05, bundle: 1.05, accept: 0.6, clues: ['Asks how business is going', 'Remembers your name', 'Said hello to the thing in the cellar', 'Is in no hurry at all'] },
 }
+
+export const temperFrom = (clue: string) => PERSONALITIES.find(p => TRAITS[p].clues.includes(clue))!
 
 const roundUpTo = (h: Haggle, x: number) => (h.side === 'sell' ? Math.min(h.maxPrice, Math.round(x)) : Math.max(h.maxPrice, Math.round(x)))
 
@@ -55,9 +62,9 @@ export function clerkResult(s: GameState, h: Haggle): number {
   return floor > h.maxPrice ? 0 : Math.max(floor, price)
 }
 
-export function startHaggle(s: GameState, item: string, side: 'sell' | 'buy' = 'sell'): Haggle | null {
+export function startHaggle(s: GameState, item: string, side: 'sell' | 'buy' = 'sell', temper?: Personality): Haggle | null {
   if (side === 'sell' && !reserve(s, item, 1)) return null
-  const personality = pick(s, PERSONALITIES)
+  const rolled = pick(s, PERSONALITIES), personality = temper ?? rolled
   const t = TRAITS[personality]
   const market = marketPrice(s, item)
   const mood = between(s, -0.12, 0.12)
@@ -69,18 +76,29 @@ export function startHaggle(s: GameState, item: string, side: 'sell' | 'buy' = '
     patience: randInt(s, ...t.patience), clue: pick(s, t.clues), reply: '', maxPrice, clerkPrice: 0,
     endsAt: s.tick + randInt(s, 90, 170),
   }
-  h.reply = side === 'sell' ? `I'll give you ${h.offer} for it.` : `It's yours for ${h.offer}.`
+  say(h, 'open')
   h.clerkPrice = clerkResult(s, h)
   s.haggles.push(h)
   return h
 }
 
-function close(s: GameState, h: Haggle, price: number, byPlayer: boolean): void {
+/** A customer who wants to buy speaks in their own way. The words follow from who and when, never from the dice. */
+const words = (h: Haggle, m: Moment) => fill(TALK[m][h.personality], hash(`${h.id} ${m} ${h.patience}`), { x: h.offer, item: byId(h.item).name.toLowerCase(), extra: h.bundle && byId(h.bundle).name.toLowerCase() })
+/** Sets what they answer now. `plain` is what someone selling to you says instead. */
+export function say(h: Haggle, m: Moment, plain = `It's yours for ${h.offer}.`): void {
+  h.reply = h.side === 'sell' ? words(h, m) : plain
+  h.talk = [...(m === 'open' || m === 'fine' ? [] : h.talk ?? []), { you: false, text: h.reply }]
+}
+const youSay = (h: Haggle, m: keyof typeof YOURS, x?: number) => {
+  h.talk = [...(h.talk ?? []), { you: true, text: fill(YOURS[m], hash(`${h.id} you ${m} ${h.patience}`), { x, extra: h.bundle && byId(h.bundle).name.toLowerCase() }) }]
+}
+
+function close(s: GameState, h: Haggle, price: number, byPlayer: boolean, refused = false): void {
   s.haggles = s.haggles.filter(x => x !== h)
   if (h.side === 'sell') release(s, h.item, 1)
   if (h.bundle) release(s, h.bundle, 1)
   const name = byId(h.item).name
-  s.haggleResults.push({ id: h.id, tick: s.tick, side: h.side, customer: h.customer, item: h.item, price, best: h.maxPrice, clerkPrice: h.clerkPrice, byPlayer })
+  s.haggleResults.push({ id: h.id, tick: s.tick, side: h.side, customer: h.customer, item: h.item, price, best: h.maxPrice, clerkPrice: h.clerkPrice, byPlayer, words: words(h, price ? 'deal' : refused ? 'refused' : 'walk') })
   if (s.haggleResults.length > 100) s.haggleResults.shift()
   if (!price) {
     if (byPlayer) log(s, 'info', `No deal with ${h.customer} over ${name}`)
@@ -106,9 +124,9 @@ function close(s: GameState, h: Haggle, price: number, byPlayer: boolean): void 
 }
 
 /** Uses up patience. When it runs out a buyer settles at their last offer; a seller leaves, so gold is never spent unasked. */
-function spend(s: GameState, h: Haggle, reply: string): Result {
+function spend(s: GameState, h: Haggle, m: Moment, plain: string): Result {
   h.patience--
-  h.reply = reply
+  say(h, m, plain)
   if (h.patience <= 0) {
     close(s, h, h.side === 'sell' && h.offer >= avgCost(s, h.item) ? h.offer : 0, true)
   }
@@ -122,7 +140,7 @@ export function applyHaggle(s: GameState, c: HaggleCommand): Result {
   const selling = h.side === 'sell'
   switch (c.type) {
     case 'haggleRefuse':
-      close(s, h, 0, true)
+      close(s, h, 0, true, true)
       return OK
     case 'haggleCounter': {
       const price = wholeNumber(c.price, 1, MAX_PRICE)
@@ -136,6 +154,7 @@ export function applyHaggle(s: GameState, c: HaggleCommand): Result {
         close(s, h, price, true)
         return OK
       }
+      youSay(h, 'counter', price)
       h.patience--
       if (h.patience <= 0) {
         // The last word: a fair price is taken, an unfair one ends the talk.
@@ -144,14 +163,15 @@ export function applyHaggle(s: GameState, c: HaggleCommand): Result {
       }
       const far = Math.abs(price - h.maxPrice) / h.maxPrice > 0.2 && !within
       h.offer = roundUpTo(h, h.offer + (h.maxPrice - h.offer) * (far ? 0.1 : 0.4))
-      h.reply = far ? `You must be joking. ${h.offer}.` : `Let's say ${h.offer}.`
+      say(h, h.patience === 1 ? 'last' : far ? 'far' : 'near', far ? `You must be joking. ${h.offer}.` : `Let's say ${h.offer}.`)
       return OK
     }
     case 'haggleQuality': {
       const shift = selling ? 1 + t.quality : 1 - t.quality * 0.7
       h.maxPrice = Math.max(1, Math.round(h.maxPrice * shift))
       h.offer = t.quality > 0.03 ? roundUpTo(h, h.offer + (h.maxPrice - h.offer) * 0.5) : roundUpTo(h, h.offer)
-      return spend(s, h, t.quality > 0.1 ? `A fair point. ${h.offer}, then.` : t.quality > 0.03 ? `I suppose so. ${h.offer}.` : `I have eyes. Still ${h.offer}.`)
+      youSay(h, 'quality')
+      return spend(s, h, 'quality', t.quality > 0.1 ? `A fair point. ${h.offer}, then.` : t.quality > 0.03 ? `I suppose so. ${h.offer}.` : `I have eyes. Still ${h.offer}.`)
     }
     case 'haggleBundle': {
       if (!selling) return fail('You can only add items when selling.')
@@ -164,7 +184,8 @@ export function applyHaggle(s: GameState, c: HaggleCommand): Result {
       h.maxPrice += Math.round(extra)
       h.clerkPrice += marketPrice(s, c.item)
       h.offer = roundUpTo(h, h.offer + extra * 0.95 + (h.maxPrice - extra - h.offer) * clamp(t.bundle - 0.7, 0, 0.5))
-      return spend(s, h, t.bundle > 1 ? `Now that is a bargain. ${h.offer} for both.` : `${h.offer} for the pair.`)
+      youSay(h, 'bundle')
+      return spend(s, h, 'bundle', '')
     }
   }
 }

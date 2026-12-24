@@ -1,5 +1,6 @@
 import { byId, CATEGORIES, ITEMS } from './catalog'
 import { eventsDaily } from './events'
+import { newsOn } from './news'
 import { rand } from './rng'
 import { clamp, DAY } from './state'
 import type { GameState } from './types'
@@ -33,12 +34,13 @@ export function marketPrice(s: GameState, id: string): number {
   const item = byId(id)
   let f = Math.exp(s.market.drift[id] - (s.market.pressure[id] ?? 0)) * season(s, item.category)
   for (const e of s.events) if (e.category === item.category && e.endsAt > s.tick) f *= e.multiplier
+  f *= newsOn(s, 'price', item.category)
   return Math.max(1, Math.round(item.basePrice * clamp(f, 0.4, 2.5)))
 }
 
-/** What suppliers charge. Trade contacts lower it. */
+/** What suppliers charge. Trade contacts lower it, and town news moves it either way. */
 export const wholesalePrice = (s: GameState, id: string) =>
-  Math.max(1, Math.round(marketPrice(s, id) * WHOLESALE * (1 - (s.contacts ?? 0) * 0.02)))
+  Math.max(1, Math.round(marketPrice(s, id) * WHOLESALE * (1 - (s.contacts ?? 0) * 0.02) * newsOn(s, 'supply', byId(id).category)))
 
 export const priceHistory = (s: GameState, id: string): number[] => s.market.history[id]
 
@@ -66,7 +68,8 @@ export function tickMarket(s: GameState): void {
   }
   if (s.tick % DAY === 0) {
     for (const id of Object.keys(s.market.pressure)) s.market.pressure[id] *= 0.75
-    eventsDaily(s)
+    // The 3D shop has town news instead, which starts with the new day.
+    if (!s.world) eventsDaily(s)
     recordHistory(s)
   }
 }

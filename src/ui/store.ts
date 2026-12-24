@@ -7,6 +7,7 @@ import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import type { Act } from '../three/targets'
 import type { GameView, Quality } from '../three/view'
+import { morning } from '../sim/news'
 import { type Speed, ticksDue } from './clock'
 import { type Ears, heard, listen, type SoundName } from './heard'
 import { play, setVolume } from './sound'
@@ -36,8 +37,8 @@ const PAGE_CODES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `Digit${n}`).concat('
 export const pageFor = (code: string): Screen | undefined => SCREENS[PAGE_CODES.indexOf(code)]
 export type Screen = (typeof SCREENS)[number]
 export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string }
-export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; /** Shows frames per second. */ fps: boolean; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean }
-const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, fps: false, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false }
+export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; /** Shows frames per second. */ fps: boolean; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean; pauseNews: boolean; /** Speech over customers' heads. */ chatter: boolean }
+const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, fps: false, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false, pauseNews: false, chatter: true }
 export const choseQuality = () => /"quality"/.test(localStorage.getItem('options') ?? '')
 function stored(): Options { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('options') ?? '{}') } } catch { return DEFAULTS } }
 
@@ -56,6 +57,8 @@ export const ui = {
   notice: null as { text: string; tone: 'bad' | 'good' | 'info' } | null,
   options: stored(),
   guide: -1,
+  /** The day whose news is pinned up, or 0. */
+  crier: 0,
   wonSeen: false,
   noGraphics: false,
   captured: false,
@@ -95,7 +98,18 @@ function hearGame(s: GameState): void {
     if (made) view.current?.earned(made)
   }
   paidUpTo = s.ledger.length
+  if (ears && now.day > ears.day && news(s)) tellNews(now.day)
   ears = now
+}
+
+const news = (s: GameState) => { const { over, begun, soon } = morning(s); return over.length + begun.length + soon.length > 0 }
+let crierTimer = 0
+/** Long enough to read, then it folds itself away. The corner of the screen keeps the short version. */
+function tellNews(day: number): void {
+  ui.crier = day
+  hear('notice')
+  clearTimeout(crierTimer)
+  crierTimer = window.setTimeout(() => { ui.crier = 0; changed() }, 14_000)
 }
 
 let noticeTimer = 0
@@ -211,7 +225,7 @@ export function putDown(): void {
 
 function begin(s: GameState): void {
   if (s.world!.making) applyShop(s, { type: 'giveUp' })
-  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, before: null, notice: null, wonSeen: s.campaign.mode === 'endless' && s.campaign.finishedAt !== s.tick, screen: 'Goods', hero: '' })
+  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, before: null, notice: null, crier: 0, wonSeen: s.campaign.mode === 'endless' && s.campaign.finishedAt !== s.tick, screen: 'Goods', hero: '' })
   view.current?.reset()
   earned = Object.keys(s.world!.feats).length
   ears = listen(s)
@@ -265,6 +279,7 @@ function step(s: GameState): string | null {
     if (s.campaign.warningDays === 1 && warningDays === 0) backUp()
     save('auto', true)
     if (ui.options.pauseDay) return `Day ${dayOf(s.tick)} begins.`
+    if (ui.options.pauseNews && news(s)) return 'There is news in town.'
   }
   if (s.campaign.mode === 'bankrupt') return 'The shop has gone bankrupt.'
   if (ui.options.pauseWarning && s.campaign.warningDays > warningDays) return 'The shop is in the red.'
@@ -298,6 +313,7 @@ function frame(now: number): void {
   }
   if (due.ticks) { hearGame(s); closeStale() }
   const v = view.current
+  if (v) v.chatter = ui.options.chatter
   if (v) v.render(s, s.tick + carry, Math.min(elapsed, 100) / 1000, ui.speed > 0 && !ui.panel, ui.speed, !!ui.strike)
   for (const [name, near] of v?.noises.splice(0) ?? []) hear(name, near)
   const prompt = v?.target?.label ?? ''
