@@ -7,12 +7,14 @@ import { TUNE } from './tuning'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
 
-export interface Campaign { milestone: number; debtLeft: number; mode: 'campaign' | 'endless' | 'bankrupt'; warningDays: number; finishedAt?: number }
+export interface Campaign { milestone: number; debtLeft: number; mode: 'campaign' | 'endless' | 'bankrupt'; warningDays: number; finishedAt?: number; /** The 3D shop pays its debt in steps of its own. */ goals?: number[] }
 export type CampaignCommand = { type: 'payDebt'; amount: number } | { type: 'buyUpgrade'; id: string }
 
 export const WARNING_DAYS = 5
 export const MILESTONES = TUNE.milestones
-const TOTAL = MILESTONES.reduce((a, b) => a + b, 0)
+export const goalsOf = (s: GameState) => s.campaign.goals ?? MILESTONES
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
+const TOTAL = sum(MILESTONES)
 
 export interface Upgrade { id: string; name: string; text: string; cost: number; milestone: number; after?: string; effect(s: GameState): void }
 const shelves = (id: string, name: string, more: number, cost: number, milestone: number, after?: string): Upgrade =>
@@ -45,10 +47,32 @@ export const initCampaign = (s: GameState) => { s.campaign = { milestone: 0, deb
 
 /** Gold still needed to reach the next milestone. */
 export function nextPayment(s: GameState): number {
-  const paid = TOTAL - s.campaign.debtLeft
+  const goals = goalsOf(s), paid = sum(goals) - s.campaign.debtLeft
   let goal = 0
-  for (let i = 0; i <= s.campaign.milestone && i < MILESTONES.length; i++) goal += MILESTONES[i]
+  for (let i = 0; i <= s.campaign.milestone && i < goals.length; i++) goal += goals[i]
   return Math.max(0, goal - paid)
+}
+
+/** Gives the 3D shop its own debt. What an older save has already paid still counts. */
+export function setGoals(s: GameState, goals: number[]): void {
+  const paid = sum(goalsOf(s)) - s.campaign.debtLeft
+  s.campaign.goals = goals
+  s.campaign.debtLeft = Math.max(0, sum(goals) - paid)
+  if (s.campaign.mode === 'campaign') progress(s)
+}
+
+function progress(s: GameState): void {
+  const { length } = goalsOf(s)
+  while (s.campaign.milestone < length && nextPayment(s) === 0) {
+    s.campaign.milestone++
+    s.contacts = Math.min(MAX_CONTACTS, s.contacts + 1)
+    s.reputation = clamp(s.reputation + 5, 0, 100)
+    log(s, 'good', `Milestone ${s.campaign.milestone} of ${length} reached`)
+  }
+  if (s.campaign.milestone < length) return
+  s.campaign.mode = 'endless'
+  s.campaign.finishedAt = s.tick
+  log(s, 'good', 'The debt is gone. The shop is truly yours.')
 }
 
 export function applyCampaign(s: GameState, c: CampaignCommand): Result {
@@ -61,17 +85,7 @@ export function applyCampaign(s: GameState, c: CampaignCommand): Result {
     post(s, -paid, { kind: 'debt', note: 'Paid off inherited debt' })
     log(s, 'good', 'Paid off part of the debt', -paid)
     s.campaign.debtLeft -= paid
-    while (s.campaign.milestone < MILESTONES.length && nextPayment(s) === 0) {
-      s.campaign.milestone++
-      s.contacts = Math.min(MAX_CONTACTS, s.contacts + 1)
-      s.reputation = clamp(s.reputation + 5, 0, 100)
-      log(s, 'good', `Milestone ${s.campaign.milestone} of ${MILESTONES.length} reached`)
-    }
-    if (s.campaign.milestone === MILESTONES.length) {
-      s.campaign.mode = 'endless'
-      s.campaign.finishedAt = s.tick
-      log(s, 'good', 'The debt is gone. The shop is truly yours.')
-    }
+    progress(s)
     return OK
   }
   const u = UPGRADES.find(x => x.id === c.id)

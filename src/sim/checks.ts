@@ -20,6 +20,11 @@ export function cellarFits(w: any): boolean {
     && all(c.history, feedingFits) && (c.auto === null || thing(c.auto)) && all(w.effects, e => isMap(e) && Object.hasOwn(EFFECTS, String(e.id)) && num(e.until)) && typeof w.autoOrders === 'boolean' && num(w.autoSend)
 }
 
+/** Checked before older saves move to the 3D shop's own debt. */
+export function campaignFits(c: any): boolean {
+  return isMap(c) && num(c.debtLeft) && c.debtLeft >= 0 && Number.isInteger(c.milestone) && c.milestone >= 0 && c.milestone <= 5 && num(c.warningDays) && ['campaign', 'endless', 'bankrupt'].includes(c.mode)
+    && (c.goals === undefined || (all(c.goals, g => count(g)) && c.goals.length === 5))
+}
 const hasStep = (chain: unknown, step: unknown) => { const c = CHAINS.find(x => x.id === chain); return !!c && text(step) && Object.hasOwn(c.steps, step as string) }
 /** The step belongs to the first story that is not finished. */
 const storyFits = (s: GameState) => isMap(s.chain) && num(s.chain.startsAt) && all(s.chain.finished, text) && (() => { const c = CHAINS.find(x => !s.chain.finished.includes(x.id)); return c ? hasStep(c.id, s.chain.step) : text(s.chain.step) })()

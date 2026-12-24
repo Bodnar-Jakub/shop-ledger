@@ -1,11 +1,11 @@
-import { byId } from '../sim/catalog'
+import { byId, ITEMS } from '../sim/catalog'
 import { nextPayment } from '../sim/campaign'
 import { dailyBills } from '../sim/costs'
 import { HIRE_FEE } from '../sim/helpers'
 import { browseSpot, RACK, START, type Point } from '../sim/layout'
 import { wholesalePrice } from '../sim/market'
 import { applyShop, atCounter, newShop, sellsToYou, ALL_UPGRADES, type ShopCommand, tickShop } from '../sim/shop'
-import { DAY } from '../sim/state'
+import { DAY, dayOf } from '../sim/state'
 import { netByDay } from '../sim/reports'
 import { APPETITE, cellarOpen } from '../sim/cellar'
 import { bestMission, gearPower, SLOTS } from '../sim/champion'
@@ -22,10 +22,16 @@ const PLAN = ['basket', 'shelf2', 'supplier1', 'sign1', 'rack', 'shelf3', 'suppl
 /** With helpers, the first hires come once the shop has goods worth carrying. */
 const CREW_PLAN = ['basket', 'shelf2', 'supplier1', 'nook', 'sign1', 'training', 'beds', 'rack', 'shelf3', 'orderbook', 'supplier2', 'loft', 'sign2', 'workshop', 'tools', 'shoes', 'shelf4', 'crier']
 
+/** The dearest goods of each kind that this much gold can keep in stock. */
+export function rich(s: GameState, slots: number): string[] {
+  const share: Record<string, number> = { food: 0.22, materials: 0.12, potions: 0.2, weapons: 0.16, armor: 0.16, curios: 0.14 }
+  return Object.entries(share).flatMap(([kind, x]) => ITEMS.filter(i => i.category === kind && sellsToYou(s, i.id) && i.basePrice * 6 < Math.max(200, s.gold)).sort((a, b) => b.basePrice - a.basePrice).slice(0, Math.max(1, Math.round(slots * x))).map(i => i.id))
+}
+
 export interface SoloStats { worked: number; pay: boolean }
 /** Plays the solo shop by hand, walking between everything it does. */
-export function solo(seed: number, days: number, style: { haggles: boolean; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
-  const s = newShop(seed), w = s.world!, plan = [...(style.hires ? CREW_PLAN : PLAN)]
+export function solo(seed: number, days: number, style: { haggles: boolean; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Plays to the end: later upgrades and costlier goods. */ far?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
+  const s = newShop(seed), w = s.world!, plan = [...(style.hires ? CREW_PLAN : PLAN), ...(style.far ? ['lamps', 'vault', 'cases', 'bunks', 'abacus', 'coach', 'hall', 'charter'] : [])]
   plan.splice(3, 0, ...(style.deals ? ['board'] : []), ...(style.hero ? ['champion'] : []))
   let at: Point = START, busy = 0, worked = 0, next: ShopCommand | null = null
   const go = (to: Point, c: ShopCommand, work = 1) => {
@@ -95,8 +101,9 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
   const manage = () => {
     adventures()
     const keep = dailyBills(s) + 20
-    const up = ALL_UPGRADES.find(u => u.id === plan.find(id => !s.upgrades.includes(id)))
+    const up = ALL_UPGRADES.find(u => u.id === plan.find(id => !s.upgrades.includes(id) && (ALL_UPGRADES.find(x => x.id === id)!.milestone ?? 0) <= s.campaign.milestone))
     if (up && s.gold > up.cost + keep + 120) applyShop(s, { type: 'upgrade', id: up.id })
+    if (style.far && !s.campaign.milestone && s.upgrades.length >= 8 && s.gold > nextPayment(s) + keep + 100) applyShop(s, { type: 'payDebt', amount: nextPayment(s) })
     if (!up || s.gold > 900) { const due = nextPayment(s); if (due && s.gold > due + 400) applyShop(s, { type: 'payDebt', amount: due }) }
     if (style.hires && w.candidates.length && w.helpers.length < w.slots && s.gold > HIRE_FEE + keep + 100) {
       applyShop(s, { type: 'hire', id: w.candidates[0].id })
@@ -104,7 +111,7 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
       applyShop(s, { type: 'setJob', helper: w.helpers[n - 1].id, job: n % 2 || !s.upgrades.includes('training') ? 'carry' : 'counter' })
     }
     const slots = w.shelves.length * 6
-    const goods = ['bread', 'salve', 'dagger', 'herbs', 'cap', 'cheese', 'healing', 'twine', 'iron_sword', 'buckler', 'honey', 'antidote', 'leather', 'boots', 'gloves', 'trail_rations', 'iron', 'short_bow', 'mace', 'leather_vest', 'silver_ring', 'spiced_wine', 'silk', 'war_axe'].filter(i => sellsToYou(s, i)).slice(0, slots)
+    const goods = style.far && w.suppliers > 1 ? rich(s, slots) : ['bread', 'salve', 'dagger', 'herbs', 'cap', 'cheese', 'healing', 'twine', 'iron_sword', 'buckler', 'honey', 'antidote', 'leather', 'boots', 'gloves', 'trail_rations', 'iron', 'short_bow', 'mace', 'leather_vest', 'silver_ring', 'spiced_wine', 'silk', 'war_axe'].filter(i => sellsToYou(s, i)).slice(0, slots)
     for (const item of goods) {
       const have = (s.stock[item]?.qty ?? 0) + w.deliveries.reduce((a, d) => a + (d.item === item ? d.qty : 0), 0)
       const want = byId(item).basePrice < 16 ? 10 : byId(item).basePrice < 40 ? 6 : 3
@@ -125,7 +132,16 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
 }
 
 if (process.argv[1]?.endsWith('solo.ts')) {
-  const [only] = process.argv.slice(2)
+  const [only, part] = process.argv.slice(2)
+  if (only === 'far') {
+    for (let i = 0; i < 4; i++) {
+      const when: number[] = []
+      const { s, worked } = solo(500 + i + Number(part ?? 0) * 4, 130, { haggles: true, slow: 5, hires: true, feeds: true, deals: true, hero: true, far: true }, x => { while (when.length < x.campaign.milestone) when.push(dayOf(x.tick)) })
+      const net = netByDay(s)
+      console.log('milestones', when.join(' '), '| net a day at', [10, 20, 30, 45, 60, 80, 100, 125].map(d => `${d}:${Math.round(net.slice(d - 5, d + 1).reduce((a, x) => a + x.net, 0) / 6)}`).join(' '), '| visitors', s.lastStats.visitors, 'sales', s.lastStats.sales, 'none', s.lastStats.noStock, 'dear', s.lastStats.tooDear, 'left', s.lastStats.leftQueue, s.upgrades.length, 'busy', Math.round(100 * worked / s.tick))
+    }
+    process.exit()
+  }
   const kinds = { plain: {}, feeds: { feeds: true }, deals: { deals: true }, hero: { hero: true }, all: { feeds: true, deals: true, hero: true }, crew: { hires: true }, crewall: { hires: true, feeds: true, deals: true, hero: true } }
   for (const [name, style] of Object.entries(kinds)) if (!only || only === name) for (const days of [8, 25]) {
     const games = Array.from({ length: 20 }, (_, i) => solo(300 + i, days, { haggles: true, slow: 3, ...style }))

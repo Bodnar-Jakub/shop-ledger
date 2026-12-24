@@ -1,4 +1,4 @@
-import { applyCampaign, type CampaignCommand, checkBankruptcy } from './campaign'
+import { applyCampaign, type CampaignCommand, checkBankruptcy, setGoals } from './campaign'
 import { byId, type Category, isItem, ITEMS } from './catalog'
 import { NAMES } from './clerks'
 import { applyCellar, cellarDaily, type CellarCommand, effect, tickCellar } from './cellar'
@@ -68,7 +68,7 @@ export function sellsToYou(s: GameState, id: string): boolean {
   return n >= 2 && i.basePrice <= 90 + s.contacts * 90 && (i.category !== 'curios' || s.contacts >= 1)
 }
 
-export interface ShopUpgrade { id: string; name: string; text: string; cost: number; after?: string; effect(s: GameState): void }
+export interface ShopUpgrade { id: string; name: string; text: string; cost: number; after?: string; /** Debt milestones to reach first. */ milestone?: number; effect(s: GameState): void }
 const shelf = (id: string, name: string, cost: number, after?: string): ShopUpgrade =>
   ({ id, name, text: `${SLOTS} more places to show goods, +6 rent a night`, cost, after, effect: s => { s.world!.shelves.push(Array(SLOTS).fill(null)) } })
 const beds = (id: string, name: string, more: number, cost: number, after?: string): ShopUpgrade =>
@@ -113,7 +113,20 @@ export const LUCK_UPGRADES: ShopUpgrade[] = [
   champion('champion2', 'A second champion', 900, 'champion'),
   champion('champion3', 'A third champion', 2200, 'champion2'),
 ]
-export const ALL_UPGRADES = [...HELP_UPGRADES, ...SHOP_UPGRADES, ...LUCK_UPGRADES]
+const late = (milestone: number, u: ShopUpgrade): ShopUpgrade => ({ ...u, milestone })
+/** Each debt milestone opens the next steps up. */
+export const LATE_UPGRADES: ShopUpgrade[] = [
+  late(1, { id: 'lamps', name: 'Street lamps', text: '60% more customers', cost: 1100, effect: s => { s.world!.fame += 0.6 } }),
+  late(1, { id: 'vault', name: 'Stone storeroom', text: 'Storage +120, +10 rent a night', cost: 900, after: 'rack', effect: s => { s.shop.capacity += 120 } }),
+  late(2, open('cases', 'Display cases', 'Customers pay 6% more', 2400)),
+  late(2, beds('bunks', 'Bunkhouse', 2, 1900, 'loft')),
+  late(2, open('abacus', 'Counting frames', 'Helpers serve twice as fast', 1500, 'training')),
+  late(3, { id: 'coach', name: 'Coach stop', text: '130% more customers', cost: 4800, effect: s => { s.world!.fame += 1.3 } }),
+  late(3, beds('hall', "Goblins' hall", 3, 4000, 'bunks')),
+  late(4, open('charter', 'Guild charter', 'Customers pay 10% more', 8000)),
+]
+export const ALL_UPGRADES = [...HELP_UPGRADES, ...SHOP_UPGRADES, ...LUCK_UPGRADES, ...LATE_UPGRADES]
+export const SHOP_GOALS = [500, 1600, 6000, 14000, 28000]
 
 export function newShop(seed: number): GameState {
   const s = newGame(seed)
@@ -121,6 +134,7 @@ export function newShop(seed: number): GameState {
   s.rules.restock = {}
   s.shop.capacity = SOLO.capacity
   s.world = { shelves: [Array(SLOTS).fill(null)], crates: [], deliveries: [], hands: null, carry: CRATE_SIZE, fame: 0, suppliers: 0, boots: 0, customers: [], ...NEW_WORLD(seed) }
+  setGoals(s, SHOP_GOALS)
   refreshGoblins(s)
   for (const [item, qty] of [['bread', 10], ['cheese', 5], ['salve', 6], ['dagger', 3], ['cap', 3]] as const) arrive(s, item, qty, wholesalePrice(s, item))
   s.log = []
@@ -449,6 +463,7 @@ function applyWorld(s: GameState, c: WorldCommand): Result {
       if (!u) return fail('Unknown upgrade.')
       if (s.upgrades.includes(u.id)) return fail('You already have this.')
       if (u.after && !s.upgrades.includes(u.after)) return fail(`Needs ${ALL_UPGRADES.find(x => x.id === u.after)!.name} first.`)
+      if (s.campaign.milestone < (u.milestone ?? 0)) return fail(`Opens at debt milestone ${u.milestone}.`)
       if (u.cost > s.gold) return fail('Not enough gold.')
       post(s, -u.cost, { kind: 'upgrade', ref: u.id, note: u.name })
       s.upgrades.push(u.id)

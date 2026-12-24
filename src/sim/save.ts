@@ -1,7 +1,9 @@
+import { setGoals } from './campaign'
+import { SHOP_GOALS } from './shop'
 import { newGame } from './engine'
 import type { GameState } from './types'
 import { NEW_WORLD, type World } from './world'
-import { adventuresFit, cellarFits } from './checks'
+import { adventuresFit, campaignFits, cellarFits } from './checks'
 import { dayOf } from './state'
 import { helpersFit, refreshGoblins } from './helpers'
 
@@ -34,6 +36,8 @@ export function deserialize(text: string): { ok: true; state: GameState } | { ok
     if (!helpersFit(w) || !w.customers.every(c => Array.isArray(c.fine))) return { ok: false, error: 'This save is damaged (helpers).' }
     if (!cellarFits(w)) return { ok: false, error: 'This save is damaged (cellar).' }
     if (!adventuresFit(state)) return { ok: false, error: 'This save is damaged (champion or deals).' }
+    if (!campaignFits(state.campaign)) return { ok: false, error: 'This save is damaged (campaign).' }
+    if (!state.campaign.goals) setGoals(state, SHOP_GOALS)
     if (early) refreshGoblins(state)
   }
   return { ok: true, state }

@@ -239,9 +239,9 @@ function placeOf(s: GameState, h: Helper, t: Task): Point | null {
   }
 }
 /** Ticks of work once there. Golems take their time. */
-function workOf(h: Helper, t: Task): number {
+function workOf(s: GameState, h: Helper, t: Task): number {
   const slow = h.kind === 'golem' ? 1.5 : 1
-  if (t.do === 'serve') return Math.round(9 * slow)
+  if (t.do === 'serve') return Math.round(9 * slow * (has(s, 'abacus') ? 0.5 : 1))
   if (t.do === 'craft') return Math.round((24 + byId(t.item).basePrice * 0.25) * slow)
   if (t.do === 'repair') return 45
   return t.do === 'wait' ? 0 : 2
@@ -258,7 +258,7 @@ function go(s: GameState, h: Helper, t: Task): boolean {
   for (let i = 1; i < h.path.length; i++) d += Math.hypot(h.path[i][0] - h.path[i - 1][0], h.path[i][1] - h.path[i - 1][1])
   h.t0 = s.tick
   h.t1 = s.tick + Math.ceil(d / paceOf(s, h))
-  h.until = h.t1 + workOf(h, t)
+  h.until = h.t1 + workOf(s, h, t)
   h.task = t
   return true
 }
