@@ -35,8 +35,8 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 | Branch | Version | What it is |
 | --- | --- | --- |
-| `main` | 2.11.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.14.0 | `main` plus the livelier street (2.12.0), the night market and more recipes (2.13.0), and the new upgrades. Waiting for the owner's yes |
+| `main` | 2.14.0 | The 3D game, as the owner approved it for GitHub |
+| `rename` | 2.14.0 | The same as `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
