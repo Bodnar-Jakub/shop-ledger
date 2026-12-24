@@ -7,6 +7,8 @@ import { sellsToYou, SOLO } from '../../sim/shop'
 import { stockValue, units } from '../../sim/stock'
 import type { GameState } from '../../sim/types'
 import { incoming, inStore, onShelves } from '../../sim/world'
+import { keptBack } from '../../sim/helpers'
+import { NumberField } from '../fields'
 import { gold, percent, title } from '../format'
 import { send } from '../store'
 import { type Column, Table } from '../Table'
@@ -20,6 +22,8 @@ export function Goods({ s }: { s: GameState }) {
   const buys = (i: Item) => sellsToYou(s, i.id)
   const margin = (i: Item) => { const p = listPrice(s, i.id); return (p - wholesalePrice(s, i.id)) / p }
   const count = (n: number) => (n ? n : <span class="faint">0</span>)
+  const rule = (i: Item) => s.rules.restock[i.id], book = s.upgrades.includes('orderbook')
+  const set = (i: Item, target: unknown, maxPrice: unknown) => send({ type: 'setRestock', item: i.id, target: target as never, maxPrice: maxPrice as never })
   const columns: Column<Item>[] = [
     { id: 'item', label: 'Item', text: true, value: i => i.name },
     { id: 'category', label: 'Type', text: true, value: i => title(i.category) },
@@ -32,6 +36,11 @@ export function Goods({ s }: { s: GameState }) {
     { id: 'supplier', label: 'Supplier', value: i => (buys(i) ? wholesalePrice(s, i.id) : 1e9), show: i => (buys(i) ? gold(wholesalePrice(s, i.id)) : <small>none</small>) },
     { id: 'margin', label: 'Margin', hint: 'At your price, if ordered now', value: margin, show: i => buys(i) && percent(margin(i)) },
     { id: 'buy', label: 'Order', value: i => wholesalePrice(s, i.id) * qty, show: i => buys(i) && <button class="small" aria-label={`Order ${qty} ${i.name}`} onClick={() => send({ type: 'order', item: i.id, qty })}>+{qty} for {gold(wholesalePrice(s, i.id) * qty)}</button> },
+    ...(book ? [
+      { id: 'keep', label: 'Keep', hint: 'The order book reorders up to this many', value: (i: Item) => rule(i)?.target ?? 0, show: (i: Item) => buys(i) && <NumberField label={`Keep ${i.name}`} width={42} value={rule(i)?.target ?? 0} commit={t => set(i, t, rule(i)?.maxPrice ?? Math.ceil(i.basePrice * 0.78))} /> },
+      { id: 'max', label: 'Pay up to', hint: 'The order book waits while the supplier asks more', value: (i: Item) => rule(i)?.maxPrice ?? 0, show: (i: Item) => rule(i) && buys(i) && <NumberField label={`Pay up to for ${i.name}`} width={48} value={rule(i).maxPrice} commit={t => set(i, rule(i).target, t)} /> },
+    ] : []),
+    ...(w.helpers.length ? [{ id: 'show', label: 'Shelve', hint: 'Whether helpers put this on shelves. Materials on your craft list are always kept back', value: (i: Item) => (keptBack(s, i.id) ? 0 : 1), show: (i: Item) => <input type="checkbox" aria-label={`Helpers shelve ${i.name}`} checked={!keptBack(s, i.id)} disabled={!w.hidden[i.id] && keptBack(s, i.id)} onChange={e => send({ type: 'setHidden', item: i.id, hidden: !e.currentTarget.checked })} /> }] : []),
   ]
   return <>
     <div class="tools">

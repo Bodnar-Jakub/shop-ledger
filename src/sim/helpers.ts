@@ -54,7 +54,7 @@ export type HelperCommand =
   | { type: 'setCraft'; item: string; target: number } | { type: 'setHidden'; item: string; hidden: boolean } | { type: 'setLeaveHaggles'; on: boolean }
 
 export const HIRE_FEE = 40
-export const GOLEM_COST = 300
+export const GOLEM_COST = 280
 /** Working ticks per piece of coal, and wear per working tick. */
 const COAL_TICKS = 260, WEAR = 0.05
 /** Shelves are topped up when fewer than this many are left. */
@@ -86,7 +86,7 @@ function goblin(s: GameState): Helper {
   h.speed = Math.round(1.75 * keen * (q.speed ?? 1) * 100) / 100
   h.load += q.load ?? 0
   h.error = Math.round(0.03 * (q.error ?? 1) * 1000) / 1000
-  h.wage = Math.round(15 * keen) + (q.wage ?? 0)
+  h.wage = Math.round(12 * keen) + (q.wage ?? 0)
   return h
 }
 export function refreshGoblins(s: GameState): void {

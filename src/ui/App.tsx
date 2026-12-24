@@ -8,6 +8,7 @@ import { Hud, TopBar } from './Hud'
 import { Log } from './Log'
 import { Menu } from './Menus'
 import { Goods } from './screens/Goods'
+import { Helpers } from './screens/Helpers'
 import { Market } from './screens/Market'
 import { Prices } from './screens/Prices'
 import { Reports } from './screens/Reports'
@@ -16,7 +17,7 @@ import { Upgrades } from './screens/Upgrades'
 import { capture, changed, close, leave, listSaves, load, notify, SCREENS, show, start, ui, useUi } from './store'
 import { World } from './World'
 
-const VIEWS = { Goods, Prices, Upgrades, Market, Reports, Settings }
+const VIEWS = { Goods, Prices, Helpers, Upgrades, Market, Reports, Settings }
 
 function Title() {
   const [seed, setSeed] = useState(() => String(Math.floor(Math.random() * 1_000_000)))

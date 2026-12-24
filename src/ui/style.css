@@ -79,3 +79,7 @@ tr.split td { color: var(--dim); font-size: 12px; padding-top: 10px; } .part { m
 .guide { position: fixed; right: 22px; bottom: 22px; width: 370px; background: var(--raised); border: 1px solid var(--gold); border-radius: 8px; padding: 15px; display: grid; gap: 8px; box-shadow: 0 8px 30px #000a; z-index: 20; }
 .veil { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: 25; } .veil .card { width: 540px; padding: 22px; } .veil h2 { padding: 0; font-size: 21px; }
 .title { position: relative; height: 100%; overflow-y: auto; display: grid; gap: 15px; align-content: center; justify-items: start; width: 540px; margin: auto; } .title h1 { font-size: 40px; line-height: 1.1; } .title .card { width: 100%; } .big { padding: 10px 20px; font-size: 16px; }
+.timing { display: grid; gap: 10px; } .timing .track { position: relative; height: 34px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.timing .zone { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--gold) 30%, transparent); } .timing .heart { position: absolute; top: 0; bottom: 0; background: var(--gold); opacity: .75; } .timing .mark { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #fff; }
+.recipe { flex-wrap: wrap; } .recipe small.neg { color: var(--neg); }
+.order li { display: flex; gap: 8px; align-items: center; padding: 3px 0; } .order li span { flex: 1; }

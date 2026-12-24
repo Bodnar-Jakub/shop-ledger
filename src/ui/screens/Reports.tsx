@@ -6,13 +6,14 @@ import { Chart } from '../Chart'
 import { gold, name, percent, signed, title } from '../format'
 import { type Column, Table } from '../Table'
 
-type Key = 'item' | 'category' | 'hour'
-const KEYS: Record<Key, string> = { item: 'Item', category: 'Type', hour: 'Hour' }
+type Key = 'item' | 'category' | 'clerk' | 'hour'
+const KEYS: Record<Key, string> = { item: 'Item', category: 'Type', clerk: 'Seller', hour: 'Hour' }
 const LIMIT = 200
 
-function label(key: Key, r: ProfitRow): string {
+function label(s: GameState, key: Key, r: ProfitRow): string {
   if (key === 'item') return name(r.key)
   if (key === 'category') return title(r.key)
+  if (key === 'clerk') return r.key ? s.world!.helpers.find(h => h.id === r.key)?.name ?? `${r.entries[0].cause.note.split(' ')[0]} (left)` : 'You'
   return `${r.key.padStart(2, '0')}:00`
 }
 
@@ -25,7 +26,7 @@ export function Reports({ s }: { s: GameState }) {
   const net = netByDay(s).slice(-60)
   const row = rows.find(r => r.key === open)
   const columns: Column<ProfitRow>[] = [
-    { id: 'key', label: KEYS[key], text: true, value: r => (key === 'hour' ? r.key.padStart(2, '0') : label(key, r)), show: r => label(key, r) },
+    { id: 'key', label: KEYS[key], text: true, value: r => (key === 'hour' ? r.key.padStart(2, '0') : label(s, key, r)), show: r => label(s, key, r) },
     { id: 'count', label: 'Entries', value: r => r.entries.length },
     { id: 'revenue', label: 'Revenue', value: r => r.revenue, show: r => gold(r.revenue) },
     { id: 'cost', label: 'Cost of goods', value: r => r.cost, show: r => gold(r.cost) },
@@ -51,7 +52,7 @@ export function Reports({ s }: { s: GameState }) {
       <span>Your recent haggles <b>{mine.length}</b>{mine.length > 0 && <>, {signed(sum(r => r.price - r.clerkPrice))} against the price tags, {gold(sum(r => r.best - r.price))} left on the table</>}</span>
     </div>
     {row ? <>
-      <div class="tools"><button onClick={() => setOpen(null)}>Back to all</button><b>{label(key, row)}: {signed(row.profit)} from {row.entries.length} entries</b>{row.entries.length > LIMIT && <span>Showing the latest {LIMIT}.</span>}</div>
+      <div class="tools"><button onClick={() => setOpen(null)}>Back to all</button><b>{label(s, key, row)}: {signed(row.profit)} from {row.entries.length} entries</b>{row.entries.length > LIMIT && <span>Showing the latest {LIMIT}.</span>}</div>
       <Table key="entries" label="Entries" rows={row.entries.map((e, n) => ({ ...e, n })).slice(-LIMIT)} columns={entries} id={e => String(e.n)} sort="when" descending />
     </> : <Table key={key} label="Profit" rows={rows} columns={columns} id={r => r.key} pick={r => setOpen(r.key)} sort="profit" descending empty="No sales in this period yet." />}
   </>

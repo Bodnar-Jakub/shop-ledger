@@ -1,5 +1,5 @@
 import { nextPayment } from '../sim/campaign'
-import { rent, interest } from '../sim/costs'
+import { dailyBills } from '../sim/costs'
 import { netByDay } from '../sim/reports'
 import { clockOf, dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
@@ -17,7 +17,7 @@ export function TopBar({ s }: { s: GameState }) {
     </div>
     <div class="stat"><span>Gold</span><b data-testid="gold" class={s.gold < 0 ? 'neg' : 'gold'}>{gold(s.gold)}</b></div>
     <div class="stat"><span>Profit today</span><b class={today < 0 ? 'neg' : 'pos'}>{signed(today)}</b></div>
-    <div class="stat"><span>Bills tonight</span><b>{gold(rent(s) + interest(s))}</b></div>
+    <div class="stat"><span>Bills tonight</span><b>{gold(dailyBills(s))}</b></div>
     <div class="stat"><span>Reputation</span><b>{Math.round(s.reputation)}</b></div>
     {s.campaign.debtLeft > 0 && <div class="stat"><span>Next debt payment</span><b>{gold(nextPayment(s))}</b></div>}
     <button class="ledger" onClick={() => open({ kind: 'ledger' })}><kbd>Tab</kbd> Ledger</button>
@@ -42,6 +42,7 @@ export function Hud({ s }: { s: GameState }) {
       {waiting > 0 && <li class="gold">{waiting} at the counter</li>}
       {w.crates.length > 0 && <li>{w.crates.length} {w.crates.length === 1 ? 'crate' : 'crates'} to carry in</li>}
       {w.deliveries.length > 0 && <li>{w.deliveries.length} {w.deliveries.length === 1 ? 'order' : 'orders'} on the way</li>}
+      {w.helpers.filter(h => h.stopped).map(h => <li key={h.id} class="neg">{h.name} {h.stopped === 'coal' ? 'is out of coal' : 'is worn out'}</li>)}
       {empty > 0 && <li>{empty} empty shelf {empty === 1 ? 'space' : 'spaces'}</li>}
     </ul>
   </div>

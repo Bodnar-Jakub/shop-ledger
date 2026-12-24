@@ -68,16 +68,16 @@ const beds = (id: string, name: string, more: number, cost: number, after?: stri
 /** These only switch something on, which the rules look up by name. */
 const open = (id: string, name: string, text: string, cost: number, after?: string): ShopUpgrade => ({ id, name, text, cost, after, effect: () => {} })
 export const HELP_UPGRADES: ShopUpgrade[] = [
-  { ...beds('nook', 'Goblin nook', 1, 140), text: 'Hire your first helper, to carry and shelve goods' },
-  open('orderbook', 'Order book', 'Goods are reordered by your rules', 220, 'nook'),
-  open('training', 'Counter training', 'Helpers can serve customers', 280, 'nook'),
+  { ...beds('nook', 'Goblin nook', 1, 110), text: 'Hire your first helper, to carry and shelve goods' },
+  open('orderbook', 'Order book', 'Goods are reordered by your rules', 160, 'nook'),
+  open('training', 'Counter training', 'Helpers can serve customers', 190, 'nook'),
   open('workshop', 'Open the workshop', 'Craft goods by hand at the forge and the potion bench. Steel can be ordered', 320, 'supplier1'),
-  beds('beds', 'More straw beds', 1, 260, 'nook'),
+  beds('beds', 'More straw beds', 1, 190, 'nook'),
   open('tools', 'Helper tools', 'Goblins craft and mend golems, golems craft', 420, 'workshop'),
   { ...beds('golems', 'Golem plans', 1, 480, 'workshop'), text: 'Build golems, with room for one. Coal can be ordered' },
-  open('shoes', 'Goblin shoes', 'Goblins walk 20% faster', 240, 'beds'),
+  open('shoes', 'Goblin shoes', 'Goblins walk 20% faster', 200, 'beds'),
   open('plating', 'Golem plating', 'Golems wear down 40% slower', 360, 'golems'),
-  beds('loft', 'Sleeping loft', 2, 850, 'beds'),
+  beds('loft', 'Sleeping loft', 2, 600, 'beds'),
   open('overseer', "Overseer's bell", 'Helpers can pick their own jobs, in your order of importance', 950, 'training'),
 ]
 export const SHOP_UPGRADES: ShopUpgrade[] = [

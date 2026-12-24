@@ -21,7 +21,7 @@ It has been tested on Linux with software drawing only. The Windows version is b
 | E or click | Use what is marked |
 | Q | Put down what you carry |
 | Tab | Open or close the ledger |
-| 1 to 6 | Switch pages while the ledger is open |
+| 1 to 7 | Switch pages while the ledger is open |
 | Space | Stop or start time |
 | 1, 2, 3 | Time at 1x, 2x or 4x while walking |
 | F11 | Full screen |

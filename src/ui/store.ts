@@ -25,9 +25,9 @@ const saves: Saves = (window as unknown as { saves?: Saves }).saves ?? browserSa
 
 /** An eight-minute day at normal speed. */
 const TICKS_PER_SECOND = 1.5
-export const SCREENS = ['Goods', 'Prices', 'Upgrades', 'Market', 'Reports', 'Settings'] as const
+export const SCREENS = ['Goods', 'Prices', 'Helpers', 'Upgrades', 'Market', 'Reports', 'Settings'] as const
 export type Screen = (typeof SCREENS)[number]
-export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' }
+export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string }
 export interface Options { quality: Quality; mouse: number; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean }
 const DEFAULTS: Options = { quality: 'high', mouse: 5, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false }
 function stored(): Options { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('options') ?? '{}') } } catch { return DEFAULTS } }
@@ -47,6 +47,8 @@ export const ui = {
   wonSeen: false,
   noGraphics: false,
   captured: false,
+  /** While timing strikes, E, Space and clicks go here. */
+  strike: null as (() => void) | null,
 }
 export const view = { current: null as GameView | null }
 
@@ -109,6 +111,7 @@ export function open(panel: Panel): void {
 }
 export function close(): void {
   ui.panel = null
+  ui.strike = null
   if (ui.held) { ui.speed = ui.held; ui.held = 0 }
   capture()
   changed()
@@ -120,7 +123,7 @@ function closeStale(): void { if (ui.panel?.kind === 'haggle' && !ui.game?.haggl
 const HANDS = new Set(['takeCrate', 'takeStore', 'stow', 'shelve', 'unshelve', 'putDown'])
 export function act(a: Act): void {
   if (HANDS.has(a.type) && !ui.speed && !ui.held) return notify('Time is stopped. Press Space to go on.')
-  if (a.type === 'open') return open(a.what === 'shelf' ? { kind: 'shelf', shelf: a.shelf! } : { kind: a.what })
+  if (a.type === 'open') return open(a.what === 'shelf' ? { kind: 'shelf', shelf: a.shelf! } : a.what === 'mend' ? { kind: 'mend', helper: a.helper! } : { kind: a.what })
   if (send(a) && a.type === 'serve' && ui.game!.haggles.length) open({ kind: 'haggle' })
 }
 export function useTarget(): void { const t = ui.game && view.current?.retarget(ui.game); if (t) act(t.act) }
@@ -132,7 +135,7 @@ export function putDown(): void {
 }
 
 function begin(s: GameState): void {
-  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, notice: null, wonSeen: s.campaign.mode === 'endless', screen: 'Goods' })
+  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, notice: null, wonSeen: s.campaign.mode === 'endless', screen: 'Goods' })
   view.current?.reset()
 }
 export function start(seed: number): void {
@@ -203,7 +206,7 @@ function frame(now: number): void {
   }
   if (due.ticks) closeStale()
   const v = view.current
-  if (v) v.render(s, s.tick + carry, Math.min(elapsed, 100) / 1000, ui.speed > 0 && !ui.panel, ui.speed)
+  if (v) v.render(s, s.tick + carry, Math.min(elapsed, 100) / 1000, ui.speed > 0 && !ui.panel, ui.speed, !!ui.strike)
   const prompt = v?.target?.label ?? ''
   if (due.ticks || prompt !== ui.prompt) { ui.prompt = prompt; changed() }
 }

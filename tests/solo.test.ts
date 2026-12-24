@@ -22,3 +22,8 @@ test('haggling is worth a little, never essential', () => {
   expect(yes).toBeGreaterThan(no)
   for (const g of runs(12, { haggles: false })) expect(g.s.campaign.mode).toBe('campaign')
 })
+test('help pays for someone who takes their time, and never ruins anyone', () => {
+  const alone = runs(30, { haggles: true, slow: 24 }), helped = runs(30, { haggles: true, slow: 24, hires: true })
+  expect(median(helped.map(value))).toBeGreaterThan(median(alone.map(value)) * 1.1)
+  for (const g of helped) { expect(g.s.campaign.mode).toBe('campaign'); expect(g.s.world!.helpers.length).toBeGreaterThan(0) }
+})

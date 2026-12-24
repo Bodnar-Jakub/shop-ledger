@@ -4,7 +4,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { FLOOR, onGround, type Point, SHELVES, START, STOREROOM } from '../sim/layout'
+import { FLOOR, onGround, type Point, SHELVES, START, STOREROOM, WORKSHOP } from '../sim/layout'
+import { hasWorkshop, wallsOf } from '../sim/paths'
 import { whereIs } from '../sim/shop'
 import type { GameState } from '../sim/types'
 import type { Customer, Pile } from '../sim/world'
@@ -24,6 +25,7 @@ const LOOKS: Record<Quality, { scale: number; shadows: number; size: number; blo
 const WALK = 3, RUN = 5.2
 const crateShape = crate(), shelfShape = shelf()
 
+interface Crew { person: Person; load: Group; held: string; flag: Sprite }
 interface Walker { person: Person; bar: Sprite; back: Sprite; held: string; load: Group }
 
 export class GameView {
@@ -35,10 +37,11 @@ export class GameView {
   private readonly renderer: WebGLRenderer
   private readonly camera = new PerspectiveCamera(62, 1, 0.08, 70)
   private readonly stage = buildStage()
-  private readonly player = new Person(0, true)
+  private readonly player = new Person(0, 'keeper')
   private readonly load = new Group()
   private readonly fixed = new Group()
   private readonly walkers = new Map<string, Walker>()
+  private readonly crew = new Map<string, Crew>()
   private readonly marker: Mesh
   private readonly frame: LineSegments
   private composer: EffectComposer | null = null
@@ -108,7 +111,7 @@ export class GameView {
   face(): Point { const f = this.player.root.rotation.y; return [Math.sin(f), Math.cos(f)] }
 
   /** Draws one frame. `at` is the moment in ticks and may lie between two of them. */
-  render(s: GameState, at: number, dt: number, moving: boolean, running: number): void {
+  render(s: GameState, at: number, dt: number, moving: boolean, running: number, crafting = false): void {
     this.time += dt
     let speed = 0
     if (moving) {
@@ -124,11 +127,13 @@ export class GameView {
       }
     }
     this.player.root.position.set(this.position[0], 0, this.position[1])
-    this.player.animate(dt, speed, !!s.world!.hands)
+    this.player.animate(dt, speed, !!s.world!.hands, crafting)
+    this.stage.opened(hasWorkshop(s), s.world!.helpers.filter(h => h.kind === 'goblin').length)
+    this.helpers(s, at, dt, running)
     this.goods(s)
     this.customers(s, at, dt, running)
     this.aim(s)
-    this.place(dt)
+    this.place(s, dt)
     this.stage.flicker(this.time)
     this.renderer.info.reset()
     if (this.composer && this.bloom) this.composer.render(dt)
@@ -144,23 +149,24 @@ export class GameView {
     const t = this.retarget(s)
     this.marker.visible = this.frame.visible = !!t
     if (!t) return
-    const { box: b } = t, top = t.id === 'counter' ? 1.08 : t.y - 0.02, h = t.id.startsWith('b') ? 0.42 : top
+    const { box: b } = t, top = t.id === 'counter' ? 1.08 : t.y - 0.02, h = t.id.startsWith('b') ? 0.42 : t.id === 'potions' || t.id === 'forge' ? 1 : top
     this.marker.position.set((b.x0 + b.x1) / 2, t.y + 0.25 + Math.sin(this.time * 4) * 0.05, (b.z0 + b.z1) / 2)
     this.marker.rotation.y = this.time * 1.5
     this.frame.position.set((b.x0 + b.x1) / 2, h / 2, (b.z0 + b.z1) / 2)
     this.frame.scale.set(b.x1 - b.x0 + 0.06, h, b.z1 - b.z0 + 0.06)
   }
 
-  private place(dt: number): void {
+  private place(s: GameState, dt: number): void {
+    const walls = wallsOf(s)
     const [x, z] = this.position, back: Point = [Math.sin(this.yaw), Math.cos(this.yaw)], flat = Math.cos(this.pitch)
     // Snap in when something is in the way, ease back out.
     const ease = (now: number, room: number) => (room < now ? room : now + (room - now) * Math.min(1, dt * 5))
-    this.side = ease(this.side, cameraSide(this.position, this.yaw))
+    this.side = ease(this.side, cameraSide(this.position, this.yaw, walls))
     const [ox, oz] = cameraSpot(this.position, this.yaw, this.side, 0)
-    const [fx, fz] = cameraSpot(this.position, this.yaw, this.side, 3.4 * flat)
+    const [fx, fz] = cameraSpot(this.position, this.yaw, this.side, 3.4 * flat, walls)
     this.distance = ease(this.distance, Math.hypot(fx - ox, fz - oz) / Math.max(flat, 0.3))
     const d = this.distance, cx = ox + back[0] * d * flat, cz = oz + back[1] * d * flat
-    const roofed = [FLOOR, STOREROOM].some(r => cx > r.x0 - 0.3 && cx < r.x1 + 0.3 && cz > r.z0 - 0.3 && cz < r.z1 + 0.3)
+    const roofed = [FLOOR, STOREROOM, WORKSHOP].some(r => cx > r.x0 - 0.3 && cx < r.x1 + 0.3 && cz > r.z0 - 0.3 && cz < r.z1 + 0.3)
     const cy = 1.75 + Math.sin(this.pitch) * d
     this.camera.position.set(cx, Math.max(0.25, roofed ? Math.min(cy, HEIGHT - 0.35) : cy), cz)
     this.camera.lookAt(ox - back[0] * 2, 1.6 - Math.sin(this.pitch) * 1.4, oz - back[1] * 2)
@@ -234,6 +240,36 @@ export class GameView {
     for (const [id, v] of this.walkers) if (!here.has(id)) { v.person.dispose(); this.walkers.delete(id) }
   }
 
+  private helpers(s: GameState, at: number, dt: number, running: number): void {
+    const here = new Set<string>()
+    for (const h of s.world!.helpers) {
+      here.add(h.id)
+      let v = this.crew.get(h.id)
+      const p = whereIs(h, at)
+      if (!v) {
+        const person = new Person(h.look, h.kind), load = new Group(), flag = new Sprite(new SpriteMaterial({ color: '#ff6b52', depthTest: false, transparent: true, fog: false }))
+        load.position.set(0, h.kind === 'golem' ? 0.95 : 0.45, h.kind === 'golem' ? 0.55 : 0.4)
+        flag.position.y = person.height
+        flag.scale.set(0.13, 0.13, 1)
+        flag.renderOrder = 6
+        person.root.add(load, flag)
+        this.stage.scene.add(person.root)
+        this.crew.set(h.id, (v = { person, load, held: '', flag }))
+      }
+      const { root } = v.person, speed = running ? Math.hypot(p.x - root.position.x, p.z - root.position.z) / Math.max(dt, 0.001) : 0
+      root.position.set(p.x, 0, p.z)
+      const busy = !p.walking && running > 0 && at < h.until && (h.task?.do === 'craft' || h.task?.do === 'repair' || h.task?.do === 'serve')
+      if (p.walking) v.person.turn(p.dx, p.dz, dt)
+      else if (h.task?.do === 'serve' || (h.job === 'counter' && !h.hands && p.x > 3)) v.person.turn(-1, 0, dt)
+      else if (h.task?.do === 'craft') v.person.turn(p.z < -6.5 ? 0.6 : 0, p.z < -6.5 ? -0.8 : 1, dt)
+      v.person.animate(dt, p.walking ? speed : 0, !!h.hands, busy)
+      v.flag.visible = !!h.stopped
+      const held = h.hands ? `${h.hands.item}${h.hands.qty}` : ''
+      if (held !== v.held) { v.held = held; this.empty(v.load); if (h.hands) { const g = this.box(h.hands); g.scale.setScalar(h.kind === 'golem' ? 1 : 0.6); v.load.add(g) } }
+    }
+    for (const [id, v] of this.crew) if (!here.has(id)) { this.empty(v.load); v.person.dispose(); this.crew.delete(id) }
+  }
+
   private welcome(c: Customer): Walker {
     const person = new Person(c.look), load = new Group()
     load.position.set(0, 1.02, 0.5)
@@ -248,6 +284,8 @@ export class GameView {
   reset(): void {
     for (const v of this.walkers.values()) v.person.dispose()
     this.walkers.clear()
+    for (const v of this.crew.values()) { this.empty(v.load); v.person.dispose() }
+    this.crew.clear()
     this.drawn = this.heldKey = ''
     this.empty(this.load)
     this.empty(this.fixed)

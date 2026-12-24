@@ -1,9 +1,10 @@
 import { byId } from '../sim/catalog'
 import { nextPayment } from '../sim/campaign'
-import { rent } from '../sim/costs'
+import { dailyBills } from '../sim/costs'
+import { HIRE_FEE } from '../sim/helpers'
 import { browseSpot, RACK, START, type Point } from '../sim/layout'
 import { wholesalePrice } from '../sim/market'
-import { applyShop, atCounter, newShop, sellsToYou, type ShopCommand, SHOP_UPGRADES, tickShop } from '../sim/shop'
+import { applyShop, atCounter, newShop, sellsToYou, ALL_UPGRADES, type ShopCommand, tickShop } from '../sim/shop'
 import { DAY } from '../sim/state'
 import type { GameState } from '../sim/types'
 import { incoming, inStore, onShelves } from '../sim/world'
@@ -12,14 +13,16 @@ import { incoming, inStore, onShelves } from '../sim/world'
 const PACE = 2.3
 const RACK_SPOT: Point = [(RACK.x0 + RACK.x1) / 2, -7.6]
 const PLAN = ['basket', 'shelf2', 'supplier1', 'sign1', 'rack', 'shelf3', 'supplier2', 'sign2', 'boots', 'shelf4']
+/** With helpers, the first hires come once the shop has goods worth carrying. */
+const CREW_PLAN = ['basket', 'shelf2', 'supplier1', 'nook', 'sign1', 'training', 'beds', 'rack', 'shelf3', 'orderbook', 'supplier2', 'loft', 'sign2', 'workshop', 'tools', 'shoes', 'shelf4', 'crier']
 
 export interface SoloStats { worked: number; pay: boolean }
 /** Plays the solo shop by hand, walking between everything it does. */
-export function solo(seed: number, days: number, style: { haggles: boolean; idle?: boolean } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
-  const s = newShop(seed), w = s.world!
+export function solo(seed: number, days: number, style: { haggles: boolean; idle?: boolean; hires?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
+  const s = newShop(seed), w = s.world!, plan = style.hires ? CREW_PLAN : PLAN
   let at: Point = START, busy = 0, worked = 0, next: ShopCommand | null = null
   const go = (to: Point, c: ShopCommand, work = 1) => {
-    const t = Math.ceil(Math.hypot(to[0] - at[0], to[1] - at[1]) / (PACE * (w.boots ? 1.25 : 1))) + work
+    const t = Math.ceil(Math.hypot(to[0] - at[0], to[1] - at[1]) / (PACE * (w.boots ? 1.25 : 1))) + work + (style.slow ?? 0)
     at = to
     busy = s.tick + t
     next = c
@@ -50,10 +53,15 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
     if (w.crates.length) return go([w.crates[0].x, w.crates[0].z], { type: 'takeCrate', crate: w.crates[0].id })
   }
   const manage = () => {
-    const keep = rent(s) + 20
-    const up = SHOP_UPGRADES.find(u => u.id === PLAN.find(id => !s.upgrades.includes(id)))
+    const keep = dailyBills(s) + 20
+    const up = ALL_UPGRADES.find(u => u.id === plan.find(id => !s.upgrades.includes(id)))
     if (up && s.gold > up.cost + keep + 120) applyShop(s, { type: 'upgrade', id: up.id })
     if (!up || s.gold > 900) { const due = nextPayment(s); if (due && s.gold > due + 400) applyShop(s, { type: 'payDebt', amount: due }) }
+    if (style.hires && w.candidates.length && w.helpers.length < w.slots && s.gold > HIRE_FEE + keep + 100) {
+      applyShop(s, { type: 'hire', id: w.candidates[0].id })
+      const n = w.helpers.length
+      applyShop(s, { type: 'setJob', helper: w.helpers[n - 1].id, job: n % 2 || !s.upgrades.includes('training') ? 'carry' : 'counter' })
+    }
     const slots = w.shelves.length * 6
     const goods = ['bread', 'salve', 'dagger', 'herbs', 'cap', 'cheese', 'healing', 'twine', 'iron_sword', 'buckler', 'honey', 'antidote', 'leather', 'boots', 'gloves', 'trail_rations', 'iron', 'short_bow', 'mace', 'leather_vest', 'silver_ring', 'spiced_wine', 'silk', 'war_axe'].filter(i => sellsToYou(s, i)).slice(0, slots)
     for (const item of goods) {

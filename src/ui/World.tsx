@@ -11,9 +11,10 @@ function onDown(e: KeyboardEvent): void {
   if (!ui.game || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.code === 'Tab') { e.preventDefault(); if (e.repeat || ui.guide >= 0) return; if (ui.panel?.kind === 'ledger') close(); else open({ kind: 'ledger' }); return }
   if (typing(e)) return
+  if (ui.strike && (e.code === 'KeyE' || e.code === 'Space')) { e.preventDefault(); if (!e.repeat) ui.strike(); return }
   const v = view.current
   if (e.code === 'Escape' && ui.panel) close()
-  else if (ui.panel?.kind === 'ledger' && /^Digit[1-6]$/.test(e.code)) show(SCREENS[Number(e.code[5]) - 1])
+  else if (ui.panel?.kind === 'ledger' && /^Digit[1-7]$/.test(e.code)) show(SCREENS[Number(e.code[5]) - 1])
   else if (e.code === 'Space') { if (!e.repeat) togglePause() }
   else if (ui.panel) { if (e.code === 'KeyE' && !e.repeat && ui.panel.kind !== 'haggle') close(); else return }
   else if (MOVES[e.code]) { if (v) v.keys[MOVES[e.code]] = true }

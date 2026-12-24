@@ -1,10 +1,10 @@
 import { byId } from '../sim/catalog'
-import { COUNTER, type Point, RACK, type Rect, rect, SHELVES, shelfRect } from '../sim/layout'
-import { atCounter, type ShopCommand } from '../sim/shop'
+import { ANVIL, BENCH, COUNTER, FORGE, type Point, RACK, type Rect, rect, SHELVES, shelfRect } from '../sim/layout'
+import { atCounter, type ShopCommand, whereIs } from '../sim/shop'
 import type { GameState } from '../sim/types'
-import { blocked } from '../sim/paths'
+import { blocked, hasWorkshop } from '../sim/paths'
 
-export type Act = ShopCommand | { type: 'open'; what: 'shelf' | 'rack' | 'haggle'; shelf?: number }
+export type Act = ShopCommand | { type: 'open'; what: 'shelf' | 'rack' | 'haggle' | 'forge' | 'bench' | 'mend'; shelf?: number; helper?: string }
 export interface Target { id: string; label: string; box: Rect; /** Height of the marker. */ y: number; act: Act; behind?: boolean }
 
 const REACH = 1.5
@@ -18,6 +18,11 @@ export function targets(s: GameState): Target[] {
   if (c) out.push({ id: 'counter', behind: true, y: 1.5, box: COUNTER, ...(c.haggle ? { label: `Talk to ${c.name}`, act: { type: 'open', what: 'haggle' } } : { label: c.haggles ? `Haggle with ${c.name}` : `Serve ${c.name}`, act: { type: 'serve' } }) })
   for (const x of crates) if (!hands || (hands.item === x.item && hands.qty < carry)) out.push({ id: x.id, label: `Take ${byId(x.item).name} x${x.qty}`, y: 0.9, box: rect(x.x, x.z, 0.6, 0.6), act: { type: 'takeCrate', crate: x.id } })
   shelves.forEach((_, i) => out.push({ id: `shelf${i}`, y: 2.3, box: shelfRect(SHELVES[i]), label: hands ? `Put ${held} on the shelf` : 'Look at the shelf', act: hands ? { type: 'shelve', shelf: i } : { type: 'open', what: 'shelf', shelf: i } }))
+  if (hasWorkshop(s)) {
+    for (const [id, r] of [['forge', FORGE], ['anvil', ANVIL]] as const) out.push({ id, y: id === 'forge' ? 1.6 : 1, box: r, label: 'Work at the forge', act: { type: 'open', what: 'forge' } })
+    out.push({ id: 'potions', y: 1.9, box: BENCH, label: 'Work at the potion bench', act: { type: 'open', what: 'bench' } })
+  }
+  for (const h of s.world!.helpers) if (h.kind === 'golem' && h.wear >= 25) { const p = whereIs(h, s.tick); out.push({ id: h.id, y: 2.2, box: rect(p.x, p.z, 0.8, 0.8), label: `Mend ${h.name} (${Math.round(h.wear)}% worn)`, act: { type: 'open', what: 'mend', helper: h.id } }) }
   out.push({ id: 'rack', y: 2.3, box: RACK, label: hands ? `Store ${held}` : 'Take from the storeroom', act: hands ? { type: 'stow' } : { type: 'open', what: 'rack' } })
   return out
 }

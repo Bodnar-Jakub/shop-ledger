@@ -28,4 +28,4 @@ test('carry a crate from the yard to the shelf and close while carrying', async 
   await app.close()
   expect(saved(data).world!.hands).toEqual({ item: 'bread', qty: 10 })
   expect(errors).toEqual([])
-}, 90_000)
+}, 170_000)

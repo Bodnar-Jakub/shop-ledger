@@ -1,5 +1,5 @@
 import { Group, Mesh, MeshStandardMaterial } from 'three'
-import { ball, box, build, cone, type Part, tube } from './models'
+import { ball, box, build, cone, type Part, rock, tube } from './models'
 
 const SKIN = ['#e6b48c', '#c98d62', '#8d5a3a', '#f0c9a4', '#a9714b', '#7ea06a']
 const CLOTH = ['#5b3a4f', '#3d5461', '#6b4a2c', '#47583a', '#73413a', '#3f3f5c', '#7a6a3f', '#54505a']
@@ -17,7 +17,16 @@ export class Person {
   private pace = 0
   private hold = 0
 
-  constructor(look: number, keeper = false) {
+  private readonly work: number
+  /** How tall they stand, for what floats above them. */
+  readonly height: number
+
+  constructor(look: number, kind: 'customer' | 'keeper' | 'goblin' | 'golem' = 'customer') {
+    const keeper = kind === 'keeper'
+    this.work = look
+    this.height = kind === 'goblin' ? 1.4 : kind === 'golem' ? 2.35 : 2.15
+    if (kind === 'goblin') { this.goblin(look); return }
+    if (kind === 'golem') { this.golem(look); return }
     const at = (list: string[], n: number) => list[Math.floor(look / n) % list.length]
     const skin = keeper ? '#dca57c' : at(SKIN, 1), cloth = keeper ? '#7a2f2a' : at(CLOTH, 7), hair = keeper ? '#4a2c18' : at(HAIR, 61), extra = Math.floor(look / 311) % 5
     const torso: Part[] = [
@@ -47,14 +56,48 @@ export class Person {
     this.body.scale.setScalar(size)
   }
 
+  private limbs(leg: Part[], arm: Part[][], hip: [number, number], shoulder: [number, number]): void {
+    for (const i of [0, 1]) {
+      const side = i ? 1 : -1, l = mesh(leg.map(([g, ...rest]): Part => [g.clone(), ...rest])), a = mesh(arm[i])
+      l.position.set(side * hip[0], hip[1], 0)
+      a.position.set(side * shoulder[0], shoulder[1], 0)
+      this.legs.push(l)
+      this.arms.push(a)
+      this.body.add(l, a)
+    }
+    this.root.add(this.body)
+  }
+  private goblin(look: number): void {
+    const skin = ['#6f9a4a', '#7fa653', '#5d8a56', '#8a9a48'][look % 4], cloth = ['#6b4a2c', '#5b3a4f', '#3d5461', '#73413a', '#6a6236'][Math.floor(look / 5) % 5]
+    this.body.add(mesh([
+      [tube(0.15, 0.21, 0.38, 9), cloth, [0, 0.56, 0]], [tube(0.215, 0.215, 0.05, 9), '#33241a', [0, 0.46, 0]], [ball(0.19, 11), skin, [0, 0.92, 0.02]],
+      [cone(0.045, 0.17, 7), skin, [0, 0.9, 0.24], [1.7, 0, 0]],
+      ...[-1, 1].flatMap((i): Part[] => [[cone(0.07, 0.3, 5), skin, [i * 0.27, 0.97, -0.02], [0, 0, i * -1.25]], [ball(0.038, 7), '#ffe07a', [i * 0.075, 0.97, 0.165]], [ball(0.017, 6), '#17110d', [i * 0.075, 0.97, 0.198]]]),
+      ...(look % 3 ? [[cone(0.17, 0.26, 8), cloth, [0, 1.13, -0.02], [-0.15, 0, 0]] as Part] : []),
+    ]))
+    const arm = (): Part[] => [[tube(0.045, 0.035, 0.34, 7), skin, [0, -0.16, 0]], [ball(0.05, 7), skin, [0, -0.35, 0]]]
+    this.limbs([[tube(0.055, 0.045, 0.32, 7), skin, [0, -0.16, 0]], [box(0.11, 0.06, 0.2), '#4a3020', [0, -0.35, 0.04]]], [arm(), arm()], [0.09, 0.38], [0.2, 0.7])
+  }
+  private golem(look: number): void {
+    const stone = ['#75716a', '#6d6f76', '#7b6c5b'][look % 3], dark = '#4d4a47', ember = '#ffb347'
+    this.body.add(mesh([
+      [box(0.78, 0.7, 0.5), stone, [0, 1.3, 0]], [box(0.6, 0.3, 0.42), dark, [0, 0.86, 0]], [box(0.42, 0.34, 0.38), stone, [0, 1.84, 0.04]], [box(0.46, 0.08, 0.42), dark, [0, 1.98, 0.03]],
+      [box(0.07, 0.05, 0.02), ember, [-0.1, 1.86, 0.235]], [box(0.07, 0.05, 0.02), ember, [0.1, 1.86, 0.235]], [rock(0.12), ember, [0, 1.36, 0.23]], [rock(0.17), dark, [-0.36, 1.62, -0.05]], [rock(0.2), dark, [0.37, 1.62, 0]],
+      [tube(0.07, 0.09, 0.4, 7), dark, [0.22, 1.85, -0.25]],
+    ]))
+    const arm = (): Part[] => [[box(0.22, 0.4, 0.24), stone, [0, -0.2, 0]], [box(0.26, 0.42, 0.28), dark, [0, -0.6, 0]]]
+    this.limbs([[box(0.24, 0.62, 0.28), stone, [0, -0.3, 0]], [box(0.3, 0.12, 0.4), dark, [0, -0.64, 0.04]]], [arm(), arm()], [0.19, 0.7], [0.52, 1.56])
+  }
+
   /** speed in metres per second of real time. */
-  animate(dt: number, speed: number, carrying: boolean): void {
+  animate(dt: number, speed: number, carrying: boolean, working = false): void {
     this.pace += (Math.min(1, speed / 2.2) - this.pace) * Math.min(1, dt * 10)
     this.hold += ((carrying ? 1 : 0) - this.hold) * Math.min(1, dt * 12)
     this.stride += dt * Math.min(speed, 8) * 3.1
     const swing = Math.sin(this.stride) * 0.75 * this.pace
     this.legs.forEach((l, i) => { l.rotation.x = i ? swing : -swing })
     this.arms.forEach((a, i) => { a.rotation.x = (i ? -swing : swing) * 0.8 * (1 - this.hold) - 1.25 * this.hold })
+    if (working) this.arms[1].rotation.x = -1.3 + Math.sin(performance.now() * 0.011 + this.work) * 0.75
     this.body.position.y = Math.abs(Math.cos(this.stride)) * 0.045 * this.pace
   }
   turn(dx: number, dz: number, dt: number): void {
