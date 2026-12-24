@@ -26,7 +26,8 @@ export function Goods({ s }: { s: GameState }) {
   const set = (i: Item, target: unknown, maxPrice: unknown) => send({ type: 'setRestock', item: i.id, target: target as never, maxPrice: maxPrice as never })
   const columns: Column<Item>[] = [
     { id: 'item', label: 'Item', text: true, value: i => i.name },
-    { id: 'category', label: 'Type', text: true, value: i => title(i.category) },
+    // Rules take the room that types had.
+    ...(book ? [] : [{ id: 'category', label: 'Type', text: true, value: (i: Item) => title(i.category) }]),
     { id: 'shelf', label: 'On shelves', value: i => onShelves(s, i.id), show: i => { const n = onShelves(s, i.id); return n || !s.stock[i.id] ? count(n) : <b class="neg" title="You have some, but customers cannot see it">0</b> } },
     { id: 'store', label: 'Storeroom', value: i => inStore(s, i.id), show: i => count(inStore(s, i.id)) },
     { id: 'yard', label: 'Crates', value: yard, show: i => count(yard(i)) },

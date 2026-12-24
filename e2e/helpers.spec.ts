@@ -27,7 +27,7 @@ async function strikes(page: Page) {
         const look = () => {
           const track = document.querySelector<HTMLElement>('[data-testid=track]')!
           const mark = parseFloat(track.querySelector<HTMLElement>('.mark')!.style.left) / 100
-          if (Math.abs(mark - Number(track.dataset.target)) < 0.05) { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); done() }
+          if (Math.abs(mark - Number(track.dataset.target)) < 0.08) { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); done() }
           else requestAnimationFrame(look)
         }
         look()

@@ -83,3 +83,4 @@ tr.split td { color: var(--dim); font-size: 12px; padding-top: 10px; } .part { m
 .timing .zone { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--gold) 30%, transparent); } .timing .heart { position: absolute; top: 0; bottom: 0; background: var(--gold); opacity: .75; } .timing .mark { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #fff; }
 .recipe { flex-wrap: wrap; } .recipe small.neg { color: var(--neg); }
 .order li { display: flex; gap: 8px; align-items: center; padding: 3px 0; } .order li span { flex: 1; }
+.crew .scroll { min-height: 0; flex: none; } .crew td.text small, .crew td.text b { white-space: nowrap; }

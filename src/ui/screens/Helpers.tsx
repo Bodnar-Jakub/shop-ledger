@@ -19,14 +19,14 @@ export function Helpers({ s }: { s: GameState }) {
   const doing = (h: Helper) => h.stopped === 'coal' ? <span class="neg">Out of coal</span> : h.stopped === 'worn' ? <span class="neg">Worn out</span> : h.kind === 'golem' ? <span class={h.wear > 50 ? 'neg' : ''}>{Math.round(h.wear)}% worn</span> : 'Well'
   const columns: Column<Helper>[] = [
     { id: 'name', label: 'Name', text: true, value: h => h.name, show: h => <><b>{h.name}</b><small>{h.kind === 'golem' ? 'Golem' : `Goblin, ${QUIRKS[h.quirk].name.toLowerCase()}`}</small></> },
-    { id: 'job', label: 'Job', text: true, value: h => h.job, show: h => <select aria-label={`Job for ${h.name}`} value={h.job} onChange={e => { if (!send({ type: 'setJob', helper: h.id, job: e.currentTarget.value as Helper['job'] })) e.currentTarget.value = h.job }}>{([...JOBS, 'any', 'rest'] as const).map(j => <option key={j} value={j} disabled={!!jobLocked(s, j) || (h.kind === 'golem' && j === 'repair')}>{TITLES[j]}{jobLocked(s, j) ? ` (${jobLocked(s, j).toLowerCase()})` : ''}</option>)}</select> },
+    { id: 'job', label: 'Job', text: true, value: h => h.job, show: h => <select style="max-width:170px" title="Locked jobs open on the Upgrades page" aria-label={`Job for ${h.name}`} value={h.job} onChange={e => { if (!send({ type: 'setJob', helper: h.id, job: e.currentTarget.value as Helper['job'] })) e.currentTarget.value = h.job }}>{([...JOBS, 'any', 'rest'] as const).map(j => <option key={j} value={j} disabled={!!jobLocked(s, j) || (h.kind === 'golem' && j === 'repair')}>{TITLES[j]}{jobLocked(s, j) ? ' (locked)' : ''}</option>)}</select> },
     { id: 'speed', label: 'Speed', hint: 'Metres per second at 1x', value: h => paceOf(s, h), show: h => speed(s, h) },
     { id: 'load', label: 'Carries', value: h => h.load },
     { id: 'error', label: 'Mistakes', hint: 'Chance per job of breaking or miscounting something', value: h => h.error, show: h => (h.error ? `${(h.error * 100).toFixed(1)}%` : 'Never') },
     { id: 'state', label: 'Condition', value: h => h.wear, show: doing },
-    { id: 'jobs', label: 'Jobs a day', value: h => st(h).jobs, show: h => gold(st(h).jobs) },
-    { id: 'worth', label: 'Worth a day', hint: 'An estimate: a share of the profit on goods they shelved, sold or made', value: h => st(h).worth, show: h => gold(st(h).worth) },
-    { id: 'cost', label: 'Cost a day', hint: 'Wage, or coal and parts', value: h => st(h).cost, show: h => gold(st(h).cost) },
+    { id: 'jobs', label: 'Jobs', hint: 'Jobs done per day', value: h => st(h).jobs, show: h => gold(st(h).jobs) },
+    { id: 'worth', label: 'Worth', hint: 'Gold a day, estimated: a share of the profit on goods they shelved, sold or made', value: h => st(h).worth, show: h => gold(st(h).worth) },
+    { id: 'cost', label: 'Cost', hint: 'Gold a day: wage, or coal and parts', value: h => st(h).cost, show: h => gold(st(h).cost) },
     { id: 'net', label: 'Net', value: h => st(h).worth - st(h).cost, show: h => <b class={st(h).worth < st(h).cost ? 'neg' : 'pos'}>{signed(st(h).worth - st(h).cost)}</b> },
     { id: 'go', label: '', value: () => 0, show: h => sure === h.id ? <button class="small" onClick={() => { send({ type: 'dismiss', helper: h.id }); setSure('') }}>Really let go</button> : <button class="small" aria-label={`Let ${h.name} go`} onClick={() => setSure(h.id)}>Let go</button> },
   ]
@@ -34,7 +34,7 @@ export function Helpers({ s }: { s: GameState }) {
   return <>
     <div class="tools"><span>Helpers <b>{w.helpers.length} / {w.slots}</b></span>
       <label class="check"><input type="checkbox" checked={w.leaveHaggles} onChange={e => send({ type: 'setLeaveHaggles', on: e.currentTarget.checked })} /> Leave hagglers for me until they are about to go</label></div>
-    {w.helpers.length > 0 && <Table label="Helpers" rows={w.helpers} columns={columns} id={h => h.id} />}
+    {w.helpers.length > 0 && <div class="crew"><Table label="Helpers" rows={w.helpers} columns={columns} id={h => h.id} /></div>}
     <div class="cards">
       <section class="card"><h3>Looking for work</h3>{has('nook') ? <table aria-label="Looking for work"><tbody>{w.candidates.map(h => <tr key={h.id}><td class="text"><b>{h.name}</b>, {QUIRKS[h.quirk].name.toLowerCase()}<small>{QUIRKS[h.quirk].text}. Speed {speed(s, h)}, carries {h.load}, {percent(h.error)} mistakes</small></td><td>{h.wage} a night</td><td><button class="small" aria-label={`Hire ${h.name}`} disabled={full || s.gold < HIRE_FEE} onClick={() => send({ type: 'hire', id: h.id })}>Hire for {HIRE_FEE}</button></td></tr>)}</tbody></table> : <p>Goblins would work here if they had somewhere to sleep. Buy the Goblin nook on the Upgrades page.</p>}
         {has('nook') && <p class="hint">{full ? 'There is no room for more. More beds are on the Upgrades page.' : 'New goblins come by every other day.'}</p>}</section>

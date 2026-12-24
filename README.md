@@ -1,6 +1,6 @@
 # Shop Ledger 3D
 
-A dark little fantasy shop you run on foot, in third person. You inherited the shop and its debt, and nobody to help you: order goods, carry them in, fill the shelf, serve and haggle. This is part 1, the solo start. Helpers, crafting, the cellar and the champion come next.
+A dark little fantasy shop you run on foot, in third person. You inherited the shop and its debt, and nobody to help you: order goods, carry them in, fill the shelf, serve and haggle. Later, goblins and golems take over the jobs you hand them, and a workshop lets you craft fine goods yourself. This is part 2. The cellar and the champion come next.
 
 The original 2D game is on the `build-game` branch. The two keep separate saves.
 
@@ -18,7 +18,7 @@ It has been tested on Linux with software drawing only. The Windows version is b
 | W A S D | Walk |
 | Mouse | Turn the camera |
 | Shift | Run |
-| E or click | Use what is marked |
+| E or click | Use what is marked, or strike while crafting |
 | Q | Put down what you carry |
 | Tab | Open or close the ledger |
 | 1 to 7 | Switch pages while the ledger is open |
@@ -37,6 +37,7 @@ npm start          # build and run
 npm test           # simulation, movement and balance tests
 npm run e2e        # tests in the real app
 npx tsx src/bots/solo.ts   # how a solo player fares
+npx tsx src/bots/crew.ts   # how shops run by helpers fare
 ```
 
 `src/sim` holds the rules (`shop.ts`, `world.ts` and `layout.ts` are the 3D shop), `src/three` draws the world, `src/ui` is the interface and `electron` the window and save files.
