@@ -234,3 +234,13 @@ The owner chose this from a list of ideas. What they were told: every seventh ev
 - The results show profit after rent, each thing sold, why strangers walked on, and your best night. The Market page keeps the record.
 - Four new achievements.
 - Known limits: you can sell from any side of the stall. The rest of the crowd is only for show, and does not buy from the other stalls.
+
+## More recipes (2.13.0)
+
+The owner asked for more crafting recipes. 25 were added, for goods that already existed. Every weapon and all armor can be made, all potions, four foods, five curios, and steel from iron and coal.
+
+- Ingredients cost 55 to 82% of what the item is worth, at base price. Food is made at the potion bench, everything else at the forge.
+- Helpers make whatever is emptiest compared with its number, leave each working golem two pieces of coal, and do not count on the same materials twice.
+- The windows list what can be made now first, then what is short of materials, then what nobody sells the materials for yet.
+- Whatever chosen goods are made of still stays off the shelves, unless it has a place in the shelf plan.
+- Automated games, eight of each kind: the debt was paid on day 74 on average without a stall or crafting, 72 with a stall by hand, 72 with the goblin, and 74 with a crafting helper.

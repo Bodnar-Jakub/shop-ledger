@@ -55,7 +55,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.9.0**: every item remodelled, small pictures of them all over the ledger, and the Goods page rebuilt around ordering. The owner asked for all three; the design was our choice.
 - **2.10.0**: the haggle window stands in the middle of the screen, with a price scale. The owner asked to centre and improve it; the design was our choice.
 - **2.12.0**: life outside the shop: passers-by, a fire with music, a pony cart, animals, flowers and a sign. The owner asked for a livelier area around the shop; everything in it was our choice.
-- **2.13.0**: a night market every seventh evening. The owner chose it from a list of ideas; the numbers and the details were our choice.
+- **2.13.0**: a night market every seventh evening, and 40 recipes instead of 15. The owner chose the market from a list of ideas and asked for more recipes; the numbers and the details were our choice.
 - **2.11.0**: orders of the same goods share a crate in the yard, and the Prices page is rebuilt. The owner asked for both; how the page works was our choice.
 
 ### Tested

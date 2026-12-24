@@ -4,7 +4,7 @@ A dark little fantasy shop you run on foot, in third person. You inherit the sho
 
 - **Run the shop by hand.** Order goods, carry them in, fill the shelves, serve and haggle. There are 60 kinds of goods.
 - **Order from the ledger.** The Goods page shows a picture of everything, what you have, what it costs and what you would earn, with buttons to order 1, 5 or 10. It points out what is running low.
-- **Hand jobs over.** Goblins and golems take on the work you give them, and a workshop lets you craft fine goods yourself.
+- **Hand jobs over.** Goblins and golems take on the work you give them, and a workshop lets you craft fine goods yourself from 40 recipes.
 - **Plan the shelves.** Choose what goes in each place, make shelves longer, or rebuild them as furniture for one kind of goods.
 - **Know your customers.** Eighty townspeople of seven classes shop for their own things and remember how you treat them. The finest goods sell only to those who can use them.
 - **Listen to the town.** News, heard a day ahead, moves prices and crowds.
