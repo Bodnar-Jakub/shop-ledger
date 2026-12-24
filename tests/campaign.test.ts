@@ -28,7 +28,7 @@ test('crafting uses exact materials and delivers the goods', () => {
   expect(apply(s, { type: 'queueCraft', item: 'iron_sword', qty: 2 }).ok).toBe(true)
   expect([s.stock.iron.qty, s.stock.leather.qty]).toEqual([iron - 6, leather - 2])
   expect(apply(s, { type: 'queueCraft', item: 'steel_sword', qty: 1 }).ok).toBe(false)
-  expect(apply(s, { type: 'queueCraft', item: 'halberd', qty: 1 }).ok).toBe(false)
+  expect(apply(s, { type: 'queueCraft', item: 'jade_mask', qty: 1 }).ok).toBe(false)
   expect(apply(s, { type: 'queueCraft', item: 'dagger', qty: -1 }).ok).toBe(false)
   run(s, 720)
   expect(s.crafting).toHaveLength(0)

@@ -1,10 +1,11 @@
 import { Pic } from '../Pic'
 import { useState } from 'preact/hooks'
-import { byId } from '../../sim/catalog'
-import { missing, RECIPES } from '../../sim/craft'
-import { GOLEM_COST, type Helper, helperStats, HIRE_FEE, type Job, jobLocked, JOBS, paceOf, QUIRKS } from '../../sim/helpers'
+import type { Category } from '../../sim/catalog'
+import { RECIPES } from '../../sim/craft'
+import { GOLEM_COST, type Helper, helperStats, HIRE_FEE, type Job, jobLocked, JOBS, paceOf, QUIRKS, short } from '../../sim/helpers'
 import type { GameState } from '../../sim/types'
 import { NumberField } from '../fields'
+import { Kinds } from '../Kinds'
 import { gold, name, sign, signed, tint } from '../format'
 import { send } from '../store'
 import { type Column, Table } from '../Table'
@@ -19,6 +20,7 @@ const Mistakes = ({ h }: { h: Helper }) => <span class={tint(h.error, 0.015, 0.0
 
 export function Helpers({ s }: { s: GameState }) {
   const [sure, setSure] = useState('')
+  const [kind, setKind] = useState<Category | null>(null)
   const w = s.world!, has = (id: string) => s.upgrades.includes(id), full = w.helpers.length >= w.slots
   const stats = new Map(w.helpers.map(h => [h.id, helperStats(s, h)])), st = (h: Helper) => stats.get(h.id)!
   const doing = (h: Helper) => h.stopped === 'coal' ? <span class="neg">Out of coal</span> : h.stopped === 'worn' ? <span class="neg">Worn out</span> : h.kind === 'golem' ? <span class={tint(h.wear, 20, 50)}>{Math.round(h.wear)}% worn</span> : <span class="pos">Well</span>
@@ -44,8 +46,12 @@ export function Helpers({ s }: { s: GameState }) {
       <section class="card"><h3>Looking for work</h3>{has('nook') ? <table aria-label="Looking for work"><tbody>{w.candidates.map(h => <tr key={h.id}><td class="text"><b>{h.name}</b>, {QUIRKS[h.quirk].name.toLowerCase()}<small>{QUIRKS[h.quirk].text}. Speed <Speed s={s} h={h} />, carries <Load h={h} />, <Mistakes h={h} /> mistakes</small></td><td>{h.wage} a night</td><td><button class="small" aria-label={`Hire ${h.name}`} disabled={full || s.gold < HIRE_FEE} onClick={() => send({ type: 'hire', id: h.id })}>Hire for {HIRE_FEE}</button></td></tr>)}</tbody></table> : <p>Goblins would work here if they had somewhere to sleep. Buy the Goblin nook on the Upgrades page.</p>}
         {has('nook') && <p class="hint">{full ? 'There is no room for more. More beds are on the Upgrades page.' : 'New goblins come by every other day.'}</p>}</section>
       <section class="card"><h3>Golems</h3>{has('golems') ? <><p>Slow, but strong and never wrong. No wage: they burn coal and wear down, and stop until someone mends them.</p><div class="row"><button disabled={full || s.gold < GOLEM_COST} onClick={() => send({ type: 'buildGolem' })}>Build a golem for {gold(GOLEM_COST)}</button></div></> : <p>You need Golem plans from the Upgrades page.</p>}</section>
-      {has('tools') && <section class="card"><h3>Craft list</h3><table aria-label="Craft list"><tbody>{RECIPES.map(i => <tr key={i.id}><td class="text"><Pic item={i.id} /><b>{i.name}</b><small>{Object.entries(byId(i.id).recipe!).map(([m, n]) => `${n} ${name(m)}`).join(', ')}</small></td><td>{s.stock[i.id]?.qty ?? 0} now</td><td>{w.crafts[i.id] > (s.stock[i.id]?.qty ?? 0) && missing(s, i.id) ? <small class="neg">Short of materials</small> : ''}</td><td><NumberField label={`Craft up to ${i.name}`} width={46} value={w.crafts[i.id] ?? 0} commit={t => send({ type: 'setCraft', item: i.id, target: t as never })} /></td></tr>)}</tbody></table><p class="hint">Helpers on the Craft job make these until you have this many. Their work is always plain quality.</p></section>}
       {has('overseer') && <section class="card"><h3>What matters most</h3><ol class="order">{w.priorities.map((j, i) => <li key={j}><span>{i + 1}. {TITLES[j]}</span><button class="small" aria-label={`${TITLES[j]} up`} disabled={!i} onClick={() => shift(j, -1)}>Up</button><button class="small" aria-label={`${TITLES[j]} down`} disabled={i === w.priorities.length - 1} onClick={() => shift(j, 1)}>Down</button></li>)}</ol><p class="hint">Helpers on Overseer's choice do the first of these that needs doing.</p></section>}
+      {has('tools') && <section class="card full"><h3>Craft list <small>{Object.keys(w.crafts).length} chosen</small></h3><Kinds items={RECIPES} only={kind} set={setKind} />
+        <ul class="craftlist" aria-label="Craft list">{RECIPES.filter(i => !kind || i.category === kind).map(i => { const have = s.stock[i.id]?.qty ?? 0, target = w.crafts[i.id] ?? 0
+          return <li key={i.id} class={target ? 'chosen' : ''}><Pic item={i.id} size={34} /><div><b>{i.name}</b><small>{Object.entries(i.recipe!).map(([m, n]) => `${n} ${name(m)}`).join(', ')}</small>{target > have && short(s, i.id) && <small class="neg">Short of materials</small>}</div>
+            <span>{have} now</span><NumberField label={`Craft up to ${i.name}`} width={46} value={target} commit={t => send({ type: 'setCraft', item: i.id, target: t as never })} /></li> })}</ul>
+        <p class="hint">Helpers on the Craft job make these until you have this many, the emptiest first. Their work is always plain quality. Whatever the goods you choose are made of stays off the shelves, unless it has a place in your shelf plan. Golems keep some coal for themselves.</p></section>}
     </div>
   </>
 }

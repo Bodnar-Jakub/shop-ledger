@@ -6,11 +6,12 @@ import { hasWorkshop } from './paths'
 import { nextId } from './state'
 import { addStock, release, reserve, space, takeStock } from './stock'
 import { fail, type GameState, OK, type Result } from './types'
-import { CRATE_SIZE, incoming, inStore } from './world'
+import { CRATE_SIZE, incoming, inStore, settle } from './world'
 
 export const RECIPES = ITEMS.filter(i => i.recipe)
 export const PARTS_COST = 8
-export const atForge = (id: string) => byId(id).category !== 'potions'
+/** Whatever is drunk or eaten is made at the bench, everything else at the forge. */
+export const atForge = (id: string) => byId(id).category !== 'potions' && byId(id).category !== 'food'
 export const craftSpot = (id: string): Point => (atForge(id) ? FORGE_SPOT : BENCH_SPOT)
 
 /** Extra worth of a hand-made piece. Clumsy timing makes a plain one, never a bad one. */
@@ -28,7 +29,12 @@ export function missing(s: GameState, id: string): string {
 
 /** Uses up the materials and returns what they cost. */
 export function useMaterials(s: GameState, id: string): number {
-  return Object.entries(byId(id).recipe!).reduce((a, [m, n]) => a + takeStock(s, m, n), 0)
+  return Object.entries(byId(id).recipe!).reduce((a, [m, n]) => {
+    const cost = takeStock(s, m, n)
+    // Materials can be hand-made too. Once a fine piece is used up, a plain one must not pass for it.
+    settle(s, m)
+    return a + cost
+  }, 0)
 }
 export function make(s: GameState, id: string, bonus: number): void {
   const w = s.world!

@@ -90,7 +90,7 @@ export const HELP_UPGRADES: ShopUpgrade[] = [
   { ...beds('nook', 'Goblin nook', 1, 110), text: 'Hire your first helper, to carry and shelve goods' },
   open('orderbook', 'Order book', 'Goods are reordered by your rules', 160, 'nook'),
   open('training', 'Counter training', 'Helpers can serve customers', 190, 'nook'),
-  open('workshop', 'Open the workshop', 'Craft goods by hand at the forge and the potion bench. Steel can be ordered', 320, 'supplier1'),
+  open('workshop', 'Open the workshop', 'Make weapons, armor, potions, food and curios by hand, at the forge and the potion bench. Steel can be ordered', 320, 'supplier1'),
   beds('beds', 'More straw beds', 1, 190, 'nook'),
   open('tools', 'Helper tools', 'Goblins craft and mend golems, golems craft', 420, 'workshop'),
   { ...beds('golems', 'Golem plans', 1, 480, 'workshop'), text: 'Build golems, with room for one. Coal can be ordered' },

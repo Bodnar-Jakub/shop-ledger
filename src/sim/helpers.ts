@@ -60,6 +60,8 @@ export const HIRE_FEE = 40
 export const GOLEM_COST = 280
 /** Working ticks per piece of coal, and wear per working tick. */
 const COAL_TICKS = 260, WEAR = 0.05
+/** Coal that crafting helpers leave for each working golem. */
+const SPARE_COAL = 2
 /** Shelves are topped up when fewer than this many are left. */
 const LOW = 5
 /** And goods without a plan are left at that once this many are out. */
@@ -214,10 +216,18 @@ function counter(s: GameState, h: Helper): Task | null {
   if (!c || c.haggle || others(s, h).some(x => x.task?.do === 'serve')) return null
   return c.haggles && s.world!.leaveHaggles && c.until - s.tick > 35 ? null : { do: 'serve', customer: c.id }
 }
+/** Whether helpers lack something to make this. They leave golems their coal, and each other what they are about to use. */
+export function short(s: GameState, id: string, busy: string[] = []): boolean {
+  if (missing(s, id)) return true
+  const golems = s.world!.helpers.filter(h => h.kind === 'golem' && h.job !== 'rest').length
+  return Object.entries(byId(id).recipe!).some(([m, n]) => inStore(s, m) - busy.reduce((a, b) => a + (byId(b).recipe![m] ?? 0), 0) - (m === 'coal' ? golems * SPARE_COAL : 0) < n)
+}
 function craft(s: GameState, h: Helper): Task | null {
   if (!hasWorkshop(s)) return null
-  const busy = others(s, h).map(x => (x.task?.do === 'craft' ? x.task.item : ''))
-  const next = RECIPES.find(i => (s.stock[i.id]?.qty ?? 0) + busy.filter(b => b === i.id).length < (s.world!.crafts[i.id] ?? 0) && !missing(s, i.id))
+  const busy = others(s, h).flatMap(x => (x.task?.do === 'craft' ? [x.task.item] : []))
+  // The emptiest goes first, so a long list is not stuck on whatever stands at its top.
+  const filled = (id: string) => ((s.stock[id]?.qty ?? 0) + busy.filter(b => b === id).length) / s.world!.crafts[id]
+  const next = RECIPES.filter(i => s.world!.crafts[i.id] && filled(i.id) < 1 && !short(s, i.id, busy)).sort((a, b) => filled(a.id) - filled(b.id))[0]
   return next ? { do: 'craft', item: next.id } : null
 }
 function repair(s: GameState, h: Helper): Task | null {

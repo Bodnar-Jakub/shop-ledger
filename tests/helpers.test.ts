@@ -184,7 +184,7 @@ test('crafting by hand uses materials, and good timing makes goods customers pay
   no(s, { type: 'craft', item: 'dagger', skill: 1 })
   addStock(s, 'iron', 3, 7); addStock(s, 'leather', 3, 7)
   for (const skill of [NaN, -1, 1.1, '1', null] as never[]) no(s, { type: 'craft', item: 'dagger', skill })
-  no(s, { type: 'craft', item: 'spear', skill: 1 })
+  no(s, { type: 'craft', item: 'jade_mask', skill: 1 })
   const had = s.stock.dagger.qty
   ok(s, { type: 'craft', item: 'dagger', skill: 1 }); ok(s, { type: 'craft', item: 'dagger', skill: 0 })
   expect([s.stock.dagger.qty, s.stock.iron.qty, s.stock.leather.qty]).toEqual([had + 2, 1, 1])

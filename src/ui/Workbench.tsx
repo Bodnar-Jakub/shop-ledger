@@ -1,12 +1,15 @@
 import { Pic } from './Pic'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { byId } from '../sim/catalog'
+import { byId, type Category, type Item } from '../sim/catalog'
 import { atForge, missing, PARTS_COST, quality, qualityName, RECIPES } from '../sim/craft'
-import { marketPrice } from '../sim/market'
+import { marketPrice, WHOLESALE } from '../sim/market'
+import { sellsToYou } from '../sim/shop'
 import { avgCost } from '../sim/stock'
 import type { GameState } from '../sim/types'
 import { inStore } from '../sim/world'
-import { gold, name } from './format'
+import { gold, name, sign, signed } from './format'
+import { Kinds } from './Kinds'
+import { Only } from './Trades'
 import { beginStrikes, close, endStrikes, hear, send, setSpeed, ui, useUi } from './store'
 
 const STRIKES = 3
@@ -52,25 +55,38 @@ function Timing({ verb, done }: { verb: string; done(skill: number): void }) {
     <button class="primary" onClick={() => ui.strike?.()}>{verb}</button></div>
 }
 
+type Row = { i: Item; parts: [string, number][]; sells: number; cost: number; why: string; times: number; later: boolean }
 export function Workbench({ s, forge }: { s: GameState; forge: boolean }) {
   useUi()
   const [making, setMaking] = useState<string | null>(null)
+  const [only, setOnly] = useState<Category | null>(null)
   const title = forge ? 'Forge' : 'Potion bench'
   if (making) return <div class="menu" role="dialog" aria-label={title}><h3><Pic item={making} size={44} />{name(making)}</h3>
     <Timing verb={forge ? 'Strike' : 'Stir'} done={skill => { send({ type: 'craft', item: making, skill }); endStrikes(); setMaking(null) }} />
     <button onClick={() => { endStrikes(); setMaking(null) }}>Give up</button><p class="hint">Your materials are set aside, and only used when you finish.</p></div>
-  const list = RECIPES.filter(i => atForge(i.id) === forge)
-  return <div class="menu" role="dialog" aria-label={title}><h3>{title}</h3>
+  const all = RECIPES.filter(i => atForge(i.id) === forge).map(i => {
+    const parts = Object.entries(i.recipe!), sells = marketPrice(s, i.id), cost = parts.reduce((a, [m, n]) => a + n * (avgCost(s, m) || byId(m).basePrice * WHOLESALE), 0)
+    return { i, parts, sells, cost, why: missing(s, i.id), times: Math.min(...parts.map(([m, n]) => Math.floor(inStore(s, m) / n))), later: parts.some(([m, n]) => inStore(s, m) < n && !sellsToYou(s, m)) }
+  })
+  const list = all.filter(r => !only || r.i.category === only), cheap = (a: Row, b: Row) => a.i.basePrice - b.i.basePrice
+  const groups: [string, Row[]][] = [
+    ['Ready to make', list.filter(r => !r.why).sort((a, b) => b.sells - b.cost - (a.sells - a.cost))],
+    ['Short of materials', list.filter(r => r.why && !r.later).sort(cheap)],
+    ['Needs materials nobody sells you yet', list.filter(r => r.why && r.later).sort(cheap)],
+  ]
+  return <div class="menu crafting" role="dialog" aria-label={title}><h3>{title}</h3>
     <p class="hint">Good timing makes finer goods that sell for up to {Math.round(quality(1) * 100)}% more. Bad timing never spoils anything.</p>
-    <ul class="slots">{list.map(i => {
-      const why = missing(s, i.id), cost = Object.entries(byId(i.id).recipe!).reduce((a, [m, n]) => a + n * (avgCost(s, m) || byId(m).basePrice * 0.62), 0)
-      const fine = s.world!.fine[i.id] ?? []
-      return <li key={i.id} class="recipe"><span><Pic item={i.id} /><b>{i.name}</b> sells for about {gold(marketPrice(s, i.id))}
-        <small>{Object.entries(i.recipe!).map(([m, n]) => <span key={m} class={inStore(s, m) < n ? 'neg' : ''}>{n} {name(m)} ({inStore(s, m)}) </span>)}</small>
-        <small>Materials cost about {gold(cost)}{fine.length > 0 && `. In stock: ${fine.map(qualityName).join(', ')}`}</small></span>
-        <button class="small" aria-label={`Make ${i.name}`} disabled={!!why} title={why} onClick={() => { if (send({ type: 'beginCraft', item: i.id })) setMaking(i.id) }}>Make</button></li>
-    })}</ul>
-    <p class="hint">Numbers in brackets are what you have in the storeroom. Carry materials there first.</p>
+    <Kinds items={all.map(r => r.i)} only={only} set={setOnly} />
+    <div class="recipes">{groups.map(([label, rows]) => rows.length > 0 && <section key={label} aria-label={label}><h4>{label} <small>{rows.length}</small></h4>
+      <ul>{rows.map(({ i, parts, sells, cost, why, times }) => {
+        const fine = s.world!.fine[i.id] ?? []
+        return <li key={i.id} class={why ? 'lacking' : ''}><Pic item={i.id} size={36} /><div><b>{i.name}</b><Only item={i.id} />
+          <small>{parts.map(([m, n], k) => <span key={m}>{k > 0 && ', '}{inStore(s, m) < n ? <span class="neg">{name(m)} {inStore(s, m)} of {n}</span> : `${n} ${name(m)}`}</span>)}{times > 1 && `. Enough for ${times}`}</small>
+          <small>Sells for about {gold(sells)}, materials {gold(cost)}{fine.length > 0 && `. In stock: ${fine.map(qualityName).join(', ')}`}</small></div>
+          <b class={`gain ${sign(sells - cost)}`} title="What it sells for, less the materials">{signed(sells - cost)}</b>
+          <button class="small" aria-label={`Make ${i.name}`} disabled={!!why} title={why} onClick={() => { if (send({ type: 'beginCraft', item: i.id })) setMaking(i.id) }}>Make</button></li>
+      })}</ul></section>)}</div>
+    <p class="hint">Only materials in the storeroom count. Carry them there first.</p>
     <button onClick={close}>Close</button></div>
 }
 
