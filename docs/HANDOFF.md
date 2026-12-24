@@ -35,8 +35,8 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 | Branch | Version | What it is |
 | --- | --- | --- |
-| `main` | 2.6.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.7.0 | A calmer ledger. Not on `main`: the owner has not said so yet |
+| `main` | 2.7.0 | The 3D game, as the owner approved it for GitHub |
+| `rename` | 2.7.0 | The same as `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
