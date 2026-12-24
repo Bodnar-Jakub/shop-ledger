@@ -48,7 +48,7 @@ test('the ledger orders goods, stops time, and never moves the player', async ()
   await page.keyboard.down('KeyW'); await page.waitForTimeout(1500); await page.keyboard.up('KeyW')
   expect(await at(page)).toEqual(before)
   expect(await page.getByTestId('clock').innerText()).toBe(time)
-  for (const [key, text] of [['2', 'Markup over market'], ['3', 'Looking for work'], ['4', 'Inherited debt'], ['5', '7-day change'], ['6', 'Trading profit'], ['7', 'No notice board yet'], ['8', 'Nobody to send'], ['9', 'hatch in the storeroom floor'], ['0', 'Graphics and mouse']]) { await page.keyboard.press(`Digit${key}`); await page.getByText(text).first().waitFor() }
+  for (const [key, text] of [['2', 'Markup over market'], ['3', 'Looking for work'], ['4', 'Inherited debt'], ['5', '7-day change'], ['6', 'Trading profit'], ['7', 'No notice board yet'], ['8', 'Nobody to send'], ['9', 'hatch in the storeroom floor'], ['0', 'Graphics, mouse and sound']]) { await page.keyboard.press(`Digit${key}`); await page.getByText(text).first().waitFor() }
   await page.keyboard.press('Tab')
   await page.getByText('1 order on the way').waitFor()
   expect(errors).toEqual([])

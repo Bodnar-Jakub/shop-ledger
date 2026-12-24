@@ -68,7 +68,7 @@ const VOICES: Record<SoundName, [gap: number, play: (o: Out) => void]> = {
   page: [0.08, o => noise(o, 3200, 0.13, 0.14, 0, 'bandpass', 0.8)],
   wood: [0.1, o => { noise(o, 330, 0.08, 0.28); tone(o, 105, 0.06, 0.12, 0, 'sine', 75) }],
   stone: [0.1, o => { noise(o, 850, 0.05, 0.2); tone(o, 140, 0.04, 0.08) }],
-  dirt: [0.1, o => noise(o, 520, 0.09, 0.2, 0, 'bandpass', 0.7)],
+  dirt: [0.1, o => noise(o, 520, 0.09, 0.45, 0, 'bandpass', 0.7)],
 }
 /** It takes 0.9 seconds to make up its mind, like the lid. */
 function chew(o: Out): void { for (const t of [0.05, 0.25, 0.45, 0.63]) { noise(o, 480, 0.1, 0.5, t); tone(o, 105, 0.12, 0.25, t, 'triangle', 65) } }
