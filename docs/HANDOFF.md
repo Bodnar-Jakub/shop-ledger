@@ -35,8 +35,8 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 | Branch | Version | What it is |
 | --- | --- | --- |
-| `main` | 2.10.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.11.0 | Crates that stack and a new Prices page, waiting for the owner's yes |
+| `main` | 2.11.0 | The 3D game, as the owner approved it for GitHub |
+| `rename` | 2.11.0 | The same as `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -159,7 +159,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 
 ## Open
 
-- **Waiting on the owner**: whether the new Prices page is easier, whether "Would pay it" tells too much, and whether 2.11.0 may go to `main`.
+- **Waiting on the owner**: whether the new Prices page is easier, and whether "Would pay it" tells too much.
 - **Waiting on the owner**: whether the haggle window in the middle suits them, as it covers the customer.
 - **Waiting on the owner**: whether the new Goods page is easier to order from, and how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.
 - **Waiting on the owner**: whether news and talk come at the right rate, and whether the split of class goods feels right.
