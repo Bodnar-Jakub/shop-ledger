@@ -4,7 +4,7 @@ import { clockOf, dayOf } from '../../sim/state'
 import type { GameState } from '../../sim/types'
 import { inStore } from '../../sim/world'
 import { gold, left, name, sign, signed, title } from '../format'
-import { send } from '../store'
+import { send, ui } from '../store'
 import { type Column, Table } from '../Table'
 
 const NAMES: Record<Outcome, string> = { nothing: 'Nothing', coins: 'Coins', item: 'Goods', rare: 'Rare goods', blessing: 'Blessing', curse: 'Curse', jackpot: 'Hoard' }
@@ -21,10 +21,10 @@ export function Cellar({ s }: { s: GameState }) {
   const columns: Column<Row>[] = [
     { id: 'kind', label: 'Fed', text: true, value: x => x.kind, show: x => <b>{title(x.kind)}</b> },
     { id: 'fed', label: 'Times', value: x => x.r?.fed ?? 0 },
-    ...OUTCOMES.map((k): Column<Row> => ({ id: k, label: NAMES[k], value: x => odds(x, k) ?? seen(x.r, k) / Math.max(1, x.r?.fed ?? 0), show: x => odds(x, k) !== null ? <><b class={odds(x, k) ? tone(k) : ''}>{(odds(x, k)! * 100).toFixed(odds(x, k)! < 0.02 ? 1 : 0)}%</b> <small>({seen(x.r, k)})</small></> : x.r ? <span class={seen(x.r, k) ? tone(k) : 'faint'}>{seen(x.r, k)}</span> : <span class="faint">?</span> })),
-    { id: 'spent', label: 'It ate', hint: 'What suppliers would charge for it', value: x => x.r?.spent ?? 0, show: x => gold(x.r?.spent ?? 0) },
-    { id: 'back', label: 'Gave back', value: x => x.r?.back ?? 0, show: x => gold(x.r?.back ?? 0) },
-    { id: 'net', label: 'Net', value: x => (x.r?.back ?? 0) - (x.r?.spent ?? 0), show: x => { const n = (x.r?.back ?? 0) - (x.r?.spent ?? 0); return <b class={sign(n)}>{signed(n)}</b> } },
+    ...OUTCOMES.map((k): Column<Row> => ({ id: k, label: NAMES[k], extra: true, value: x => odds(x, k) ?? seen(x.r, k) / Math.max(1, x.r?.fed ?? 0), show: x => odds(x, k) !== null ? <><b class={odds(x, k) ? tone(k) : ''}>{(odds(x, k)! * 100).toFixed(odds(x, k)! < 0.02 ? 1 : 0)}%</b> <small>({seen(x.r, k)})</small></> : x.r ? <span class={seen(x.r, k) ? tone(k) : 'faint'}>{seen(x.r, k)}</span> : <span class="faint">?</span> })),
+    { id: 'spent', label: 'It ate', extra: true, hint: 'What suppliers would charge for it', value: x => x.r?.spent ?? 0, show: x => gold(x.r?.spent ?? 0) },
+    { id: 'back', label: 'Gave back', extra: true, value: x => x.r?.back ?? 0, show: x => gold(x.r?.back ?? 0) },
+    { id: 'net', label: 'Net', hint: 'What it gave back, less what suppliers would charge for what it ate', value: x => (x.r?.back ?? 0) - (x.r?.spent ?? 0), show: x => { const n = (x.r?.back ?? 0) - (x.r?.spent ?? 0); return <b class={sign(n)}>{signed(n)}</b> } },
   ]
   const mood = c.sulk >= 5 ? 'It has been stingy for a while, and knows it. The odds are well up.' : c.sulk >= 2 ? 'A run of nothing. The odds are creeping up.' : 'Its mood is ordinary.'
   return <>
@@ -36,7 +36,7 @@ export function Cellar({ s }: { s: GameState }) {
       <section class="card"><h3>Feeding chute</h3>{s.upgrades.includes('chute') ? <><label>Every evening, drop in <select aria-label="Feed every evening" value={c.auto ?? ''} onChange={e => send({ type: 'setFeeding', item: e.currentTarget.value || null })}><option value="">nothing</option>{ITEMS.filter(i => c.auto === i.id || (s.stock[i.id]?.qty ?? 0) > 0).map(i => <option key={i.id} value={i.id}>{i.name} ({inStore(s, i.id)} in the storeroom)</option>)}</select></label><p class="hint">Up to {CHUTE} pieces at 19:00, from the storeroom only.</p></> : <p>With a chute from the Upgrades page it is fed every evening without you.</p>}</section>
     </div>
     <div class="record"><Table label="Feeding record" rows={CATEGORIES.map(kind => ({ kind, r: c.record[kind] }))} columns={columns} id={x => x.kind} /></div>
-    <p class="hint">After {LEARNED} feedings of one kind you know its true odds. Until then you see what you got. A craving and a run of bad luck improve them.</p>
-    <section class="card"><h3>Last feedings</h3>{c.history.length ? <ul class="past">{c.history.slice(-12).reverse().map((f, i) => <li key={c.history.length - i}><small>Day {dayOf(f.tick)}, {clockOf(f.tick)}{f.byHand ? '' : ', by chute'}</small> <b>{name(f.fed)}</b>: <span class={f.outcome === 'curse' ? 'neg' : f.outcome === 'nothing' ? 'faint' : 'pos'}>{tell(f)}</span></li>)}</ul> : <p class="hint">You have not fed it yet.</p>}</section>
+    <p class="hint">{ui.options.advanced ? `After ${LEARNED} feedings of one kind you know its true odds. Until then you see what you got.` : 'Turn on Advanced stats to see what each kind gives, and the odds once you know them.'} A craving and a run of bad luck improve them.</p>
+    <section class="card"><h3>Last feedings</h3>{c.history.length ? <ul class="past">{c.history.slice(ui.options.advanced ? -12 : -5).reverse().map((f, i) => <li key={c.history.length - i}><small>Day {dayOf(f.tick)}, {clockOf(f.tick)}{f.byHand ? '' : ', by chute'}</small> <b>{name(f.fed)}</b>: <span class={f.outcome === 'curse' ? 'neg' : f.outcome === 'nothing' ? 'faint' : 'pos'}>{tell(f)}</span></li>)}</ul> : <p class="hint">You have not fed it yet.</p>}</section>
   </>
 }

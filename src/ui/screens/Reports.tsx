@@ -5,6 +5,7 @@ import { clockOf, dayOf } from '../../sim/state'
 import type { GameState, LedgerEntry } from '../../sim/types'
 import { Chart } from '../Chart'
 import { gold, name, percent, sign, signed, tint, title } from '../format'
+import { ui } from '../store'
 import { type Column, Table } from '../Table'
 
 type Key = 'item' | 'category' | 'buyer' | 'clerk' | 'hour'
@@ -29,18 +30,18 @@ export function Reports({ s }: { s: GameState }) {
   const row = rows.find(r => r.key === open)
   const columns: Column<ProfitRow>[] = [
     { id: 'key', label: KEYS[key], text: true, value: r => (key === 'hour' ? r.key.padStart(2, '0') : label(s, key, r)), show: r => label(s, key, r) },
-    { id: 'count', label: 'Entries', value: r => r.entries.length },
+    { id: 'count', label: 'Entries', extra: true, value: r => r.entries.length },
     { id: 'revenue', label: 'Revenue', value: r => r.revenue, show: r => gold(r.revenue) },
-    { id: 'cost', label: 'Cost of goods', value: r => r.cost, show: r => gold(r.cost) },
-    { id: 'margin', label: 'Margin', value: r => (r.revenue ? r.profit / r.revenue : -1), show: r => (r.revenue ? <span class={tint(r.profit / r.revenue, 0.3, 0.1)}>{percent(r.profit / r.revenue)}</span> : '') },
+    { id: 'cost', label: 'Cost of goods', extra: true, value: r => r.cost, show: r => gold(r.cost) },
+    { id: 'margin', label: 'Margin', extra: true, value: r => (r.revenue ? r.profit / r.revenue : -1), show: r => (r.revenue ? <span class={tint(r.profit / r.revenue, 0.3, 0.1)}>{percent(r.profit / r.revenue)}</span> : '') },
     { id: 'profit', label: 'Profit', value: r => r.profit, show: r => <b class={sign(r.profit)}>{signed(r.profit)}</b> },
   ]
   const entries: Column<LedgerEntry & { n: number }>[] = [
     { id: 'when', label: 'When', text: true, value: e => e.n, show: e => `Day ${dayOf(e.tick)}, ${clockOf(e.tick)}` },
     { id: 'what', label: 'What', text: true, value: e => e.cause.note },
     { id: 'qty', label: 'Qty', value: e => e.cause.qty ?? 0 },
-    { id: 'paid', label: 'Received', value: e => e.amount, show: e => gold(e.amount) },
-    { id: 'cogs', label: 'Cost', value: e => e.cause.cogs ?? 0, show: e => gold(e.cause.cogs ?? 0) },
+    { id: 'paid', label: 'Received', extra: true, value: e => e.amount, show: e => gold(e.amount) },
+    { id: 'cogs', label: 'Cost', extra: true, value: e => e.cause.cogs ?? 0, show: e => gold(e.cause.cogs ?? 0) },
     { id: 'profit', label: 'Profit', value: e => e.amount - (e.cause.cogs ?? 0), show: e => <b class={sign(e.amount - (e.cause.cogs ?? 0))}>{signed(e.amount - (e.cause.cogs ?? 0))}</b> },
   ]
   const mine = s.haggleResults.filter(r => r.byPlayer && r.price > 0 && r.side === 'sell')
@@ -51,7 +52,7 @@ export function Reports({ s }: { s: GameState }) {
       <div class="tabs small" role="group" aria-label="Group by">{(Object.keys(KEYS) as Key[]).map(k => <button key={k} class={k === key ? 'on' : ''} onClick={() => { setKey(k); setOpen(null) }}>{KEYS[k]}</button>)}</div>
       <label>Last <select aria-label="Period" value={days} onChange={e => setDays(Number(e.currentTarget.value))}>{[1, 7, 30].map(d => <option key={d} value={d}>{d === 1 ? 'today' : `${d} days`}</option>)}</select></label>
       <span>Trading profit <b data-testid="trading" class={sign(total)}>{signed(total)}</b></span>
-      <span>Your recent haggles <b>{mine.length}</b>{mine.length > 0 && <>, <b class={sign(sum(r => r.price - r.clerkPrice))}>{signed(sum(r => r.price - r.clerkPrice))}</b> against the price tags, {gold(sum(r => r.best - r.price))} left on the table</>}</span>
+      {ui.options.advanced && <span>Your recent haggles <b>{mine.length}</b>{mine.length > 0 && <>, <b class={sign(sum(r => r.price - r.clerkPrice))}>{signed(sum(r => r.price - r.clerkPrice))}</b> against the price tags, {gold(sum(r => r.best - r.price))} left on the table</>}</span>}
     </div>
     {row ? <>
       <div class="tools"><button onClick={() => setOpen(null)}>Back to all</button><b>{label(s, key, row)}: {signed(row.profit)} from {row.entries.length} entries</b>{row.entries.length > LIMIT && <span>Showing the latest {LIMIT}.</span>}</div>

@@ -22,7 +22,7 @@ import { Prices } from './screens/Prices'
 import { Reports } from './screens/Reports'
 import { Settings, Slots } from './screens/Settings'
 import { Upgrades } from './screens/Upgrades'
-import { capture, changed, close, leave, listSaves, load, notify, PAGE_KEYS, SCREENS, show, start, ui, useUi, view } from './store'
+import { capture, changed, close, leave, listSaves, load, notify, PAGE_KEYS, SCREENS, setOption, show, start, ui, useUi, view } from './store'
 import { World } from './World'
 
 const VIEWS = { Goods, Prices, Helpers, Upgrades, Market, Reports, Deals, Champion, Cellar, Settings, Achievements, Shelves }
@@ -58,11 +58,11 @@ function Ending({ s }: { s: GameState }) {
 }
 
 function Ledger({ s }: { s: GameState }) {
-  const { screen } = useUi()
+  const { screen, options } = useUi(), plain = screen === 'Settings' || screen === 'Achievements'
   const View = VIEWS[screen]
   return <div class="book" role="dialog" aria-label="Ledger">
-    <nav class="tabs" aria-label="Pages">{SCREENS.map((x, i) => <button key={x} class={x === screen ? 'on' : ''} aria-current={x === screen ? 'page' : undefined} onClick={() => show(x)}><kbd>{PAGE_KEYS[i]}</kbd> {x}</button>)}<button class="shut" onClick={close}><kbd>Tab</kbd> Close</button></nav>
-    <div class="pages"><div class="view" key={screen}><View s={s} /></div>{screen !== 'Settings' && screen !== 'Achievements' && <Log s={s} />}</div>
+    <nav class="tabs" aria-label="Pages">{SCREENS.map((x, i) => <button key={x} class={x === screen ? 'on' : ''} aria-current={x === screen ? 'page' : undefined} onClick={() => show(x)}><kbd>{PAGE_KEYS[i]}</kbd> {x}</button>)}{!plain && <label class="switch" title="Every figure on these pages, and the shop log"><input type="checkbox" role="switch" checked={options.advanced} onChange={e => setOption('advanced', e.currentTarget.checked)} /><i aria-hidden="true" /> Advanced stats</label>}<button class="shut" onClick={close}><kbd>Tab</kbd> Close</button></nav>
+    <div class="pages"><div class="view" key={screen}><View s={s} /></div>{!plain && options.advanced && <Log s={s} />}</div>
   </div>
 }
 

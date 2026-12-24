@@ -143,3 +143,17 @@ The owner chose this from a list and was away while it was built.
 - A person has about 14,000 triangles, against 8,000, but is drawn in one go instead of ten.
 - Gold now rises from the counter again. Since the shop grew it rose from where the counter used to be.
 - Known limits: cloth is not simulated, so a long dress can show its inside in a wide step, and hands can touch clothing in some gestures.
+
+## A calmer ledger (2.7.0)
+
+The owner found the ledger tabs cluttered and asked for an advanced stats switch, or for some stats to go. They play for the numbers, so nothing was removed: one switch at the top of the ledger, off at first and remembered on the computer, brings everything back.
+
+- With it off, every control and every warning stays. What goes: the shop log beside each page, which repeats what you see while walking, and figures that explain another figure rather than decide something.
+- **Goods**: no type, sales, market price or stock worth. Crates and orders on the way are one figure, "Coming".
+- **Prices**: no type, average cost or weekly profit, and yesterday's summary leaves out reasons nobody had.
+- **Helpers**: condition and net gold a day. Speed, load, mistakes, jobs, worth and cost are behind the switch, but still shown for goblins looking for work, where they decide.
+- **Upgrades**: only what you can still buy, with a count of what you own.
+- **Market**: no type, usual price, weekly change, past news or customer classes. **Reports**: revenue and profit only.
+- **Cellar**: how often and the net result. **Champion**: three past missions, not eight.
+- **Shelves**: the same help text is no longer repeated under every shelf, with or without the switch.
+- Deals, Settings and Achievements are as they were. Tables with few columns are narrower, and the row of tabs wraps in a small window, where its end used to be cut off.

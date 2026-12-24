@@ -58,7 +58,10 @@ canvas.world { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
 .menu { position: absolute; right: 18px; top: 70px; width: 390px; max-height: calc(100% - 90px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 15px; display: grid; gap: 11px; }
 .slots { display: grid; gap: 6px; } .slots li { display: flex; justify-content: space-between; align-items: center; min-height: 38px; border-top: 1px solid var(--line); padding-top: 6px; } .slots small { display: block; }
 .book { flex: 1; min-height: 0; margin: 14px 22px 22px; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; display: flex; flex-direction: column; }
-.shut { margin-left: auto; } .pages { flex: 1; min-height: 0; display: flex; } .pages .view { min-width: 0; } .pages .log { width: 300px; border-top: 0; border-left: 1px solid var(--line); }
+.switch { margin-left: auto; display: flex; align-items: center; gap: 7px; color: var(--dim); font-size: 13px; white-space: nowrap; cursor: pointer; } .switch:hover, .switch:has(:checked) { color: var(--ink); }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; } .switch i { width: 30px; height: 16px; border-radius: 9px; background: var(--raised); border: 1px solid var(--line); position: relative; } .switch i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--dim); transition: transform .12s; }
+.switch :checked + i { background: var(--gold); } .switch :checked + i::after { transform: translateX(14px); background: var(--bg); } .switch :focus-visible + i { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tabs .shut { margin-left: auto; } .switch + .shut { margin-left: 8px !important; } .pages { flex: 1; min-height: 0; display: flex; } .pages .view { min-width: 0; } .pages .log { width: 300px; border-top: 0; border-left: 1px solid var(--line); }
 .log { display: flex; flex-direction: column; min-height: 0; } .log ol { overflow-y: auto; }
 .stack { display: grid; gap: 12px; }
 .haggle { display: grid; gap: 9px; }
@@ -67,7 +70,7 @@ canvas.world { position: fixed; inset: 0; width: 100%; height: 100%; display: bl
 .log { border-top: 1px solid var(--line); background: var(--panel); }
 .log li { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 8px; padding: 2px 12px; font-size: 13px; } .log time { color: var(--dim); } .log li.good span { color: var(--pos); } .log li.bad span { color: var(--neg); } .log li.info span { color: var(--dim); }
 
-.tabs { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--line); } .tabs.small { padding: 0; border: 0; flex-wrap: wrap; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--line); } .tabs.small { padding: 0; border: 0; flex-wrap: wrap; }
 .tabs button:not(.on) { background: none; border-color: transparent; } .tabs button:not(.on):hover { background: var(--raised); }
 kbd { font: inherit; font-size: 12px; opacity: .65; }
 .view { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -75,6 +78,8 @@ kbd { font: inherit; font-size: 12px; opacity: .65; }
 .scroll { flex: 1 1 260px; min-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
 table { width: 100%; border-collapse: collapse; }
 th { font-size: 12px; font-weight: 600; color: var(--dim); text-align: right; padding: 5px 8px; white-space: nowrap; }
+/* With few columns, a full-width table puts the numbers too far from the names. */
+.scroll.few { width: 100%; max-width: 860px; }
 .scroll th { position: sticky; top: 0; background: var(--raised); padding: 0; z-index: 1; } .scroll th button { width: 100%; background: none; border: 0; border-radius: 0; text-align: inherit; padding: 6px 8px; } .scroll th i { font-style: normal; }
 td { padding: 3px 8px; text-align: right; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); } td.text, th.text { text-align: left; } td.none { padding: 18px; color: var(--dim); }
 td.text small { display: block; } tr.can { cursor: pointer; } tr.can:hover td { background: var(--panel); } tr.on td { background: var(--raised); } tr.locked { color: var(--dim); }

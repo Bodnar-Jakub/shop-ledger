@@ -37,8 +37,8 @@ const PAGE_CODES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `Digit${n}`).concat('
 export const pageFor = (code: string): Screen | undefined => SCREENS[PAGE_CODES.indexOf(code)]
 export type Screen = (typeof SCREENS)[number]
 export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string }
-export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; /** Shows frames per second. */ fps: boolean; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean; pauseNews: boolean; /** Speech over customers' heads. */ chatter: boolean }
-const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, fps: false, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false, pauseNews: false, chatter: true }
+export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; /** Shows frames per second. */ fps: boolean; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean; pauseNews: boolean; /** Speech over customers' heads. */ chatter: boolean; /** Every figure in the ledger, and the shop log beside it. */ advanced: boolean }
+const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, fps: false, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false, pauseNews: false, chatter: true, advanced: false }
 export const choseQuality = () => /"quality"/.test(localStorage.getItem('options') ?? '')
 function stored(): Options { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('options') ?? '{}') } } catch { return DEFAULTS } }
 

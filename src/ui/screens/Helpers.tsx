@@ -24,14 +24,14 @@ export function Helpers({ s }: { s: GameState }) {
   const columns: Column<Helper>[] = [
     { id: 'name', label: 'Name', text: true, value: h => h.name, show: h => <><b>{h.name}</b><small>{h.kind === 'golem' ? 'Golem' : `Goblin, ${QUIRKS[h.quirk].name.toLowerCase()}`}</small></> },
     { id: 'job', label: 'Job', text: true, value: h => h.job, show: h => <select style="max-width:170px" title="Locked jobs open on the Upgrades page" aria-label={`Job for ${h.name}`} value={h.job} onChange={e => { if (!send({ type: 'setJob', helper: h.id, job: e.currentTarget.value as Helper['job'] })) e.currentTarget.value = h.job }}>{([...JOBS, 'any', 'rest'] as const).map(j => <option key={j} value={j} disabled={!!jobLocked(s, j) || (h.kind === 'golem' && j === 'repair')}>{TITLES[j]}{jobLocked(s, j) ? ' (locked)' : ''}</option>)}</select> },
-    { id: 'speed', label: 'Speed', hint: 'Metres per second at 1x', value: h => paceOf(s, h), show: h => <Speed s={s} h={h} /> },
-    { id: 'load', label: 'Carries', value: h => h.load, show: h => <Load h={h} /> },
-    { id: 'error', label: 'Mistakes', hint: 'Chance per job of breaking or miscounting something', value: h => h.error, show: h => <Mistakes h={h} /> },
+    { id: 'speed', label: 'Speed', extra: true, hint: 'Metres per second at 1x', value: h => paceOf(s, h), show: h => <Speed s={s} h={h} /> },
+    { id: 'load', label: 'Carries', extra: true, value: h => h.load, show: h => <Load h={h} /> },
+    { id: 'error', label: 'Mistakes', extra: true, hint: 'Chance per job of breaking or miscounting something', value: h => h.error, show: h => <Mistakes h={h} /> },
     { id: 'state', label: 'Condition', value: h => h.wear, show: doing },
-    { id: 'jobs', label: 'Jobs', hint: 'Jobs done per day', value: h => st(h).jobs, show: h => gold(st(h).jobs) },
-    { id: 'worth', label: 'Worth', hint: 'Gold a day, estimated: a share of the profit on goods they shelved, sold or made', value: h => st(h).worth, show: h => <span class={sign(st(h).worth)}>{gold(st(h).worth)}</span> },
-    { id: 'cost', label: 'Cost', hint: 'Gold a day: wage, or coal and parts', value: h => st(h).cost, show: h => gold(st(h).cost) },
-    { id: 'net', label: 'Net', value: h => st(h).worth - st(h).cost, show: h => <b class={st(h).worth < st(h).cost ? 'neg' : 'pos'}>{signed(st(h).worth - st(h).cost)}</b> },
+    { id: 'jobs', label: 'Jobs', extra: true, hint: 'Jobs done per day', value: h => st(h).jobs, show: h => gold(st(h).jobs) },
+    { id: 'worth', label: 'Worth', extra: true, hint: 'Gold a day, estimated: a share of the profit on goods they shelved, sold or made', value: h => st(h).worth, show: h => <span class={sign(st(h).worth)}>{gold(st(h).worth)}</span> },
+    { id: 'cost', label: 'Cost', extra: true, hint: 'Gold a day: wage, or coal and parts', value: h => st(h).cost, show: h => gold(st(h).cost) },
+    { id: 'net', label: 'Net', hint: 'Gold a day: what they bring in, less what they cost', value: h => st(h).worth - st(h).cost, show: h => <b class={st(h).worth < st(h).cost ? 'neg' : 'pos'}>{signed(st(h).worth - st(h).cost)}</b> },
     { id: 'go', label: '', value: () => 0, show: h => sure === h.id ? <button class="small" onClick={() => { send({ type: 'dismiss', helper: h.id }); setSure('') }}>Really let go</button> : <button class="small" aria-label={`Let ${h.name} go`} onClick={() => setSure(h.id)}>Let go</button> },
   ]
   const shift = (j: Job, by: number) => { const order = [...w.priorities], i = order.indexOf(j), k = i + by; if (k < 0 || k >= order.length) return; [order[i], order[k]] = [order[k], order[i]]; send({ type: 'setPriorities', order }) }

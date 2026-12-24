@@ -49,12 +49,12 @@ export function Crier({ s }: { s: GameState }) {
 
 /** The town section of the Market page. */
 export function TownPage({ s }: { s: GameState }) {
-  const now = running(s), soon = coming(s), past = [...s.world!.town.past].reverse()
+  const { options } = useUi(), now = running(s), soon = coming(s), past = [...s.world!.town.past].reverse()
   return <section class="townpage" aria-label="Town news">
     {now.map(n => <article key={n.id} class={`card ${NEWS[n.id].mood}`}><h3><Icon id={n.id} /> {NEWS[n.id].name} <small>{daysLeft(s, n)}</small></h3><p>{NEWS[n.id].text}</p><Facts id={n.id} /><p class="hint">{n.sold ? <>Sold so far: {n.sold} for <b class="pos">{gold(n.earned)}</b></> : 'Nothing sold because of it yet'}</p></article>)}
     {soon.map(n => <article key={n.id} class="card soon"><h3><Icon id={n.id} /> {NEWS[n.id].name} <small>starts tomorrow</small></h3><p>{NEWS[n.id].rumour}</p><Facts id={n.id} /><p class="tip">{NEWS[n.id].tip}</p></article>)}
     {!now.length && !soon.length && <article class="card"><h3>A quiet town</h3><p class="hint">No news today. The crier always tells you a day ahead, so there is time to prepare.</p></article>}
-    {past.length > 0 && <article class="card"><h3>Lately</h3><ul class="contents">{past.slice(0, 5).map(n => <li key={`${n.id}${n.startsAt}`}><span>{NEWS[n.id].name} <small>day {dayOf(n.startsAt)}</small></span><span>{n.sold ? <>{n.sold} sold, <b class="pos">{gold(n.earned)}</b></> : <small>nothing sold</small>}</span></li>)}</ul></article>}
+    {options.advanced && past.length > 0 && <article class="card"><h3>Lately</h3><ul class="contents">{past.slice(0, 5).map(n => <li key={`${n.id}${n.startsAt}`}><span>{NEWS[n.id].name} <small>day {dayOf(n.startsAt)}</small></span><span>{n.sold ? <>{n.sold} sold, <b class="pos">{gold(n.earned)}</b></> : <small>nothing sold</small>}</span></li>)}</ul></article>}
   </section>
 }
 

@@ -5,7 +5,7 @@ import type { GameState } from '../../sim/types'
 import { inStore } from '../../sim/world'
 import { NumberField } from '../fields'
 import { gold, name, percent } from '../format'
-import { send } from '../store'
+import { send, ui } from '../store'
 import { Only } from '../Trades'
 
 /** Places as you see them in the shop: top board first, left to right. */
@@ -21,7 +21,7 @@ function Place({ s, shelf, slot }: { s: GameState; shelf: number; slot: number }
     <select aria-label={`Goods for ${label}`} value={plan?.item ?? ''} onChange={e => set(e.currentTarget.value || null)}>
       <option value="">Anything</option>{choices(s, st).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
     </select>
-    {plan && <span class="keep">Keep <NumberField label={`Keep at ${label}`} width={38} value={plan.keep} commit={t => set(plan.item, t)} /><small>{inStore(s, plan.item)} in store</small></span>}
+    {plan && <span class="keep">Keep <NumberField label={`Keep at ${label}`} width={38} value={plan.keep} commit={t => set(plan.item, t)} />{ui.options.advanced ? <small>{inStore(s, plan.item)} in store</small> : !inStore(s, plan.item) && <small>none in store</small>}</span>}
     {plan && <Only item={plan.item} />}
     {misplaced(w, shelf, slot) && <small class="neg">Something else stands here</small>}
   </li>
@@ -30,14 +30,14 @@ function Place({ s, shelf, slot }: { s: GameState; shelf: number; slot: number }
 export function Shelves({ s }: { s: GameState }) {
   const w = s.world!
   return <>
-    <p class="hint">Choose what belongs in a place. It stays free for those goods, and helpers who carry refill it from the storeroom once half is gone, or a little sooner when they have nothing else to do. Places set to Anything work as before. Furniture made for one kind of goods takes only that kind, holds {holds({ kind: 'case', plan: [] })} in a place instead of {holds({ kind: 'plain', plan: [] })}, and customers accept about {percent(SHOWN - 1)} more for what stands there.</p>
+    <p class="hint">Choose what belongs in a place. It stays free for those goods, and helpers who carry refill it once half is gone. Furniture made for one kind of goods takes only that kind, holds {holds({ kind: 'case', plan: [] })} in a place instead of {holds({ kind: 'plain', plan: [] })}, and customers accept about {percent(SHOWN - 1)} more for what stands there. It costs {gold(REFIT_COST)}, and a plain shelf nothing. Goods that no longer fit go to the storeroom.</p>
     <div class="cards">{w.shelves.map((slots, i) => { const st = w.stands[i]
       return <section key={i} class="card" aria-label={`Shelf ${i + 1}`}><h3>Shelf {i + 1} <small>{STANDS[st.kind].name}</small></h3>
         <ol class={`places ${slots.length > SLOTS ? 'wide' : ''}`}>{seen(slots.length).map(k => <Place key={k} s={s} shelf={i} slot={k} />)}</ol>
         <div class="row"><button class="small" disabled={!slots.some(Boolean)} onClick={() => send({ type: 'planAsIs', shelf: i })}>Plan as it stands</button><button class="small" disabled={!st.plan.some(Boolean)} onClick={() => send({ type: 'clearPlan', shelf: i })}>Clear plan</button>
           {slots.length < WIDE ? <button class="small" disabled={s.gold < WIDEN_COST} title="+3 rent a night" onClick={() => send({ type: 'widen', shelf: i })}>{WIDE - SLOTS} more places for {gold(WIDEN_COST)}</button> : <small>{WIDE} places, the most there is</small>}</div>
         <div class="row kinds" role="group" aria-label={`Furniture for shelf ${i + 1}`}>{KINDS.map(k => <button key={k} class={`small ${k === st.kind ? 'on' : ''}`} aria-pressed={k === st.kind} title={STANDS[k].text} disabled={k !== st.kind && k !== 'plain' && s.gold < REFIT_COST} onClick={() => k !== st.kind && send({ type: 'refit', shelf: i, kind: k })}>{STANDS[k].name}</button>)}</div>
-        <p class="hint">{STANDS[st.kind].text}. New furniture costs {gold(REFIT_COST)}, and a plain shelf nothing. Goods that no longer fit go to the storeroom.</p>
+        <p class="hint">{STANDS[st.kind].text}.</p>
       </section> })}</div>
   </>
 }

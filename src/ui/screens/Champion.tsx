@@ -35,7 +35,7 @@ export function Champion({ s }: { s: GameState }) {
     <section class="missions">
       {s.missions.map(m => <MissionCard key={m.id} s={s} m={m} hero={hero.id} ready={hero.status === 'ready'} />)}
       <div class="card"><h3>Past missions <small>{s.chain.finished.length} of {CHAINS.length} stories finished</small></h3>
-        {s.missionReports.length ? <ul class="past">{s.missionReports.slice(-8).reverse().map(r => <li key={r.id}><b class={r.success ? 'pos' : 'neg'}>{r.success ? '✓' : '✗'} {r.mission}</b> <small>Day {dayOf(r.tick)}, {r.champion}, {percent(r.chance)} chance{r.success ? `, worth ${gold(r.value)}` : ''}</small><br />{r.text}</li>)}</ul> : <p class="hint">Nobody has been sent anywhere yet.</p>}</div>
+        {s.missionReports.length ? <ul class="past">{s.missionReports.slice(ui.options.advanced ? -8 : -3).reverse().map(r => <li key={r.id}><b class={r.success ? 'pos' : 'neg'}>{r.success ? '✓' : '✗'} {r.mission}</b> <small>Day {dayOf(r.tick)}, {r.champion}, {percent(r.chance)} chance{r.success ? `, worth ${gold(r.value)}` : ''}</small><br />{r.text}</li>)}</ul> : <p class="hint">Nobody has been sent anywhere yet.</p>}</div>
     </section>
   </div>
 }

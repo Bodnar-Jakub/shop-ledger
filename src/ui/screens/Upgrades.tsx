@@ -5,10 +5,11 @@ import { ALL_UPGRADES, HELP_UPGRADES, LATE_UPGRADES, LUCK_UPGRADES, SHOP_UPGRADE
 import type { GameState } from '../../sim/types'
 import { Draft } from '../fields'
 import { gold } from '../format'
-import { send } from '../store'
+import { send, ui } from '../store'
 
 function List({ s, title, all }: { s: GameState; title: string; all: ShopUpgrade[] }) {
-  return <section class="card"><h3>{title}</h3><table aria-label={title}><tbody>{all.map(u => {
+  const owned = all.filter(u => s.upgrades.includes(u.id)).length, shown = ui.options.advanced ? all : all.filter(u => !s.upgrades.includes(u.id))
+  return <section class="card"><h3>{title} <small>{owned} of {all.length} owned</small></h3>{!shown.length && <p class="pos">You own all of these.</p>}<table aria-label={title}><tbody>{shown.map(u => {
     const owned = s.upgrades.includes(u.id), early = s.campaign.milestone < (u.milestone ?? 0), locked = early || (!!u.after && !s.upgrades.includes(u.after))
     return <tr key={u.id} class={owned || locked ? 'locked' : ''}><td class="text"><b>{u.name}</b><small>{u.text}</small></td><td>{owned ? <span class="pos">Owned</span> : locked ? <small>{gold(u.cost)}, {early ? `at milestone ${u.milestone}` : `after ${ALL_UPGRADES.find(x => x.id === u.after)!.name}`}</small> : <button class="small" aria-label={`Buy ${u.name}`} disabled={u.cost > s.gold} onClick={() => send({ type: 'upgrade', id: u.id })}>{gold(u.cost)}</button>}</td></tr>
   })}</tbody></table></section>
