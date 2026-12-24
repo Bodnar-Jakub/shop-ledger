@@ -1,3 +1,4 @@
+import type { ClassId } from '../sim/classes'
 import { Group, Mesh, SphereGeometry, Sprite } from 'three'
 import { ball, box, build, cone, oval, type Part, rock, surfaces, tube, turned } from './models'
 
@@ -30,6 +31,62 @@ const HAIRCUT: ((c: string) => Part[])[] = [
 ]
 const BEARD = (c: string): Part[] => [[oval(0.112, 0.1, 0.078), c, [0, -0.13, 0.075]], [oval(0.06, 0.018, 0.02), c, [0, -0.066, 0.152]]]
 
+const DRESS: Record<ClassId, string[]> = {
+  townsfolk: CLOTH, fighter: ['#5a2f2a', '#3f4753', '#5b4a34'], ranger: ['#3c4f30', '#4a5230', '#4f4129'], mage: ['#3b3470', '#5a2f66', '#26506a'],
+  artisan: ['#6b5a42', '#5a5f58', '#74543a'], noble: ['#7a1f3a', '#1f4d6b', '#5b2a70'], rogue: ['#26262e', '#2f2a26', '#2b3130'],
+}
+const cowl = (c: string): Part[] => [[turned([[0.18, -0.12], [0.2, 0.02], [0.17, 0.16], [0.09, 0.27], [0.02, 0.38], [0.001, 0.4]], 16), c, [0, 0.045, -0.075], [-0.52, 0, 0]], [oval(0.15, 0.16, 0.09), c, [0, -0.06, -0.1]]]
+const mantle = (c: string): Part => [turned([[0.24, 1.31], [0.255, 1.35], [0.17, 1.44], [0.1, 1.48]], 16, 0.85), c, [0, 0, 0]]
+/** What shows someone's trade at a glance: a shape against the lamplight first, small things after. */
+const OUTFIT: Record<Exclude<ClassId, 'townsfolk'>, (look: number, cloth: string, hair: string) => { torso: Part[]; head: Part[] }> = {
+  fighter: (look, _, hair) => ({
+    torso: [
+      [turned([[0.205, 0.98], [0.225, 1.02], [0.252, 1.18], [0.24, 1.32], [0.17, 1.41]], 18, 0.82), STEEL, [0, 0, 0]],
+      ...pair(i => [[oval(0.105, 0.075, 0.11), STEEL, [i * 0.25, 1.37, 0]]]),
+      [box(0.05, 0.62, 0.02), '#c9d2d8', [-0.27, 0.62, -0.06], [0.35, 0, 0]], [box(0.05, 0.035, 0.18), GOLD, [-0.27, 0.92, -0.17], [0.35, 0, 0]], [tube(0.017, 0.017, 0.15, 8), LEATHER, [-0.27, 1.0, -0.2], [0.35, 0, 0]],
+    ],
+    head: look % 2 ? HAIRCUT[look % 3](hair) : [[dome(0.187, 1.6), STEEL, [0, 0.025, -0.012]], [turned([[0.186, -0.01], [0.194, 0], [0.188, 0.035]], 18), '#6f787f', [0, 0.02, -0.012]], [oval(0.13, 0.12, 0.07), hair, [0, -0.05, -0.1]]],
+  }),
+  ranger: (_, cloth, hair) => ({
+    torso: [
+      mantle(cloth), [tube(0.055, 0.045, 0.46, 10), LEATHER, [0.1, 1.2, -0.24], [0, 0, -0.35]],
+      ...[-0.025, 0.005, 0.035].map((x): Part => [box(0.012, 0.12, 0.03), '#d8cfb8', [0.19 + x, 1.46, -0.24], [0, 0, -0.35]]),
+      // The bow lies across the back, as two bent halves.
+      ...pair(i => [[tube(0.014, 0.018, 0.55, 7), '#7a5a34', [-0.12 - i * 0.06, 1.13 + i * 0.25, -0.3], [i * 0.18, 0, 0.25]]]),
+    ],
+    head: [...cowl(cloth), [oval(0.13, 0.05, 0.06), hair, [0, 0.12, 0.085], [0.5, 0, 0]]],
+  }),
+  mage: (look, cloth, hair) => ({
+    torso: [
+      [turned([[0.33, 0.14], [0.34, 0.17], [0.28, 0.5], [0.235, 0.88], [0.22, 0.9]], 18, 0.85), cloth, [0, 0, 0]], [turned([[0.336, 0.14], [0.35, 0.155], [0.335, 0.2]], 18, 0.85), GOLD, [0, 0, 0]],
+      [ball(0.032, 8), '#8fd8e8', [0, 1.33, 0.185]], [box(0.13, 0.17, 0.05), '#6b2a2a', [0.25, 0.84, 0.02], [0, 0.2, 0]], [box(0.115, 0.15, 0.056), '#e2d6b4', [0.255, 0.84, 0.02], [0, 0.2, 0]],
+    ],
+    head: [...HAIRCUT[1 + look % 2](hair), [turned([[0.15, 0.075], [0.31, 0.06], [0.315, 0.072], [0.165, 0.1], [0.12, 0.27], [0.06, 0.45], [0.001, 0.6]], 18), cloth, [0, 0.025, -0.03], [-0.14, 0, 0]], [turned([[0.166, 0.1], [0.171, 0.115], [0.158, 0.15]], 18), GOLD, [0, 0.025, -0.03], [-0.14, 0, 0]]],
+  }),
+  artisan: (look, _, hair) => ({
+    torso: [
+      [box(0.32, 0.5, 0.02), '#4d3320', [0, 0.77, 0.205], [-0.13, 0, 0]], [box(0.26, 0.26, 0.02), '#4d3320', [0, 1.12, 0.187]], [box(0.2, 0.1, 0.022), '#61432b', [0, 0.74, 0.224], [-0.13, 0, 0]],
+      ...pair(i => [[box(0.024, 0.34, 0.012), '#61432b', [i * 0.115, 1.33, 0.14], [-0.5, 0, i * 0.14]]]),
+      [tube(0.014, 0.014, 0.28, 7), '#8a6a42', [0.25, 0.8, 0.04]], [box(0.05, 0.055, 0.13), '#7d858b', [0.25, 0.94, 0.04]],
+    ],
+    head: [...HAIRCUT[look % 3](hair), [dome(0.2, 1.4), '#6e5231', [0, 0.035, -0.015], [-0.1, 0, 0]], [box(0.2, 0.014, 0.1), '#5a4227', [0, 0.075, 0.17], [0.15, 0, 0]]],
+  }),
+  noble: (look, cloth, hair) => ({
+    torso: [
+      [turned([[0.2, 1.33], [0.262, 1.36], [0.235, 1.43], [0.12, 1.47]], 18, 0.85), '#e6dcc8', [0, 0, 0]], [turned([[0.262, 0.6], [0.284, 0.61], [0.276, 0.67]], 18, 0.79), '#e6dcc8', [0, 0, 0]],
+      ...pair(i => [[box(0.016, 0.24, 0.014), GOLD, [i * 0.055, 1.24, 0.196], [0, 0, i * -0.42]]]), [ball(0.036, 8), '#b8324a', [0, 1.12, 0.2]],
+    ],
+    head: [...HAIRCUT[look % 3](hair), [turned([[0.13, 0.07], [0.235, 0.075], [0.24, 0.09], [0.2, 0.15], [0.15, 0.18], [0.001, 0.19]], 18), cloth, [0, 0.03, -0.02], [-0.1, 0, 0.12]], [oval(0.025, 0.16, 0.05), '#efe8d8', [0.17, 0.24, -0.07], [-0.6, 0, -0.3]], [ball(0.024, 7), GOLD, [0.16, 0.13, 0.08]]],
+  }),
+  rogue: (_, cloth) => ({
+    torso: [
+      mantle(cloth), [box(0.055, 0.52, 0.014), LEATHER, [0, 1.17, 0.19], [0, 0, 0.6]],
+      ...pair(i => [[box(0.03, 0.2, 0.016), '#aab3b8', [i * 0.235, 0.8, 0.07], [0.2, 0, i * 0.12]], [box(0.075, 0.018, 0.03), GOLD, [i * 0.225, 0.905, 0.09]], [tube(0.012, 0.012, 0.08, 6), INK, [i * 0.222, 0.95, 0.1]]]),
+    ],
+    head: [...cowl(cloth), [oval(0.125, 0.075, 0.085), '#4a2226', [0, -0.092, 0.085]]],
+  }),
+}
+
 interface Limb { root: Group; lower: Mesh }
 
 /** What someone does while standing: search a shelf, talk with a hand, or grow tired of waiting. */
@@ -53,20 +110,20 @@ export class Person {
   /** How tall they stand, for what floats above them. */
   readonly height: number
 
-  constructor(look: number, kind: 'customer' | 'keeper' | 'goblin' | 'golem' | 'hero' = 'customer') {
+  constructor(look: number, kind: 'customer' | 'keeper' | 'goblin' | 'golem' | 'hero' = 'customer', trade: ClassId = 'townsfolk') {
     this.work = look
     this.clock = look % 50
-    this.height = kind === 'goblin' ? 1.4 : kind === 'golem' ? 2.35 : 2.15
+    this.height = kind === 'goblin' ? 1.4 : kind === 'golem' ? 2.35 : trade === 'mage' ? 2.4 : 2.15
     this.root.add(this.body)
     this.body.add(this.head)
     if (kind === 'goblin') this.goblin(look)
     else if (kind === 'golem') this.golem(look)
-    else this.human(look, kind)
+    else this.human(look, kind, trade)
   }
 
-  private human(look: number, kind: 'customer' | 'keeper' | 'hero'): void {
+  private human(look: number, kind: 'customer' | 'keeper' | 'hero', trade: ClassId): void {
     const keeper = kind === 'keeper', hero = kind === 'hero', at = (list: string[], n: number) => list[Math.floor(look / n) % list.length]
-    const skin = keeper ? '#d19c74' : at(SKIN, 1), cloth = keeper ? '#6b2b27' : hero ? '#4a4640' : at(CLOTH, 7), under = keeper ? '#cfc3a6' : at(CLOTH, 53), hair = keeper ? '#43281a' : at(HAIR, 61), extra = Math.floor(look / 311) % 5
+    const skin = keeper ? '#d19c74' : at(SKIN, 1), cloth = keeper ? '#6b2b27' : hero ? '#4a4640' : at(DRESS[trade], 7), under = keeper ? '#cfc3a6' : at(CLOTH, 53), hair = keeper ? '#43281a' : at(HAIR, 61), extra = Math.floor(look / 311) % 5
     const torso: Part[] = [
       // A coat with a skirt, drawn in by a belt.
       [turned([[0.001, 0.6], [0.262, 0.6], [0.268, 0.63], [0.232, 0.8], [0.196, 0.93], [0.212, 1.05], [0.236, 1.2], [0.228, 1.31], [0.17, 1.4], [0.085, 1.445], [0.001, 1.45]], 18, 0.78), cloth, [0, 0, 0]],
@@ -88,6 +145,11 @@ export class Person {
         [box(0.055, 0.9, 0.02), '#c9d2d8', [0.05, 1.12, -0.36], [0, 0, 0.6]], [box(0.24, 0.04, 0.04), GOLD, [-0.2, 1.49, -0.36], [0, 0, 0.6]], [tube(0.018, 0.018, 0.18, 8), LEATHER, [-0.26, 1.58, -0.36], [0, 0, 0.6]], [ball(0.03, 8), GOLD, [-0.32, 1.66, -0.36]])
       head.push([dome(0.187, 1.6), STEEL, [0, 0.025, -0.012]], [turned([[0.186, -0.01], [0.194, 0], [0.188, 0.035]], 18), GOLD, [0, 0.02, -0.012]], [box(0.026, 0.13, 0.018), STEEL, [0, 0.0, 0.18]], [box(0.028, 0.12, 0.3), cape, [0, 0.215, -0.03]], [box(0.028, 0.1, 0.12), cape, [0, 0.15, -0.19], [0.5, 0, 0]], [turned([[0.175, -0.13], [0.185, 0.02]], 18), STEEL, [0, 0, -0.03]])
       head.splice(1, 1)
+    } else if (trade !== 'townsfolk') {
+      const own = OUTFIT[trade](look, cloth, hair)
+      torso.push(...own.torso)
+      head.push(...own.head)
+      if (trade !== 'rogue' && (extra === 3 || look % 7 === 0)) head.push(...BEARD(hair))
     } else {
       if (extra === 0) { head.push([turned([[0.18, -0.12], [0.2, 0.02], [0.17, 0.16], [0.09, 0.27], [0.02, 0.38], [0.001, 0.4]].map(([a, b]): [number, number] => [a, b]), 16), cloth, [0, 0.045, -0.075], [-0.52, 0, 0]], [oval(0.15, 0.16, 0.09), cloth, [0, -0.06, -0.1]], [oval(0.13, 0.05, 0.06), hair, [0, 0.12, 0.085], [0.5, 0, 0]]); torso.push([turned([[0.24, 1.31], [0.255, 1.35], [0.17, 1.44], [0.1, 1.48]], 16, 0.85), cloth, [0, 0, 0]]) }
       else if (extra === 1) head.push(...HAIRCUT[look % 3](hair), [turned([[0.15, 0.075], [0.3, 0.07], [0.305, 0.082], [0.16, 0.1], [0.145, 0.2], [0.09, 0.31], [0.03, 0.4], [0.001, 0.41]], 20), '#33251a', [0, 0.025, -0.02], [-0.1, 0, 0]], [turned([[0.158, 0.1], [0.162, 0.115], [0.153, 0.145]], 18), '#7a3b2a', [0, 0.025, -0.02], [-0.1, 0, 0]])

@@ -1,4 +1,5 @@
 import { byId, isItem } from './catalog'
+import { type ClassId, onlyFor, suits } from './classes'
 import { NAMES } from './clerks'
 import { sell } from './customers'
 import { hash } from './folk'
@@ -30,6 +31,8 @@ export interface Haggle {
   maxPrice: number
   clerkPrice: number
   endsAt: number
+  /** The buyer's class, in the 3D shop. */
+  buyer?: ClassId
   /** What was said so far, by you and by them. */
   talk?: Said[]
 }
@@ -117,9 +120,9 @@ function close(s: GameState, h: Haggle, price: number, byPlayer: boolean, refuse
     const a = marketPrice(s, h.item), b = marketPrice(s, h.bundle)
     const share = Math.round((price * b) / (a + b))
     main = price - share
-    sell(s, h.bundle, 1, share, { kind: 'haggle', ref: h.id, note: `${byId(h.bundle).name} added to a deal with ${h.customer}` })
+    sell(s, h.bundle, 1, share, { kind: 'haggle', ref: h.id, buyer: h.buyer, note: `${byId(h.bundle).name} added to a deal with ${h.customer}` })
   }
-  sell(s, h.item, 1, main, { kind: 'haggle', ref: h.id, note: `${who} sold ${name} to ${h.customer}` })
+  sell(s, h.item, 1, main, { kind: 'haggle', ref: h.id, buyer: h.buyer, note: `${who} sold ${name} to ${h.customer}` })
   log(s, 'good', `${who} sold ${name}${h.bundle ? ` and ${byId(h.bundle).name}` : ''} to ${h.customer}`, price)
 }
 
@@ -177,6 +180,7 @@ export function applyHaggle(s: GameState, c: HaggleCommand): Result {
       if (!selling) return fail('You can only add items when selling.')
       if (h.bundle) return fail('You already added an item.')
       if (!isItem(c.item)) return fail('Unknown item.')
+      if (h.buyer && !suits(h.buyer, c.item)) return fail(`They have no use for that. ${onlyFor(c.item)}.`)
       if (marketPrice(s, c.item) > marketPrice(s, h.item)) return fail('Add something cheaper than the main item.')
       if (available(s, c.item) < 1 || !reserve(s, c.item, 1)) return fail('You have none of those to spare.')
       h.bundle = c.item

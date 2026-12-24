@@ -4,6 +4,7 @@ import type { GameState } from '../sim/types'
 import { inStore, SLOT_SIZE } from '../sim/world'
 import { gold, name } from './format'
 import { HagglePanel } from './HagglePanel'
+import { Only } from './Trades'
 import { Mend, Workbench } from './Workbench'
 import { act, close, type Panel, ui } from './store'
 
@@ -17,7 +18,7 @@ export function Menu({ s, panel }: { s: GameState; panel: Panel }) {
     return h && c ? <div class="menu" role="dialog" aria-label="Haggle"><h3>{h.customer} wants {name(h.item)}</h3><HagglePanel s={s} h={h} /></div> : null
   }
   if (panel.kind === 'shelf') return <div class="menu" role="dialog" aria-label="Shelf"><h3>Shelf {panel.shelf + 1}</h3>
-    <ul class="slots">{(w.shelves[panel.shelf] ?? []).map((p, i) => <li key={i}>{p ? <><span><b>{name(p.item)}</b> {p.qty} of {SLOT_SIZE}<small>Price tag {gold(listPrice(s, p.item))}</small></span><button class="small" aria-label={`Take ${name(p.item)} off`} onClick={() => take({ type: 'unshelve', shelf: panel.shelf, slot: i })}>Take off</button></> : <span class="faint">Empty</span>}</li>)}</ul>
+    <ul class="slots">{(w.shelves[panel.shelf] ?? []).map((p, i) => <li key={i}>{p ? <><span><b>{name(p.item)}</b><Only item={p.item} /> {p.qty} of {SLOT_SIZE}<small>Price tag {gold(listPrice(s, p.item))}</small></span><button class="small" aria-label={`Take ${name(p.item)} off`} onClick={() => take({ type: 'unshelve', shelf: panel.shelf, slot: i })}>Take off</button></> : <span class="faint">Empty</span>}</li>)}</ul>
     <button onClick={close}>Close</button></div>
   if (panel.kind === 'rack') { const all = ITEMS.filter(i => inStore(s, i.id) > 0); return <div class="menu" role="dialog" aria-label="Storeroom"><h3>Storeroom</h3>
     {all.length ? <ul class="slots">{all.map(i => <li key={i.id}><span><b>{i.name}</b> x{inStore(s, i.id)}</span><button class="small" aria-label={`Take ${i.name}`} onClick={() => take({ type: 'takeStore', item: i.id })}>Take {Math.min(w.carry, inStore(s, i.id))}</button></li>)}</ul> : <p class="hint">Nothing here yet. Carry goods in from the yard to keep them for later.</p>}

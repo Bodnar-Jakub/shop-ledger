@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
 import { type Item, ITEMS } from '../../sim/catalog'
+import { Only } from '../Trades'
 import { marketPrice, WHOLESALE, wholesalePrice } from '../../sim/market'
 import { profitBy } from '../../sim/reports'
 import { listPrice } from '../../sim/rules'
@@ -27,7 +28,7 @@ export function Goods({ s }: { s: GameState }) {
   const rule = (i: Item) => s.rules.restock[i.id], book = s.upgrades.includes('orderbook')
   const set = (i: Item, target: unknown, maxPrice: unknown) => send({ type: 'setRestock', item: i.id, target: target as never, maxPrice: maxPrice as never })
   const columns: Column<Item>[] = [
-    { id: 'item', label: 'Item', text: true, value: i => i.name, show: i => <>{i.name} <Mark s={s} kind={i.category} /></> },
+    { id: 'item', label: 'Item', text: true, value: i => i.name, show: i => <>{i.name} <Mark s={s} kind={i.category} /><Only item={i.id} /></> },
     // Rules take the room that types had.
     ...(book ? [] : [{ id: 'category', label: 'Type', text: true, value: (i: Item) => title(i.category) }]),
     { id: 'shelf', label: 'On shelves', value: i => onShelves(s, i.id), show: i => { const n = onShelves(s, i.id); return n || !s.stock[i.id] ? count(n) : <b class="neg" title="You have some, but customers cannot see it">0</b> } },

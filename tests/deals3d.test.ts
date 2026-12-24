@@ -73,7 +73,7 @@ test('a lot and a cheap shipment arrive in the yard later, and need room', () =>
 })
 test('the champion takes gear off the shelf, walks out, and brings loot to the yard', () => {
   let wins = 0, losses = 0
-  for (let seed = 0; seed < 30; seed++) {
+  for (let seed = 0; seed < 150; seed++) {
     const s = shop(seed, 'champion')
     const c = s.champions[0]
     w(s).shelves[0][0] = { item: 'dagger', qty: 3 }; w(s).crates = w(s).crates.filter(x => x.item !== 'dagger')

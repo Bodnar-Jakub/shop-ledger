@@ -1,4 +1,5 @@
 import { byId, ITEMS } from '../sim/catalog'
+import { ONLY } from '../sim/classes'
 import { nextPayment } from '../sim/campaign'
 import { dailyBills } from '../sim/costs'
 import { HIRE_FEE } from '../sim/helpers'
@@ -22,10 +23,15 @@ const PLAN = ['basket', 'shelf2', 'supplier1', 'sign1', 'rack', 'shelf3', 'suppl
 /** With helpers, the first hires come once the shop has goods worth carrying. */
 const CREW_PLAN = ['basket', 'shelf2', 'supplier1', 'nook', 'sign1', 'training', 'beds', 'rack', 'shelf3', 'orderbook', 'supplier2', 'loft', 'sign2', 'workshop', 'tools', 'shoes', 'shelf4', 'crier']
 
-/** The dearest goods of each kind that this much gold can keep in stock. */
+/** The dearest goods of each kind that this much gold can keep in stock, one of them of use to everyone. */
 export function rich(s: GameState, slots: number): string[] {
   const share: Record<string, number> = { food: 0.22, materials: 0.12, potions: 0.2, weapons: 0.16, armor: 0.16, curios: 0.14 }
-  return Object.entries(share).flatMap(([kind, x]) => ITEMS.filter(i => i.category === kind && sellsToYou(s, i.id) && i.basePrice * 6 < Math.max(200, s.gold)).sort((a, b) => b.basePrice - a.basePrice).slice(0, Math.max(1, Math.round(slots * x))).map(i => i.id))
+  return Object.entries(share).flatMap(([kind, x]) => {
+    const all = ITEMS.filter(i => i.category === kind && sellsToYou(s, i.id) && i.basePrice * 6 < Math.max(200, s.gold)).sort((a, b) => b.basePrice - a.basePrice)
+    const best = all.slice(0, Math.max(1, Math.round(slots * x))), open = all.find(i => !ONLY[i.id])
+    if (open && !best.includes(open)) best[best.length - 1] = open
+    return best.map(i => i.id)
+  })
 }
 
 export interface SoloStats { worked: number; pay: boolean }

@@ -113,3 +113,6 @@ tr.split td { color: var(--dim); font-size: 12px; padding-top: 10px; } .part { m
 td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 .who { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--dim); font-size: 13px; } .who small { flex-basis: 100%; }
 .talk { display: grid; gap: 6px; } .talk li { max-width: 88%; padding: 6px 11px; border-radius: 10px; opacity: .6; } .talk .them { justify-self: start; background: var(--raised); border: 1px solid #6b4f2e; border-bottom-left-radius: 2px; } .talk .you { justify-self: end; background: #3a3020; border: 1px solid var(--line); border-bottom-right-radius: 2px; } .talk .latest { opacity: 1; font-size: 15px; animation: rise .16s ease-out; }
+
+.only { color: var(--gold); white-space: nowrap; } .who .trade { color: var(--gold); }
+.trades { display: grid; gap: 8px; flex: none; }

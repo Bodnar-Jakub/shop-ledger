@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { ITEMS } from '../sim/catalog'
+import { classOf, suits, TRADES } from '../sim/classes'
 import type { Haggle } from '../sim/haggle'
 import { marketPrice } from '../sim/market'
 import { suggested, worthWith } from '../sim/shop'
@@ -33,7 +34,7 @@ const READ = {
 function Who({ s, name }: { s: GameState; name: string }) {
   const r = regularOf(s, name)
   if (!r) return null
-  return <p class="who"><span>{r.visits === 1 ? 'First visit' : `Visit ${r.visits}, bought ${r.bought} ${r.bought === 1 ? 'time' : 'times'}`}</span>{r.regard >= FRIEND ? <b class="pos">Likes you</b> : r.regard <= GRUDGE ? <b class="neg">Holds a grudge</b> : null}{readable(s, name) && <small>{READ[temperOf(s, name)]}</small>}</p>
+  return <p class="who"><b class="trade">{TRADES[classOf(s, name)].name}</b><span>{r.visits === 1 ? 'First visit' : `Visit ${r.visits}, bought ${r.bought} ${r.bought === 1 ? 'time' : 'times'}`}</span>{r.regard >= FRIEND ? <b class="pos">Likes you</b> : r.regard <= GRUDGE ? <b class="neg">Holds a grudge</b> : null}{readable(s, name) && <small>{READ[temperOf(s, name)]}</small>}</p>
 }
 
 export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
@@ -44,7 +45,7 @@ export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
   const [price, setPrice] = useState('')
   const [extra, setExtra] = useState('')
   useEffect(() => { setPrice(String(suggested(s, h, bonus))) }, [h.id, h.offer])
-  const extras = ITEMS.filter(i => i.id !== h.item && available(s, i.id) > 0 && marketPrice(s, i.id) <= market)
+  const extras = ITEMS.filter(i => i.id !== h.item && (!h.buyer || suits(h.buyer, i.id)) && available(s, i.id) > 0 && marketPrice(s, i.id) <= market)
   const paid = avgCost(s, h.item) + (h.bundle ? avgCost(s, h.bundle) : 0)
   const counter = () => send({ type: 'haggleCounter', id: h.id, price: price as never })
   return (

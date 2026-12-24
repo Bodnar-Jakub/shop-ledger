@@ -97,8 +97,8 @@ test('people speak up for a reason, and speaking never touches the dice', () => 
 })
 test('someone who finds a thing too dear may take a cheaper one instead', () => {
   let swaps = 0
-  solo(8, 25, { haggles: true }, s => { for (const c of s.world!.customers) if (c.saidAt === s.tick && c.item && CHATTER.swap.some((_, i) => fill(CHATTER.swap, i, { item: byId(c.item!).name.toLowerCase() }) === c.said)) { swaps++; expect(c.state).toBe('toQueue') } })
-  expect(swaps).toBeGreaterThan(3)
+  for (const seed of [6, 7, 8]) solo(seed, 25, { haggles: true }, s => { for (const c of s.world!.customers) if (c.saidAt === s.tick && c.item && CHATTER.swap.some((_, i) => fill(CHATTER.swap, i, { item: byId(c.item!).name.toLowerCase() }) === c.said)) { swaps++; expect(c.state).toBe('toQueue') } })
+  expect(swaps).toBeGreaterThan(5)
 })
 test('memories are saved, and damaged ones refused', () => {
   const { s } = solo(4, 5, { haggles: true }), r = deserialize(serialize(s))

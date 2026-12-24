@@ -1,3 +1,4 @@
+import type { ClassId } from './classes'
 import type { Personality } from './haggle'
 
 /** Everything people say. Curly words are filled in: {x} a price, {item} and {extra} goods, {want} a kind of goods. */
@@ -115,6 +116,19 @@ export const GOSSIP: Record<string, string[]> = {
   fair: ["Have you seen the dancing bear?", "I ate something on a stick. I want another."],
   payday: ["Payday! Show me the good shelf.", "The mine finally paid. Quick, before I am sensible."],
   rain: ["It is black. The rain is black.", "I am only here to dry off."],
+}
+
+/** The right kind of goods, but made for someone else. */
+export const UNFIT = ["Fine {want}, but not for the likes of me.", "I could not even lift that. Nothing simpler?", "Those {want} are made for someone else.", "Handsome. No use to me, though."]
+/** What gives someone's trade away. */
+export const TRADE_TALK: Record<ClassId, string[]> = {
+  townsfolk: ["Something for supper, I think.", "The children eat like wolves.", "Just a few things for the house."],
+  fighter: ["My last sword stayed in a troll.", "Steel. Show me steel.", "This dent? You should see the other one.", "Anything that keeps my insides inside."],
+  ranger: ["Three weeks in the pines. I need supplies.", "The wolves are closer this year.", "I travel light. Mostly.", "Do you have string? I always need string."],
+  mage: ["Do not mind the smoke. It follows me.", "The stars said you would be open.", "I need it before the moon turns.", "Whatever is in your cellar, it waved."],
+  artisan: ["I can make it better, but I need the parts.", "Who planed this shelf? Shameful.", "The forge is hot and the bins are empty."],
+  noble: ["Is this all there is? Truly?", "My carriage will wait. It always does.", "Something nobody else has, please.", "Do not bow. Well, a little."],
+  rogue: ["I was never here.", "Nice lock on that door. Was.", "Is that window always open?", "I pay in small coins. Do not ask."],
 }
 
 /** Which line it is comes from `key` alone, so talking never touches the dice. */

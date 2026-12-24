@@ -1,4 +1,5 @@
 import { byId, type Category, ITEMS } from './catalog'
+import type { ClassId } from './classes'
 import { holdRate, serviceTime } from './clerks'
 import { post } from './ledger'
 import { log } from './log'
@@ -14,8 +15,9 @@ import type { GameState } from './types'
 const WANTS: [Category, number][] = [['food', 0.27], ['materials', 0.16], ['potions', 0.2], ['weapons', 0.14], ['armor', 0.13], ['curios', 0.1]]
 const QUEUE = 4
 
-export function wantedCategory(s: GameState): Category {
-  const wants = WANTS.map(([c, w]): [Category, number] => [c, w * newsOn(s, 'want', c)])
+/** What kind of goods someone comes in for. `habits` replaces the usual shares for one person. */
+export function wantedCategory(s: GameState, habits?: Record<Category, number>): Category {
+  const wants = WANTS.map(([c, w]): [Category, number] => [c, (habits?.[c] ?? w) * newsOn(s, 'want', c)])
   let r = rand(s) * (s.world ? wants.reduce((a, [, w]) => a + w, 0) : 1)
   for (const [c, w] of wants) if ((r -= w) < 0) return c
   return 'food'
@@ -40,7 +42,7 @@ function choose(s: GameState): string | null {
   return options[options.length - 1].id
 }
 
-export function sell(s: GameState, id: string, qty: number, total: number, cause: { kind: string; note: string; clerk?: string; ref?: string }): void {
+export function sell(s: GameState, id: string, qty: number, total: number, cause: { kind: string; note: string; clerk?: string; ref?: string; buyer?: ClassId }): void {
   const cogs = takeStock(s, id, qty)
   post(s, total, { ...cause, item: id, qty, cogs })
   recordTrade(s, id, qty)

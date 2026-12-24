@@ -1,5 +1,6 @@
 import { applyCampaign, type CampaignCommand, checkBankruptcy, setGoals } from './campaign'
-import { byId, type Category, isItem, ITEMS } from './catalog'
+import { byId, isItem, ITEMS } from './catalog'
+import { classOf, keenness, suits, TRADES, zeal } from './classes'
 import { applyCellar, cellarDaily, type CellarCommand, effect, tickCellar } from './cellar'
 import { addChampion, applyChampion, type ChampionCommand, refreshMissions, tickChampions } from './champion'
 import { beginCraft, craftByHand, giveUp, mendByHand } from './craft'
@@ -12,7 +13,7 @@ import { applyHaggle, type HaggleCommand, say, startHaggle } from './haggle'
 import { applyHelper, type HelperCommand, nightly, refreshGoblins, tickHelpers } from './helpers'
 import { ASIDE, browseSpot, DOOR, INSIDE, onGround, OUTSIDE, type Point, QUEUE_PLACES } from './layout'
 import { post, rollUp } from './ledger'
-import { type Chat, CHATTER, fill, GOSSIP } from './lines'
+import { type Chat, CHATTER, fill, GOSSIP, TRADE_TALK, UNFIT } from './lines'
 import { log } from './log'
 import { marketPrice, recordTrade, tickMarket, wholesalePrice } from './market'
 import { newsDaily, newsFor, running } from './news'
@@ -176,12 +177,13 @@ function walk(s: GameState, c: Customer, ...to: Point[]): void {
   c.t1 = s.tick + Math.max(1, Math.ceil(length(c.path) / SOLO.pace))
 }
 
-const has = (s: GameState, shelf: number, want?: Category) =>
-  s.world!.shelves[shelf].some(p => p && (!want || byId(p.item).category === want))
+/** Whether a shelf shows what they came for, and could use. */
+const has = (s: GameState, shelf: number, c: Customer) =>
+  s.world!.shelves[shelf].some(p => p && byId(p.item).category === c.want && suits(classOf(s, c.name), p.item))
 function goBrowse(s: GameState, c: Customer, via: Point[]): boolean {
   const all = s.world!.shelves.map((_, i) => i).filter(i => !c.tried.includes(i))
   if (!all.length) return false
-  const good = all.filter(i => has(s, i, c.want))
+  const good = all.filter(i => has(s, i, c))
   // Without what they want in sight they look at one shelf, not all of them.
   if (!good.length && c.tried.length) return false
   c.shelf = pick(s, good.length ? good : all)
@@ -202,6 +204,7 @@ function speak(s: GameState, c: Customer, what: Chat | string[], share = 1, word
 function hello(s: GameState, c: Customer): void {
   const news = running(s), regard = regardOf(s, c.name), h = hash(`${c.id} hello`)
   if (news.length && h % 10 < 4) speak(s, c, GOSSIP[news[(h >>> 5) % news.length].id])
+  else if (h % 10 < 6) speak(s, c, TRADE_TALK[classOf(s, c.name)], 0.7)
   else if (regard <= GRUDGE) speak(s, c, 'grudge', 0.8)
   else if (regard >= FRIEND) speak(s, c, 'friend', 0.4)
   else speak(s, c, regularOf(s, c.name)?.visits === 1 ? 'first' : 'back', 0.3)
@@ -211,7 +214,7 @@ const named = (id: string) => byId(id).name.toLowerCase()
 function visit(s: GameState): void {
   const inside = new Set(s.world!.customers.map(c => c.name)), free = FOLK.filter(n => !inside.has(n)), name = pick(s, free.length ? free : FOLK)
   const c: Customer = {
-    id: nextId(s, 'c'), name, look: lookOf(s, name), want: wantedCategory(s), state: 'arriving',
+    id: nextId(s, 'c'), name, look: lookOf(s, name), want: wantedCategory(s, TRADES[classOf(s, name)].wants), state: 'arriving',
     path: [OUTSIDE], t0: s.tick, t1: s.tick, until: 0, shelf: 0, tried: [], place: -1, item: null, qty: 0, unit: 0, fine: [], haggles: false, haggle: null, mood: 'none',
   }
   s.world!.customers.push(c)
@@ -254,7 +257,7 @@ export function willing(s: GameState): number {
 
 function choose(s: GameState, c: Customer): void {
   const w = s.world!
-  const here = w.shelves[c.shelf].filter((p): p is Pile => !!p)
+  const who = classOf(s, c.name), here = w.shelves[c.shelf].filter((p): p is Pile => !!p && suits(who, p.item))
   let options = here.filter(p => byId(p.item).category === c.want)
   if (!options.length) {
     if (goBrowse(s, c, [])) return
@@ -262,11 +265,13 @@ function choose(s: GameState, c: Customer): void {
   }
   if (!options.length) {
     s.stats.noStock++
-    speak(s, c, 'none', 0.8)
-    log(s, 'info', `${c.name} wanted ${c.want} and found none`)
+    // They look at one shelf when nothing suits them, but the goods for others may stand on any.
+    const unfit = w.shelves.some(x => x.some(p => p && byId(p.item).category === c.want))
+    speak(s, c, unfit ? UNFIT : 'none', 0.8)
+    log(s, 'info', `${c.name} wanted ${c.want} and found none${unfit ? ` for a ${TRADES[who].name.toLowerCase()}` : ''}`)
     return leave(s, c, 'none')
   }
-  const weights = options.map(p => byId(p.item).basePrice ** -TUNE.thrift)
+  const weights = options.map(p => byId(p.item).basePrice ** -TUNE.thrift * keenness(who, p.item))
   let r = rand(s) * weights.reduce((a, b) => a + b, 0)
   let p = options[Math.max(0, weights.findIndex(x => (r -= x) < 0))]
   const take = (x: Pile) => { p = x; unit = listPrice(s, x.item); base = byId(x.item).basePrice }
@@ -275,7 +280,7 @@ function choose(s: GameState, c: Customer): void {
   c.haggles = base >= 20 && rand(s) < SOLO.haggleShare
   if (!c.haggles) {
     const limit = willing(s)
-    if (unit > marketPrice(s, p.item) * limit) {
+    if (unit > marketPrice(s, p.item) * limit * zeal(p.item)) {
       // Some look for something cheaper of the same kind before they give up. A smaller sum hurts less, so they forgive a little more.
       const other = options.filter(x => x !== p && listPrice(s, x.item) < unit && listPrice(s, x.item) <= marketPrice(s, x.item) * (limit + 0.05)).sort((a, b) => listPrice(s, b.item) - listPrice(s, a.item))[0]
       if (!other || rand(s) < 0.6) {
@@ -372,9 +377,10 @@ function serve(s: GameState): Result {
   if (c.haggles) {
     const h = startHaggle(s, c.item!, 'sell', temperOf(s, c.name))!
     h.customer = c.name
+    h.buyer = classOf(s, c.name)
     h.clerkPrice = c.unit
-    // Blessings, upgrades, news, friendship and good work all move what they offer and what they would pay.
-    const pay = effect(s, 'pay') * warmth(s, c.name) * (1 + (c.fine[0] ?? 0))
+    // Blessings, upgrades, news, friendship, goods made for them and good work all move what they offer and what they would pay.
+    const pay = effect(s, 'pay') * warmth(s, c.name) * zeal(c.item!) * (1 + (c.fine[0] ?? 0))
     h.maxPrice = Math.max(1, Math.round(h.maxPrice * pay))
     h.offer = Math.max(1, Math.min(h.maxPrice, Math.round(h.offer * pay)))
     say(h, c.fine.length ? 'fine' : 'open')
@@ -386,7 +392,7 @@ function serve(s: GameState): Result {
     return OK
   }
   const total = c.unit * c.qty, name = byId(c.item!).name
-  sell(s, c.item!, c.qty, total, { kind: 'sale', note: `You sold ${name}` })
+  sell(s, c.item!, c.qty, total, { kind: 'sale', buyer: classOf(s, c.name), note: `You sold ${name}` })
   s.stats.sales++
   s.reputation = clamp(s.reputation + 0.4, 0, 100)
   log(s, 'sale', `${c.name} bought ${name}${c.qty > 1 ? ` x${c.qty}` : ''}`, total)

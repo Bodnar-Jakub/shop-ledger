@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { solo } from '../src/bots/solo'
+import { CLASSES, classOf, TRADES } from '../src/sim/classes'
 import { CHATTER } from '../src/sim/lines'
 import { serialize } from '../src/sim/save'
 import { atCounter } from '../src/sim/shop'
@@ -39,6 +40,10 @@ test('the crier tells the news at dawn, and the corner and the Market page keep 
   expect(await page.getByTitle('Town news: fetches more than usual').count()).toBeGreaterThan(0)
   await page.keyboard.press('Digit5')
   await page.getByText('Orders take 2x as long').waitFor()
+  const trades = page.getByRole('region', { name: 'Customer classes' })
+  expect(await trades.getByRole('article').count()).toBe(CLASSES.length)
+  await trades.getByText('Made for them: Steel helm').waitFor()
+  expect(await page.getByText('Fighter only').count()).toBeGreaterThan(3)
   await page.keyboard.press('Digit0')
   await page.getByLabel('The town crier has news').check()
   await page.getByLabel('Show what customers say in the shop').uncheck()
@@ -58,6 +63,7 @@ test('a haggle reads like a talk, and customers speak up', async () => {
   await page.keyboard.press('KeyE')
   const talk = page.getByRole('dialog', { name: 'Haggle' })
   await talk.getByText('Likes you').waitFor()
+  await talk.getByText(TRADES[classOf(s, c.name)].name, { exact: true }).waitFor()
   const lines = talk.getByRole('list', { name: 'Talk' }).getByRole('listitem')
   expect(await lines.count()).toBe(1)
   await talk.getByLabel('Your price').fill('900')

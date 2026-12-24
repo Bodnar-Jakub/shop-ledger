@@ -1,3 +1,4 @@
+import { type ClassId, classOf } from '../sim/classes'
 import { AmbientLight, BackSide, CanvasTexture, BoxGeometry, BufferGeometry, ConeGeometry, Float32BufferAttribute, Group, HalfFloatType, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, Sprite, SRGBColorSpace, SpriteMaterial, type Texture, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
@@ -297,7 +298,7 @@ export class GameView {
       here.add(c.id)
       let v = this.walkers.get(c.id)
       const p = whereIs(c, at)
-      if (!v) this.walkers.set(c.id, (v = this.welcome(c)))
+      if (!v) this.walkers.set(c.id, (v = this.welcome(c, classOf(s, c.name))))
       const { root } = v.person
       const speed = running ? Math.hypot(p.x - root.position.x, p.z - root.position.z) / Math.max(dt, 0.001) : 0
       root.position.set(p.x, 0, p.z)
@@ -439,8 +440,8 @@ export class GameView {
     for (const [id, p] of this.heroes) if (!here.has(id)) { p.dispose(); this.heroes.delete(id) }
   }
 
-  private welcome(c: Customer): Walker {
-    const person = new Person(c.look), load = new Group()
+  private welcome(c: Customer, trade: ClassId): Walker {
+    const person = new Person(c.look, 'customer', trade), load = new Group()
     load.position.set(0, 1.02, 0.5)
     const sprite = (color: string, h: number, order: number) => { const m = new Sprite(new SpriteMaterial({ color, depthWrite: false, transparent: true, fog: false })); m.position.y = 2.15; m.scale.set(0.43, h, 1); m.renderOrder = order; return m }
     const back = sprite('#14110d', 0.062, 5), bar = sprite('#9ad08f', 0.034, 6)

@@ -92,3 +92,16 @@ The owner asked for more impact and a new interface for the small events, then f
 - Some customers who find a thing too dear take a cheaper one of the same kind.
 - Customers search shelves, gesture while they talk, tap a foot when kept waiting, and shake their head when they leave cross.
 - The debt for new games is 600, 1,800, 6,600, 16,000 and 35,500, 60,500 in all (was 50,100). News and regulars bring in more, and without this a campaign would be about five days shorter. Saves keep the debt they have.
+
+## Customer classes (2.3.0)
+
+The owner asked for customers with classes who buy certain goods more often, and for some higher goods to be for one class only.
+
+- Of the forty townspeople, 12 are townsfolk, 7 fighters, 5 rangers, 5 mages, 5 artisans, 3 nobles and 3 rogues. Who is what differs from game to game, and stays the same within one.
+- Each class comes in for its own kinds of goods. Over the whole town this adds up to the demand there was before, so no kind of goods became busier or quieter.
+- Among goods of one kind, a favourite is picked three times as readily as another at the same price, and something made for them sixteen times.
+- Fifteen goods, all worth 110 or more, sell only to certain classes: steel sword, halberd, runeblade, steel helm, chainmail and plate to fighters; longbow to rangers; wardcloak, greater elixir, star chart and dragon scale to mages; jade mask and crown shard to nobles; phoenix draught to mages and nobles; spyglass to rangers and rogues. Every kind of goods keeps at least five that anyone buys.
+- Customers accept 8% more for goods made for them. Orders, price swings and your champion are not limited by class.
+- If only goods for others are left, they say so, and the log names the class that went without.
+- Outfits show the class. Townsfolk look as they did before.
+- A campaign takes the automated player about five days longer (67 or 68 against 62 or 63, over 16 games), because fewer people can buy the dearest goods. The debt was left alone.

@@ -1,5 +1,6 @@
 import type { Campaign, CampaignCommand } from './campaign'
 import type { ChainProgress, Champion, ChampionCommand, Mission, MissionReport } from './champion'
+import type { ClassId } from './classes'
 import type { Clerk, ClerkCommand } from './clerks'
 import type { LoanCommand } from './costs'
 import type { MarketEvent } from './events'
@@ -18,6 +19,8 @@ export interface Cause {
   item?: string
   clerk?: string
   ref?: string
+  /** The class of the customer who bought it. */
+  buyer?: ClassId
   qty?: number
   /** What the goods cost to buy or make, for profit reports. */
   cogs?: number

@@ -19,11 +19,11 @@ export const tradingProfit = (s: GameState, days: number) => trades(s, days).red
 
 export const hourOf = (tick: number) => 8 + Math.floor((tick % DAY) / 60)
 
-export function profitBy(s: GameState, key: 'item' | 'category' | 'clerk' | 'hour', days: number): ProfitRow[] {
+export function profitBy(s: GameState, key: 'item' | 'category' | 'buyer' | 'clerk' | 'hour', days: number): ProfitRow[] {
   const rows = new Map<string, ProfitRow>()
   for (const e of trades(s, days)) {
     const c = e.cause
-    const k = key === 'item' ? c.item! : key === 'category' ? byId(c.item!).category : key === 'clerk' ? (c.clerk ?? (SOLD.has(c.kind) || !s.world ? '' : 'other')) : String(hourOf(e.tick))
+    const k = key === 'item' ? c.item! : key === 'category' ? byId(c.item!).category : key === 'buyer' ? (c.buyer ?? '') : key === 'clerk' ? (c.clerk ?? (SOLD.has(c.kind) || !s.world ? '' : 'other')) : String(hourOf(e.tick))
     let r = rows.get(k)
     if (!r) rows.set(k, (r = { key: k, revenue: 0, cost: 0, profit: 0, entries: [] }))
     r.revenue += e.amount

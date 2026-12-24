@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { type ClassId, TRADES } from '../../sim/classes'
 import { netByDay, profitBy, type ProfitRow } from '../../sim/reports'
 import { clockOf, dayOf } from '../../sim/state'
 import type { GameState, LedgerEntry } from '../../sim/types'
@@ -6,13 +7,14 @@ import { Chart } from '../Chart'
 import { gold, name, percent, sign, signed, tint, title } from '../format'
 import { type Column, Table } from '../Table'
 
-type Key = 'item' | 'category' | 'clerk' | 'hour'
-const KEYS: Record<Key, string> = { item: 'Item', category: 'Type', clerk: 'Seller', hour: 'Hour' }
+type Key = 'item' | 'category' | 'buyer' | 'clerk' | 'hour'
+const KEYS: Record<Key, string> = { item: 'Item', category: 'Type', buyer: 'Customer', clerk: 'Seller', hour: 'Hour' }
 const LIMIT = 200
 
 function label(s: GameState, key: Key, r: ProfitRow): string {
   if (key === 'item') return name(r.key)
   if (key === 'category') return title(r.key)
+  if (key === 'buyer') return r.key ? TRADES[r.key as ClassId].many : 'Other sales and losses'
   if (key === 'clerk') return r.key === 'other' ? 'Losses and luck' : r.key ? s.world!.helpers.find(h => h.id === r.key)?.name ?? `${r.entries[0].cause.note.split(/ (?:sold|broke|ate|ruined) /)[0]} (left)` : 'You'
   return `${r.key.padStart(2, '0')}:00`
 }

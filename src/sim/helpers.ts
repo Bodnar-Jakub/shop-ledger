@@ -1,5 +1,6 @@
 import { byId, isItem, ITEMS } from './catalog'
 import { effect } from './cellar'
+import { classOf } from './classes'
 import { applyWorldOrder, atCounter, letGo, sellsToYou, whereIs } from './shop'
 import { dailyBills } from './costs'
 import { craftSpot, make, missing, PARTS_COST, RECIPES, useMaterials } from './craft'
@@ -350,7 +351,7 @@ function sellFor(s: GameState, h: Helper, slip: boolean): void {
   if (slip) unit *= 0.8
   const total = Math.max(1, Math.round(unit * c.qty))
   const cost = s.stock[item].avgCost * c.qty
-  sell(s, item, c.qty, total, { kind: 'sale', clerk: h.id, note: `${h.name} sold ${name}${slip ? ' and gave too much change' : ''}` })
+  sell(s, item, c.qty, total, { kind: 'sale', clerk: h.id, buyer: classOf(s, c.name), note: `${h.name} sold ${name}${slip ? ' and gave too much change' : ''}` })
   h.worth += (total - cost) * 0.4
   s.reputation = clamp(s.reputation + 0.2, 0, 100)
   log(s, slip ? 'bad' : 'sale', slip ? `${h.name} gave too much change for ${name}` : `${c.name} bought ${name}${c.qty > 1 ? ` x${c.qty}` : ''}`, total)

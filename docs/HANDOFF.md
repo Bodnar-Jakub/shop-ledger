@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.1.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.2.0 | The name Shop Ledger, town news and livelier customers. Not merged into `main` |
+| `rename` | 2.3.0 | The name Shop Ledger, town news, livelier customers and customer classes. Not merged into `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -45,11 +45,13 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.1.1**: only the name. The zip and program are now named `ShopLedger-...` and `Shop Ledger.exe`.
 
 - **2.2.0**: town news in place of the plain market events, with its own screens, and customers who remember you, speak and haggle in their own words. Asked for by the owner, who was away while it was built, so every detail was our choice and may need tuning.
+- **2.3.0**: seven customer classes with their own outfits, shopping habits and favourites, and fifteen high-end goods that sell only to certain classes. The owner asked for the classes; which goods and how many people was our choice.
 
 ### Tested
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
 - 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.3.0: 217 of 217 and 22 of 22, in the same way. Twelve saves from 2.2.0 opened and played on.
 - 2.1.1: the same, 192 of 192 and 20 of 20. Also checked that the renamed game still finds saves in the old folder.
 
 ### Never tested
@@ -64,9 +66,10 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **The rules know nothing about drawing.** `src/sim` is plain, seeded code: the same seed and actions give the same game. `src/three` draws, `src/ui` is the interface. Anything that rolls the main dice changes every later roll, which can upset tests that rely on a certain seed. The cellar has its own dice.
 - **Old saves must keep opening.** New fields go into `NEW_WORLD` in `src/sim/world.ts`, so older saves gain them on loading. `src/sim/save.ts` checks the shape and refuses damaged saves with a message. Add a check for each new field, and a test with a save that lacks it.
 - **Town news** (`src/sim/news.ts`) and **what people say** (`src/sim/lines.ts`, `src/sim/folk.ts`) never touch the main dice. News comes from the seed and the day, lines from who speaks and when. Keep it so. A new piece of news also needs gossip in `lines.ts`; a test checks.
+- **Classes** (`src/sim/classes.ts`) come from the seed and the name, so nothing is saved for them and old saves have them at once. The shares in `wants` must add up, over all forty people, to `WANTS` in `customers.ts`; a test checks. Anything added to `ONLY` lowers the average sale, because fewer people can buy the dearest goods, so measure the campaign again.
 - **The 2D rules still use `src/sim/events.ts`**, and its balance tests depend on it. The 3D shop never does, except to turn an older save's event into news.
 - **Achievements give no gold**, so they never change the balance. An older save is quietly given what it had already done, dated the day it is first opened.
-- **Price patience** (`willing` in `src/sim/shop.ts`): customers who do not haggle accept 1.15 times market on average, plus up to 0.1 more, fading over the first ten days. Visitors who found something too expensive: day 1, 23% before and 3% now; day 10, about 13% now; day 20, 28% before and 16% now. A test keeps the campaign between 60 and 90 days. It takes about 61 since 2.2.0, and took about 63 before, over the same 16 games. The middle of 16 games moves by two days from luck alone, so compare at least 16 of each before tuning.
+- **Price patience** (`willing` in `src/sim/shop.ts`): customers who do not haggle accept 1.15 times market on average, plus up to 0.1 more, fading over the first ten days. Visitors who found something too expensive: day 1, 23% before and 3% now; day 10, about 13% now; day 20, 28% before and 16% now. A test keeps the campaign between 60 and 90 days. It took about 63 in 2.1.1 and 61 to 62 in 2.2.0 over 16 games, and takes about 67 since 2.3.0, over 16 games. The middle of 16 games moves by two days from luck alone, so compare at least 16 of each before tuning.
 - **Colours**: green is good, red is bad, and numbers that are neither stay plain. Use `tint` and `sign` from `src/ui/format.ts`.
 - **Low must stay light.** The app tests run on it, as do PCs without a graphics card. Such PCs start on Low unless a quality was chosen. New effects belong in Medium or High.
 - **The title page shows the live shop**, but turns into a still picture when drawing is slow. It must be redrawn after a resize and after leaving a game (`redraw` in `src/ui/store.ts`).
@@ -122,7 +125,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup] [comma list of sp
 ## Open
 
 - **Waiting on the owner**: how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.
-- **Waiting on the owner**: whether 2.2.0 goes on `main`, and whether news and talk come at the right rate.
+- **Waiting on the owner**: whether 2.3.0 goes on `main`, whether news and talk come at the right rate, and whether the split of class goods feels right.
 - **2D game**: loading a save from the bankruptcy screen can replace the good backup with the failing shop. Fixed in the 3D game only. Until then, load Backup and not Autosave after going bankrupt there. A fixed 2D version was offered and never answered.
 - Known limits of the 3D game are listed in [decisions-3d.md](decisions-3d.md): fine quality does not help a champion, helpers can clip furniture in tight corners, and reloading an older save lets you feed the cellar something else for the same roll.
 - Mac builds are configured but have never been tried, as far as these notes know (unsure).

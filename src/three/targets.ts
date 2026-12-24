@@ -1,3 +1,4 @@
+import { classOf, TRADES } from '../sim/classes'
 import { byId } from '../sim/catalog'
 import { APPETITE, cellarOpen } from '../sim/cellar'
 import { championAt } from '../sim/champion'
@@ -17,7 +18,7 @@ export function targets(s: GameState): Target[] {
   const held = hands && byId(hands.item).name
   const out: Target[] = []
   const c = atCounter(s)
-  if (c) out.push({ id: 'counter', behind: true, y: 1.5, box: COUNTER, ...(c.haggle ? { label: `Talk to ${c.name}`, act: { type: 'open', what: 'haggle' } } : { label: c.haggles ? `Haggle with ${c.name}` : `Serve ${c.name}`, act: { type: 'serve' } }) })
+  if (c) out.push({ id: 'counter', behind: true, y: 1.5, box: COUNTER, ...(c.haggle ? { label: `Talk to ${c.name}`, act: { type: 'open', what: 'haggle' } } : { label: `${c.haggles ? 'Haggle with' : 'Serve'} ${c.name}, ${TRADES[classOf(s, c.name)].name.toLowerCase()}`, act: { type: 'serve' } }) })
   for (const x of crates) if (!hands || (hands.item === x.item && hands.qty < carry)) out.push({ id: x.id, label: `Take ${byId(x.item).name} x${x.qty}`, y: 0.9, box: rect(x.x, x.z, 0.6, 0.6), act: { type: 'takeCrate', crate: x.id } })
   shelves.forEach((_, i) => out.push({ id: `shelf${i}`, y: 2.3, box: shelfRect(SHELVES[i]), label: hands ? `Put ${held} on the shelf` : 'Look at the shelf', act: hands ? { type: 'shelve', shelf: i } : { type: 'open', what: 'shelf', shelf: i } }))
   if (hasWorkshop(s)) {
