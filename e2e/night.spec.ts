@@ -64,7 +64,8 @@ test('a night at the market: rent a stall, fill it, sell by hand and read the re
   await over.waitFor({ timeout: 70_000 })
   await over.getByText(/Your first night market/).waitFor()
   await shot('night-over')
-  await over.getByRole('button', { name: 'Good night' }).click()
+  // With the crowd still in view, drawing in software can take seconds to settle.
+  await over.getByRole('button', { name: 'Good night' }).click({ timeout: 30_000 })
   await over.waitFor({ state: 'detached' })
   await page.waitForTimeout(500)
   expect(await over.count()).toBe(0)

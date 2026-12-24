@@ -56,7 +56,7 @@ test('the ledger orders goods, stops time, and never moves the player', async ()
   await page.keyboard.down('KeyW'); await page.waitForTimeout(1500); await page.keyboard.up('KeyW')
   expect(await at(page)).toEqual(before)
   expect(await page.getByTestId('clock').innerText()).toBe(time)
-  for (const [key, text] of [['2', 'Markup over market'], ['3', 'Looking for work'], ['4', 'Inherited debt'], ['5', 'Against usual'], ['6', 'Trading profit'], ['7', 'No notice board yet'], ['8', 'Nobody to send'], ['9', 'hatch in the storeroom floor'], ['0', 'Graphics, mouse and sound']]) { await page.keyboard.press(`Digit${key}`); await page.getByText(text).first().waitFor() }
+  for (const [key, text] of [['2', 'Markup over market'], ['3', 'Looking for work'], ['4', 'Best next:'], ['5', 'Against usual'], ['6', 'Trading profit'], ['7', 'No notice board yet'], ['8', 'Nobody to send'], ['9', 'hatch in the storeroom floor'], ['0', 'Graphics, mouse and sound']]) { await page.keyboard.press(`Digit${key}`); await page.getByText(text).first().waitFor() }
   // A price is changed where it stands, says what it does, and can follow the market again.
   await page.keyboard.press('Digit2')
   const row = page.getByRole('table', { name: 'Prices' }).getByRole('row').filter({ hasText: 'Dagger' }), tag = row.getByLabel('Price of Dagger', { exact: true })

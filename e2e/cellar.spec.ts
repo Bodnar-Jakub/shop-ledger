@@ -69,7 +69,7 @@ test('equip and send a champion, fill an order and win a lot from the ledger', a
   await page.getByLabel('Add armor').focus()
   await page.getByLabel('Add armor').selectOption('cap')
   await page.keyboard.press('Digit4')
-  await page.getByRole('heading', { name: 'Inherited debt' }).waitFor()
+  await page.getByRole('navigation', { name: 'Kinds of upgrades' }).waitFor()
   await page.keyboard.press('Digit8')
   await page.getByRole('button', { name: /^Send on / }).and(page.locator(':enabled')).first().click()
   await page.getByText(/On a mission, back in/).waitFor()
