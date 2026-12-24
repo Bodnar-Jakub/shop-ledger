@@ -1,5 +1,5 @@
 import { AdditiveBlending, BoxGeometry, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, FogExp2, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, Scene, Sprite, SpriteMaterial, type Texture } from 'three'
-import { COUNTER, FENCES, FLOOR, RACK, HATCH, type Rect, STOREROOM, WALLS, WORKSHOP, YARD, FORGE, ANVIL, BENCH, REST_SPOTS } from '../sim/layout'
+import { BARRELS, COUNTER, FENCES, FLOOR, RACK, HATCH, type Rect, STOREROOM, WALLS, WORKSHOP, YARD, FORGE, ANVIL, BENCH, REST_SPOTS } from '../sim/layout'
 import { anvil, barrel, bed, bench, boarded, brew, coals, counter, forge, flame, lantern, rack } from './models'
 import { glow, ground, plaster, planks, stones } from './textures'
 
@@ -73,13 +73,12 @@ export function buildStage(): Stage {
   put(counter(), (COUNTER.x0 + COUNTER.x1) / 2, (COUNTER.z0 + COUNTER.z1) / 2)
   put(rack(), (RACK.x0 + RACK.x1) / 2, (RACK.z0 + RACK.z1) / 2)
   const keg = barrel()
-  for (const [x, z] of [[8.4, -9.4], [7.7, -9.5], [8.45, -8.6], [5.5, -3.4], [5.45, 4.45], [-7, 5.6]]) put(keg, x, z, x)
+  for (const [x, z] of BARRELS) put(keg, x, z, x)
   const boards = put(boarded(), -5.83, -6.4, Math.PI / 2), mid = (r: Rect): [number, number] => [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]
   put(forge(), ...mid(FORGE))
   put(anvil(), ...mid(ANVIL), 0.4)
   put(bench(), ...mid(BENCH), Math.PI)
   for (const [shape, r, turn] of [[coals(), FORGE, 0], [brew(), BENCH, Math.PI]] as const) { const m = new Mesh(shape, new MeshBasicMaterial({ vertexColors: true })); m.position.set(mid(r)[0], 0, mid(r)[1]); m.rotation.y = turn; scene.add(m) }
-  for (const [x, z] of [[-11.5, -4.6], [-6.6, -4.5]]) put(barrel(), x, z)
   const straw = REST_SPOTS.map(([x]) => { const m = put(bed(), x, -4.5, Math.PI / 2); m.visible = false; return m })
 
   scene.add(new HemisphereLight('#6f80a6', '#3a2a1c', 1.05))

@@ -11,9 +11,9 @@ const step = (p: Point, dx: number, dz: number, n: number, s = newShop(1)): Poin
 const hits = (p: Point, s = newShop(1)) => colliders(s).some(r => p[0] > r.x0 - 0.29 && p[0] < r.x1 + 0.29 && p[1] > r.z0 - 0.29 && p[1] < r.z1 + 0.29)
 
 test('walls stop you and you slide along them', () => {
-  const p = step([4.5, 3], 0.1, 0.02, 100)
+  const p = step([4.5, 1], 0.1, 0.02, 100)
   expect(p[0]).toBeLessThan(6)
-  expect(p[1]).toBeGreaterThan(4)
+  expect(p[1]).toBeGreaterThan(2)
 })
 test('a slow frame cannot push you through a wall', () => {
   const p = move([4.5, 3], 40, 0, colliders(newShop(1)))

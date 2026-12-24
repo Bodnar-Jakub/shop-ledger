@@ -31,6 +31,9 @@ export const FENCES: Rect[] = [
 export const COUNTER: Rect = rect(2.6, 0.9, 0.8, 3.2)
 export const RACK: Rect = rect(-3.4, -8.5, 4, 0.8)
 
+/** In corners, out of everyone's way. */
+export const BARRELS: Point[] = [[8.45, -9.55], [8.5, -8.75], [5.5, -3.4], [5.45, 4.45], [-7, 5.6], [-11.5, -4.6], [-6.5, -4.45]]
+
 export const FORGE: Rect = rect(-10.8, -8.3, 1.7, 1)
 export const ANVIL: Rect = rect(-9.1, -7.9, 0.7, 0.45)
 export const BENCH: Rect = rect(-9, -4.55, 2.4, 0.75)

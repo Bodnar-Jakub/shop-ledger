@@ -1,0 +1,37 @@
+import { dayOf } from '../sim/state'
+import type { GameState } from '../sim/types'
+
+export const SOUNDS = ['coins', 'bell', 'crate', 'lift', 'place', 'grumble', 'build', 'milestone', 'night', 'breakage', 'return', 'notice', 'stopped', 'scratch', 'nothing', 'spit', 'gift', 'bless', 'curse', 'hoard', 'strike', 'stir', 'miss', 'page', 'wood', 'stone', 'dirt'] as const
+export type SoundName = (typeof SOUNDS)[number]
+
+/** What can be heard, taken from the state, so the rules need not know about sound. */
+export interface Ears { day: number; sales: number; left: number; visitors: number; arrivals: number; held: number; upgrades: number; milestone: number; reports: number; deals: string; stopped: number; broken: number; crafted: number }
+export function listen(s: GameState): Ears {
+  const w = s.world!, newest = s.world!.crates.reduce((a, c) => Math.max(a, Number(c.id.slice(1)) || 0), 0)
+  let broken = 0
+  // Only today's entries are looked at, newest first.
+  for (let i = s.ledger.length - 1; i >= 0 && dayOf(s.ledger[i].tick) === dayOf(s.tick); i--) if (s.ledger[i].cause.kind === 'broken') broken++
+  return {
+    day: dayOf(s.tick), sales: s.stats.sales, left: s.stats.leftQueue, visitors: s.stats.visitors, arrivals: newest, held: w.hands?.qty ?? 0, upgrades: s.upgrades.length, milestone: s.campaign.milestone,
+    reports: s.missionReports.at(-1)?.tick ?? 0, deals: s.opportunities.at(-1)?.id ?? '', stopped: w.helpers.filter(h => h.stopped).length, broken, crafted: s.crafted,
+  }
+}
+export function heard(a: Ears, b: Ears): SoundName[] {
+  const out: SoundName[] = []
+  // The day's counters start again each morning.
+  const up = (k: 'sales' | 'left' | 'visitors' | 'broken') => b[k] > (a.day === b.day ? a[k] : 0)
+  if (b.day > a.day) out.push('night')
+  if (up('visitors')) out.push('bell')
+  if (up('sales')) out.push('coins')
+  if (up('left')) out.push('grumble')
+  if (up('broken')) out.push('breakage')
+  if (b.arrivals > a.arrivals && b.held >= a.held) out.push('crate')
+  if (b.held > a.held) out.push('lift')
+  if (b.held < a.held) out.push('place')
+  if (b.milestone > a.milestone) out.push('milestone')
+  else if (b.upgrades > a.upgrades) out.push('build')
+  if (b.reports > a.reports) out.push('return')
+  if (b.deals !== a.deals && Number(b.deals.slice(1)) > (Number(a.deals.slice(1)) || 0)) out.push('notice')
+  if (b.stopped > a.stopped) out.push('stopped')
+  return out
+}

@@ -67,7 +67,7 @@ export function craftByHand(s: GameState, id: string, skill: number): Result {
   if (why) return fail(why)
   const bonus = quality(skill)
   make(s, id, bonus)
-  log(s, 'good', `You made a ${byId(id).name}: ${qualityName(bonus)}${bonus ? `, worth ${Math.round(bonus * 100)}% more` : ''}`)
+  log(s, 'good', `You made ${byId(id).name}: ${qualityName(bonus)}${bonus ? `, worth ${Math.round(bonus * 100)}% more` : ''}`)
   return OK
 }
 

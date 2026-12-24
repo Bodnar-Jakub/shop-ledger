@@ -20,7 +20,7 @@ import { fillShelf, incoming, inStore, onShelves, type Pile, settle, SLOT_SIZE, 
 export const JOBS = ['carry', 'counter', 'craft', 'repair'] as const
 export type Job = (typeof JOBS)[number]
 export type Task =
-  | { do: 'take'; crate: string } | { do: 'fetch'; item: string } | { do: 'shelve'; shelf: number } | { do: 'stow' }
+  | { do: 'take'; crate: string } | { do: 'fetch'; item: string } | { do: 'shelve'; shelf: number } | { do: 'stow' } | { do: 'clear'; shelf: number; item: string }
   | { do: 'serve'; customer: string } | { do: 'craft'; item: string } | { do: 'repair'; helper: string } | { do: 'wait' }
 export interface Helper {
   id: string
@@ -194,7 +194,10 @@ function carry(s: GameState, h: Helper): Task | null {
   // The emptiest goods come first, cheapest to miss last.
   const store = Object.keys(s.stock).filter(id => inStore(s, id) > 0 && wanted(s, h, id)).sort((a, b) => onShelves(s, a) - onShelves(s, b) || byId(b).basePrice - byId(a).basePrice || (a < b ? -1 : 1))
   if (store.length) return { do: 'fetch', item: store[0] }
-  return free.length ? { do: 'take', crate: free[0].id } : null
+  if (free.length) return { do: 'take', crate: free[0].id }
+  // Last of all, what should not be on show goes back to the storeroom.
+  for (const [shelf, slots] of w.shelves.entries()) for (const p of slots) if (p && keptBack(s, p.item) && !others(s, h).some(x => x.task?.do === 'clear' && x.task.shelf === shelf)) return { do: 'clear', shelf, item: p.item }
+  return null
 }
 function counter(s: GameState, h: Helper): Task | null {
   const c = atCounter(s)
@@ -231,7 +234,7 @@ function placeOf(s: GameState, h: Helper, t: Task): Point | null {
   switch (t.do) {
     case 'take': { const c = w.crates.find(x => x.id === t.crate); return c ? [c.x, c.z] : null }
     case 'fetch': case 'stow': return RACK_SPOT
-    case 'shelve': return browseSpot(t.shelf, 0.6)
+    case 'shelve': case 'clear': return browseSpot(t.shelf, 0.6)
     case 'serve': return TILL_SPOTS[w.helpers.indexOf(h) % TILL_SPOTS.length]
     case 'craft': return craftSpot(t.item)
     case 'repair': { const g = w.helpers.find(x => x.id === t.helper); return g ? at(s, g) : null }
@@ -277,7 +280,7 @@ function drop(s: GameState, h: Helper): void {
   post(s, 0, { kind: 'broken', item, qty: 1, cogs, clerk: h.id, note: `${h.name} broke ${byId(item).name}` })
   settle(s, item)
   h.worth -= cogs
-  log(s, 'bad', `${h.name} broke a ${byId(item).name}`, -Math.round(cogs))
+  log(s, 'bad', `${h.name} broke ${byId(item).name}`, -Math.round(cogs))
 }
 
 function finish(s: GameState, h: Helper, t: Task): void {
@@ -286,6 +289,7 @@ function finish(s: GameState, h: Helper, t: Task): void {
     case 'take': { const c = w.crates.find(x => x.id === t.crate); if (!c) return; pickUp(h, c); tidy(w); if (slip) drop(s, h); break }
     case 'fetch': { const n = inStore(s, t.item); if (n < 1) return; pickUp(h, { item: t.item, qty: n }); if (slip) drop(s, h); break }
     case 'stow': h.hands = null; break
+    case 'clear': { const p = w.shelves[t.shelf].find(x => x?.item === t.item); if (!p) return; pickUp(h, p); tidy(w); break }
     case 'shelve': {
       if (!h.hands) return
       const { item, qty } = h.hands, left = fillShelf(w.shelves[t.shelf], item, qty)
@@ -307,7 +311,7 @@ function finish(s: GameState, h: Helper, t: Task): void {
         const cogs = useMaterials(s, t.item)
         post(s, 0, { kind: 'broken', item: t.item, qty: 0, cogs, clerk: h.id, note: `${h.name} ruined ${byId(t.item).name}` })
         h.worth -= cogs
-        log(s, 'bad', `${h.name} ruined a ${byId(t.item).name}`, -Math.round(cogs))
+        log(s, 'bad', `${h.name} ruined ${byId(t.item).name}`, -Math.round(cogs))
       } else {
         const cost = Object.entries(byId(t.item).recipe!).reduce((a, [m, n]) => a + s.stock[m].avgCost * n, 0)
         make(s, t.item, 0)
@@ -318,6 +322,9 @@ function finish(s: GameState, h: Helper, t: Task): void {
     case 'repair': {
       const g = w.helpers.find(x => x.id === t.helper)
       if (!g || s.gold < PARTS_COST) return
+      const [ax, az] = at(s, g), [bx, bz] = at(s, h)
+      // It may have walked on while they came over.
+      if (Math.hypot(ax - bx, az - bz) > 1.6) return
       post(s, -PARTS_COST, { kind: 'repair', ref: g.id, note: `Parts for ${g.name}` })
       g.spent += PARTS_COST
       g.wear = Math.round(g.wear * 0.25)
@@ -362,7 +369,7 @@ function power(s: GameState, h: Helper): boolean {
   if (h.kind !== 'golem') return true
   h.stopped = h.wear >= 100 ? 'worn' : ''
   if (h.stopped) { putLoadDown(s, h); return false }
-  if (h.fuel > 0) return true
+  if (h.fuel > 0 || (h.job === 'rest' && !h.hands)) return true
   // From the storeroom or straight out of a crate, or one that stopped could never fetch its own.
   if (available(s, 'coal') < 1) { h.stopped = 'coal'; putLoadDown(s, h); return false }
   const cost = takeStock(s, 'coal', 1)
@@ -396,7 +403,7 @@ export function nightly(s: GameState): void {
     post(s, 0, { kind: 'broken', item: food.id, qty: 1, cogs, clerk: h.id, note: `${h.name} ate ${food.name}` })
     settle(s, food.id)
     h.spent += cogs
-    log(s, 'info', `${h.name} ate a ${food.name} in the night`)
+    log(s, 'info', `${h.name} ate ${food.name} in the night`)
   }
 }
 
@@ -423,7 +430,7 @@ export function helperStats(s: GameState, h: Helper): { jobs: number; worth: num
 const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x)
 const isMap = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const TASKS: Record<string, (t: any, shelves: number) => boolean> = {
-  take: t => typeof t.crate === 'string', fetch: t => isItem(t.item), shelve: (t, n) => Number.isInteger(t.shelf) && t.shelf >= 0 && t.shelf < n, stow: () => true,
+  take: t => typeof t.crate === 'string', fetch: t => isItem(t.item), shelve: (t, n) => Number.isInteger(t.shelf) && t.shelf >= 0 && t.shelf < n, stow: () => true, clear: (t, n) => isItem(t.item) && Number.isInteger(t.shelf) && t.shelf >= 0 && t.shelf < n,
   serve: t => typeof t.customer === 'string', craft: t => isItem(t.item) && !!byId(t.item).recipe, repair: t => typeof t.helper === 'string', wait: () => true,
 }
 function helperFits(h: any, shelves: number): boolean {

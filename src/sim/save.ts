@@ -4,6 +4,7 @@ import { newGame } from './engine'
 import type { GameState } from './types'
 import { NEW_WORLD, type World } from './world'
 import { adventuresFit, campaignFits, cellarFits } from './checks'
+import { HATCH, HATCH_SIDE } from './layout'
 import { dayOf } from './state'
 import { helpersFit, refreshGoblins } from './helpers'
 
@@ -38,6 +39,8 @@ export function deserialize(text: string): { ok: true; state: GameState } | { ok
     if (!adventuresFit(state)) return { ok: false, error: 'This save is damaged (champion or deals).' }
     if (!campaignFits(state.campaign)) return { ok: false, error: 'This save is damaged (campaign).' }
     if (!state.campaign.goals) setGoals(state, SHOP_GOALS)
+    const [hx, hz] = HATCH_SIDE[0]
+    for (const c of w.crates) if (c.x > HATCH.x0 - 0.2 && c.x < HATCH.x1 + 0.2 && c.z > HATCH.z0 - 0.2 && c.z < HATCH.z1 + 0.2) { c.x = hx; c.z = hz }
     if (early) refreshGoblins(state)
   }
   return { ok: true, state }

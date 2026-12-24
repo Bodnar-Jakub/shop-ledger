@@ -250,7 +250,7 @@ export function applyOpportunity(s: GameState, c: OpportunityCommand): Result {
       post(s, -d.fee, { kind: 'appraisal', ref: o.id, note: `Appraised ${byId(d.item).name}` })
       d.revealed = true
       o.low = o.high = marketPrice(s, d.real) - d.price
-      log(s, 'info', d.real === d.item ? `The ${byId(d.item).name} is genuine` : d.real === 'lucky_coin' ? `The ${byId(d.item).name} is a fake` : `The ${byId(d.item).name} is really a ${byId(d.real).name}`, -d.fee)
+      log(s, 'info', d.real === d.item ? `The ${byId(d.item).name} is genuine` : d.real === 'lucky_coin' ? `The ${byId(d.item).name} is a fake` : `The ${byId(d.item).name} is really: ${byId(d.real).name}`, -d.fee)
       return OK
     }
     case 'buyFind': {
@@ -259,7 +259,7 @@ export function applyOpportunity(s: GameState, c: OpportunityCommand): Result {
       if (freeSpace(s) < 1) return fail('No space left in storage.')
       post(s, -d.price, { kind: 'find', item: d.real, qty: 1, ref: o.id, note: o.title })
       send(s, d.real, 1, d.price)
-      log(s, d.real === 'lucky_coin' ? 'bad' : 'good', d.real === d.item ? `Bought a genuine ${byId(d.item).name}` : `The ${byId(d.item).name} turned out to be a ${byId(d.real).name}`, -d.price)
+      log(s, d.real === 'lucky_coin' ? 'bad' : 'good', d.real === d.item ? `Bought a genuine ${byId(d.item).name}` : `The ${byId(d.item).name} turned out to be: ${byId(d.real).name}`, -d.price)
       remove(s, o)
       return OK
     }

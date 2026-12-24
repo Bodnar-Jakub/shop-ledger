@@ -4,6 +4,7 @@ import type { GameState, LedgerEntry } from './types'
 
 /** Selling goods, or losing them. Their cost counts when they leave, not when bought. */
 const TRADE = new Set(['sale', 'haggle', 'order', 'swing', 'missionSale', 'spoilage', 'broken', 'gearLost', 'potionUsed', 'fed'])
+const SOLD = new Set(['sale', 'haggle', 'order', 'swing'])
 /** Gold turned into stock, or spent on growing and financing the shop. */
 const NOT_PROFIT = new Set(['restock', 'lot', 'swingBuy', 'find', 'haggleBuy', 'upgrade', 'debt', 'loan'])
 
@@ -22,7 +23,7 @@ export function profitBy(s: GameState, key: 'item' | 'category' | 'clerk' | 'hou
   const rows = new Map<string, ProfitRow>()
   for (const e of trades(s, days)) {
     const c = e.cause
-    const k = key === 'item' ? c.item! : key === 'category' ? byId(c.item!).category : key === 'clerk' ? (c.clerk ?? '') : String(hourOf(e.tick))
+    const k = key === 'item' ? c.item! : key === 'category' ? byId(c.item!).category : key === 'clerk' ? (c.clerk ?? (SOLD.has(c.kind) || !s.world ? '' : 'other')) : String(hourOf(e.tick))
     let r = rows.get(k)
     if (!r) rows.set(k, (r = { key: k, revenue: 0, cost: 0, profit: 0, entries: [] }))
     r.revenue += e.amount
