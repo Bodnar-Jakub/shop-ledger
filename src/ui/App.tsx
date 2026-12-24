@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { netByDay } from '../sim/reports'
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import { Draft } from './fields'
@@ -17,10 +18,17 @@ import { Prices } from './screens/Prices'
 import { Reports } from './screens/Reports'
 import { Settings, Slots } from './screens/Settings'
 import { Upgrades } from './screens/Upgrades'
-import { capture, changed, close, leave, listSaves, load, notify, SCREENS, show, start, ui, useUi } from './store'
+import { capture, changed, close, leave, listSaves, load, notify, SCREENS, show, start, ui, useUi, view } from './store'
 import { World } from './World'
 
 const VIEWS = { Goods, Prices, Helpers, Upgrades, Market, Reports, Deals, Champion, Cellar, Settings }
+
+/** Software drawing goes by a few well-known names. */
+let slow: boolean | null = null
+function slowGraphics(): boolean {
+  if (slow === null && view.current) slow = /swiftshader|llvmpipe|basic render|software/i.test(view.current.card())
+  return !!slow
+}
 
 function Title() {
   const [seed, setSeed] = useState(() => String(Math.floor(Math.random() * 1_000_000)))
@@ -31,13 +39,18 @@ function Title() {
   return <main class="title"><h1>Shop Ledger 3D</h1><p>A dark little shop, a pile of debt, and nobody to help you. Yet.</p>
     {auto && !auto.damaged && <button class="primary big" onClick={() => load('auto')}>Continue, day {auto.day}</button>}
     <div class="row"><button class={auto && !auto.damaged ? 'big' : 'primary big'} onClick={begin}>New game</button><label>Seed <Draft label="Seed" width={96} value={seed} set={setSeed} enter={begin} /></label></div>
+    {slowGraphics() && <p class="hint">This game is being drawn without a graphics card, so it will be slow. Update your graphics driver, or choose the faster chip for this game in Windows graphics settings.</p>}
     <section class="card"><h3>Saved games</h3><Slots playing={false} /></section></main>
 }
 
 function Ending({ s }: { s: GameState }) {
   const { wonSeen } = useUi()
   if (s.campaign.mode === 'bankrupt') return <div class="veil"><div class="card" role="dialog" aria-label="Bankrupt"><h2>The shop has closed</h2><p>You lasted {dayOf(s.tick)} days and still owed {gold(s.campaign.debtLeft)}. Load an earlier save, or start again.</p><Slots playing={false} /><button class="primary" onClick={leave}>Return to title</button></div></div>
-  if (s.campaign.mode === 'endless' && !wonSeen) return <div class="veil"><div class="card" role="dialog" aria-label="Debt paid"><h2>The debt is gone</h2><p>It took you {dayOf(s.campaign.finishedAt ?? s.tick)} days. The shop is truly yours, and you can keep playing for as long as you like.</p><button class="primary" onClick={() => { ui.wonSeen = true; capture(); changed() }}>Keep playing</button></div></div>
+  if (s.campaign.mode === 'endless' && !wonSeen) {
+    const net = netByDay(s), best = net.reduce((a, d) => (d.net > a.net ? d : a)), w = s.world!
+    const facts: [string, string][] = [['Profit in all', gold(net.reduce((a, d) => a + d.net, 0))], ['Best day', `Day ${best.day}, ${gold(best.net)}`], ['Upgrades bought', String(s.upgrades.length)], ['Helpers', String(w.helpers.length)], ['Goods crafted', String(s.crafted)], ['Fed to the cellar', String(Object.values(w.cellar.record).reduce((a, r) => a + r!.fed, 0))]]
+    return <div class="veil"><div class="card" role="dialog" aria-label="Debt paid"><h2>The debt is gone</h2><p>It took you {dayOf(s.campaign.finishedAt ?? s.tick)} days. The shop is truly yours, and you can keep playing for as long as you like.</p><dl class="facts">{facts.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl><button class="primary" onClick={() => { ui.wonSeen = true; capture(); changed() }}>Keep playing</button></div></div>
+  }
   return null
 }
 

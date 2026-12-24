@@ -10,7 +10,8 @@ const typing = (e: Event) => !!(e.target as HTMLElement).closest?.('input:not([t
 function onDown(e: KeyboardEvent): void {
   if (!ui.game || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.code === 'Tab') { e.preventDefault(); if (e.repeat || ui.guide >= 0) return; if (ui.panel?.kind === 'ledger') close(); else open({ kind: 'ledger' }); return }
-  if (typing(e)) return
+  if (e.code === 'Escape' && ui.panel) (e.target as HTMLElement).blur?.()
+  else if (typing(e)) return
   if (ui.strike && (e.code === 'KeyE' || e.code === 'Space')) { e.preventDefault(); if (!e.repeat) ui.strike(); return }
   if (ui.panel && performance.now() < ui.calm && (e.code === 'KeyE' || e.code === 'Space')) { e.preventDefault(); return }
   const v = view.current
@@ -34,6 +35,8 @@ export function World() {
     try { view.current = new GameView(el, ui.options.quality) } catch (e) { console.warn(String(e)); ui.noGraphics = true; setTimeout(changed); return }
     const v = view.current
     v.reset()
+    // The title warns when there is no graphics card to draw with.
+    setTimeout(changed)
     const up = (e: KeyboardEvent) => {
       if (MOVES[e.code]) v.keys[MOVES[e.code]] = false
       // Buttons keep focus after a click; without this Space would press them again.

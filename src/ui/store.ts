@@ -7,6 +7,8 @@ import type { GameState } from '../sim/types'
 import type { Act } from '../three/targets'
 import type { GameView, Quality } from '../three/view'
 import { type Speed, ticksDue } from './clock'
+import { type Ears, heard, listen, type SoundName } from './heard'
+import { play, setVolume } from './sound'
 
 export interface SaveInfo { slot: string; damaged: boolean; day?: number; gold?: number; milestone?: number }
 interface Saves { list(): SaveInfo[]; read(slot: string): string | null; write(slot: string, text: string): void }
@@ -29,8 +31,8 @@ const TICKS_PER_SECOND = 1.5
 export const SCREENS = ['Goods', 'Prices', 'Helpers', 'Upgrades', 'Market', 'Reports', 'Deals', 'Champion', 'Cellar', 'Settings'] as const
 export type Screen = (typeof SCREENS)[number]
 export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string }
-export interface Options { quality: Quality; mouse: number; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean }
-const DEFAULTS: Options = { quality: 'high', mouse: 5, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false }
+export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean }
+const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false }
 function stored(): Options { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('options') ?? '{}') } } catch { return DEFAULTS } }
 
 export const ui = {
@@ -67,6 +69,15 @@ export function useUi(): typeof ui {
   return ui
 }
 
+export const hear = (name: SoundName, near = 1) => play(name, ui.options.volume, near)
+/** What was last heard in this game. Nothing is played for a game that was just opened. */
+let ears: Ears | null = null
+function hearGame(s: GameState): void {
+  const now = listen(s)
+  if (ears) for (const x of heard(ears, now)) hear(x)
+  ears = now
+}
+
 let noticeTimer = 0
 export function notify(text: string, tone: 'bad' | 'good' | 'info' = 'info'): void {
   ui.notice = { text, tone }
@@ -80,7 +91,7 @@ export function send(c: ShopCommand): boolean {
   if (!ui.game) return false
   const r = applyShop(ui.game, c)
   if (!r.ok) notify(r.error, 'bad')
-  else ui.notice = null
+  else { ui.notice = null; hearGame(ui.game) }
   closeStale()
   changed()
   return r.ok
@@ -94,11 +105,12 @@ export function setSpeed(speed: Speed): void {
   changed()
 }
 export function togglePause(): void { setSpeed(ui.speed ? 0 : ui.resume); if (ui.speed) capture() }
-export function show(screen: Screen): void { ui.screen = screen; changed() }
+export function show(screen: Screen): void { if (ui.screen !== screen) hear('page'); ui.screen = screen; changed() }
 export function setOption<K extends keyof Options>(key: K, value: Options[K]): void {
   ui.options = { ...ui.options, [key]: value }
   localStorage.setItem('options', JSON.stringify(ui.options))
   if (key === 'quality') view.current?.quality(value as Quality)
+  if (key === 'volume') setVolume(value as number)
   changed()
 }
 
@@ -130,6 +142,7 @@ export function endStrikes(): void {
 export function open(panel: Panel): void {
   endStrikes()
   ui.panel = panel
+  if (panel.kind === 'ledger') hear('page')
   view.current?.still()
   document.exitPointerLock?.()
   if (ui.speed && (panel.kind === 'haggle' ? ui.options.pauseTalk : ui.options.pauseLedger)) { ui.held = ui.speed; ui.speed = 0 }
@@ -148,6 +161,7 @@ function closeStale(): void { if (ui.panel?.kind === 'haggle' && !ui.game?.haggl
 /** Carrying takes time, so it waits while time is stopped. Talking and trading do not. */
 const HANDS = new Set(['takeCrate', 'takeStore', 'stow', 'shelve', 'unshelve', 'putDown', 'feed'])
 const PAGES: Partial<Record<string, Screen>> = { deals: 'Deals', champion: 'Champion', cellar: 'Cellar' }
+const FED = { nothing: 'nothing', coins: 'spit', item: 'spit', rare: 'gift', blessing: 'bless', curse: 'curse', jackpot: 'hoard' } as const
 export function act(a: Act): void {
   if (HANDS.has(a.type) && !ui.speed && !ui.held) return notify('Time is stopped. Press Space to go on.')
   if (a.type === 'open') {
@@ -160,6 +174,7 @@ export function act(a: Act): void {
   if (a.type === 'feed') {
     const f = ui.game!.world!.cellar.history.at(-1)!
     view.current?.fed(f.outcome)
+    hear(FED[f.outcome])
     notify(`${tell(f)}.`, f.outcome === 'nothing' ? 'info' : f.outcome === 'curse' ? 'bad' : 'good')
   }
 }
@@ -178,6 +193,7 @@ function begin(s: GameState): void {
   if (s.world!.making) applyShop(s, { type: 'giveUp' })
   Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, before: null, notice: null, wonSeen: s.campaign.mode === 'endless', screen: 'Goods', hero: '' })
   view.current?.reset()
+  ears = listen(s)
 }
 export function start(seed: number): void {
   backUp()
@@ -245,9 +261,10 @@ function frame(now: number): void {
     const why = step(s)
     if (why) { setSpeed(0); notify(why); if (s.campaign.mode === 'bankrupt') document.exitPointerLock?.(); break }
   }
-  if (due.ticks) closeStale()
+  if (due.ticks) { hearGame(s); closeStale() }
   const v = view.current
   if (v) v.render(s, s.tick + carry, Math.min(elapsed, 100) / 1000, ui.speed > 0 && !ui.panel, ui.speed, !!ui.strike)
+  for (const [name, near] of v?.noises.splice(0) ?? []) hear(name, near)
   const prompt = v?.target?.label ?? ''
   if (due.ticks || prompt !== ui.prompt) { ui.prompt = prompt; changed() }
 }

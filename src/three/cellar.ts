@@ -19,6 +19,9 @@ export class CellarView {
   private readonly light = new PointLight('#ffa92e', 0, 3.2, 1.6)
   private readonly sparks: Points
   private readonly speeds = new Float32Array(SPARKS * 3)
+  /** True on the frame it starts to rattle the lid. */
+  scratching = false
+  private stirring = false
   private angle = 0
   private since = 99
   private outcome: Outcome = 'nothing'
@@ -72,6 +75,9 @@ export class CellarView {
     const want = awake && near && !chewing ? 1.8 : 0
     this.angle += (want - this.angle) * Math.min(1, dt * (chewing ? 16 : 5))
     const rattle = !awake && day < 2 ? 0 : chewing ? Math.abs(Math.sin(this.since * 28)) * 0.09 : !near && Math.sin(t * 0.7) > 0.93 ? Math.abs(Math.sin(t * 31)) * 0.05 : 0
+    const stirring = rattle > 0 && !chewing
+    this.scratching = stirring && !this.stirring
+    this.stirring = stirring || (this.stirring && Math.sin(t * 0.7) > 0.93)
     this.lid.rotation.x = -(this.angle + rattle)
     if (before < 0.9 && this.since >= 0.9) this.burst()
     const mad = this.outcome === 'curse' && this.since < 6, glad = (this.outcome === 'jackpot' || this.outcome === 'blessing') && this.since < 6

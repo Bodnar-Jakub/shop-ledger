@@ -48,3 +48,14 @@ Deferred minors:
 - Standing orders wait a sixth of a day after a champion returns, and never start a story.
 - The order runner leaves alone goods kept off the shelves, craft materials, fine pieces and whatever is in your hands.
 - Known limits: reloading an older save lets you feed something else to the same roll. A crate left on the hatch in an older save is awkward to pick up.
+
+## Part 4
+
+- The 3D shop has its own debt: 500, 1,600, 6,000, 14,000 and 28,000. An automated player who takes their time finishes in about 70 days. That is about 9 hours if every day runs at 1x, and 6 to 8 with some of the later days at 2x.
+- Older saves keep every coin already paid, and any milestone that covers is granted at once.
+- Eight late upgrades open at debt milestones. They bring customers, better prices, storage, beds and faster serving.
+- A finished shop left to its helpers keeps earning, but less than one you work in.
+- Sounds are made in code while playing. Each has a shortest time between two plays, so 4x speed never rattles. There is no music.
+- The list on the right names one next thing to save for. It is a suggestion in a sensible order, not a rule.
+- Fixed from the earlier lists: barrels are solid, only changed shelves are rebuilt, Esc works while typing a price, golems at rest burn no coal, no mending from afar, goods to keep back are fetched from shelves, losses have their own line in seller reports, crates on the hatch are moved when an older save loads, graphics memory is freed, and slow software drawing is pointed out on the title page.
+- Still open: fine quality does not help a champion, helpers can clip furniture in tight corners, and reloading an older save lets you feed something else to the same roll.

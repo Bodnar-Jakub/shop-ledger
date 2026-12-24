@@ -1,3 +1,4 @@
+import { advice } from '../sim/advice'
 import { nextPayment } from '../sim/campaign'
 import { APPETITE, cellarOpen, EFFECTS } from '../sim/cellar'
 import { dailyBills } from '../sim/costs'
@@ -31,6 +32,7 @@ export function Hud({ s }: { s: GameState }) {
   const w = s.world!
   const waiting = w.customers.filter(c => c.state === 'queue').length
   const empty = w.shelves.flat().filter(x => !x).length
+  const next = advice(s)
   return <div class="hud">
     <ol class="feed" aria-label="Shop log">{s.log.slice(-5).map((l, i) => <li key={`${s.log.length}-${i}`} class={l.tone}>{l.text}{l.amount !== undefined && <b class={l.amount < 0 ? 'neg' : 'pos'}> {signed(l.amount)}</b>}</li>)}</ol>
     <div class="centre">
@@ -40,6 +42,7 @@ export function Hud({ s }: { s: GameState }) {
       {w.hands && <p class="hands" data-testid="hands">Carrying {name(w.hands.item)} x{w.hands.qty} <small><kbd>Q</kbd> put down</small></p>}
     </div>
     <ul class="needs" aria-label="To do">
+      {next && <li class={s.gold >= next.cost ? 'gold' : ''}>{next.id === 'debt' ? `${s.gold >= next.cost ? 'You can make' : 'Save for'} ${next.name}` : `${s.gold >= next.cost ? 'You can buy' : 'Save for'} ${next.name}`}: {gold(next.cost)}</li>}
       {waiting > 0 && <li class="gold">{waiting} at the counter</li>}
       {w.crates.length > 0 && <li>{w.crates.length} {w.crates.length === 1 ? 'crate' : 'crates'} to carry in</li>}
       {w.deliveries.length > 0 && <li>{w.deliveries.length} {w.deliveries.length === 1 ? 'order' : 'orders'} on the way</li>}

@@ -6,7 +6,7 @@ import { avgCost } from '../sim/stock'
 import type { GameState } from '../sim/types'
 import { inStore } from '../sim/world'
 import { gold, name } from './format'
-import { beginStrikes, close, endStrikes, send, setSpeed, ui, useUi } from './store'
+import { beginStrikes, close, endStrikes, hear, send, setSpeed, ui, useUi } from './store'
 
 const STRIKES = 3
 /** How well a strike landed: 1 at the heart of the zone, 0 outside it. */
@@ -38,6 +38,7 @@ function Timing({ verb, done }: { verb: string; done(skill: number): void }) {
       if (s.scores.length >= STRIKES) return
       const score = strikeScore(s.at, s.target)
       s.scores.push(score)
+      hear(score > 0 ? (verb === 'Stir' ? 'stir' : 'strike') : 'miss')
       setLast(score > 0.9 ? 'Perfect' : score > 0.5 ? 'Good' : score > 0 ? 'Just about' : 'Missed')
       if (s.scores.length === STRIKES) done(s.scores.reduce((a, b) => a + b, 0) / STRIKES)
       else { setStep(s.scores.length); setTarget(0.2 + Math.random() * 0.6) }

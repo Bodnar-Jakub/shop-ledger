@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial } from 'three'
+import { Group, Mesh, MeshStandardMaterial, Sprite } from 'three'
 import { ball, box, build, cone, type Part, rock, tube } from './models'
 
 const SKIN = ['#e6b48c', '#c98d62', '#8d5a3a', '#f0c9a4', '#a9714b', '#7ea06a']
@@ -113,5 +113,5 @@ export class Person {
     d = Math.atan2(Math.sin(d), Math.cos(d))
     this.root.rotation.y += d * Math.min(1, dt * 11)
   }
-  dispose(): void { this.root.removeFromParent(); this.root.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() }) }
+  dispose(): void { this.root.removeFromParent(); this.root.traverse(o => { if (o instanceof Mesh) o.geometry.dispose(); else if (o instanceof Sprite) o.material.dispose() }) }
 }

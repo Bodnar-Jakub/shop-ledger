@@ -11,6 +11,7 @@ import { BOARD, FLOOR, onGround, type Point, SHELVES, START, STOREROOM, WORKSHOP
 import { hasWorkshop, wallsOf } from '../sim/paths'
 import { whereIs } from '../sim/shop'
 import type { GameState } from '../sim/types'
+import type { SoundName } from '../ui/heard'
 import type { Customer, Pile } from '../sim/world'
 import { CellarView } from './cellar'
 import { board, BOARDS, crate, goods, shelf } from './models'
@@ -38,6 +39,9 @@ export class GameView {
   yaw = Math.PI / 2
   pitch = 0.22
   target: Target | null = null
+  /** Steps, and scratching from below, since they were last collected. */
+  readonly noises: [SoundName, number][] = []
+  private walked = 0
   private readonly renderer: WebGLRenderer
   private readonly camera = new PerspectiveCamera(62, 1, 0.08, 70)
   private readonly stage = buildStage()
@@ -54,7 +58,8 @@ export class GameView {
   private readonly frame: LineSegments
   private composer: EffectComposer | null = null
   private bloom = true
-  private drawn = ''
+  private readonly shelves: { key: string; root: Group }[] = []
+  private readonly crates = new Map<string, { key: string; mesh: Mesh }>()
   private heldKey = ''
   private distance = 3
   private side = 0.6
@@ -85,9 +90,16 @@ export class GameView {
     this.stage.shadows(look.shadows, look.size)
     this.stage.scene.traverse(o => { if (o instanceof Mesh) for (const m of [o.material].flat()) m.needsUpdate = true })
     this.bloom = look.bloom
+    for (const p of this.composer?.passes ?? []) p.dispose()
     this.composer?.dispose()
     this.composer = null
     this.resize()
+  }
+
+  /** What draws the picture, as the driver names it. */
+  card(): string {
+    const gl = this.renderer.getContext(), more = gl.getExtension('WEBGL_debug_renderer_info')
+    return String(gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
   }
 
   resize(): void {
@@ -134,6 +146,8 @@ export class GameView {
         const next = move(this.position, dx * pace * dt, dz * pace * dt, colliders(s))
         speed = Math.hypot(next[0] - this.position[0], next[1] - this.position[1]) / Math.max(dt, 0.001)
         this.position = next
+        this.walked += speed * dt
+        if (this.walked > (this.keys.run ? 1.5 : 1.05)) { this.walked = 0; this.noises.push([this.ground(), this.keys.run ? 0.8 : 0.5]) }
         this.player.turn(dx, dz, dt)
       }
     }
@@ -143,6 +157,7 @@ export class GameView {
     this.helpers(s, at, dt, running)
     this.champions(s, at, dt, running)
     this.cellar.update(dt, this.time, dayOf(s.tick), s.world!.cellar.eaten >= APPETITE, this.position)
+    if (this.cellar.scratching && running) this.noises.push(['scratch', 1 - Math.hypot(this.position[0] + 0.3, this.position[1] + 8) / 11])
     this.notices(s)
     this.goods(s)
     this.customers(s, at, dt, running)
@@ -154,6 +169,11 @@ export class GameView {
     else this.renderer.render(this.stage.scene, this.camera)
     const d = this.canvas.dataset
     d.x = this.position[0].toFixed(2); d.z = this.position[1].toFixed(2); d.target = this.target?.id ?? ''; d.draws = String(this.renderer.info.render.calls)
+  }
+
+  private ground(): SoundName {
+    const [x, z] = this.position, on = (r: typeof FLOOR) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1
+    return on(FLOOR) || on(STOREROOM) ? 'wood' : on(WORKSHOP) ? 'stone' : 'dirt'
   }
 
   /** What E would act on this very moment, not when the last frame was drawn. */
@@ -196,6 +216,7 @@ export class GameView {
     return m
   }
   private empty(g: Group): void { g.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() }); g.clear() }
+  private scrap(m: Mesh): void { m.geometry.dispose(); m.removeFromParent() }
   private box(p: Pile): Mesh {
     const all = [crateShape.clone()]
     for (let i = 0; i < Math.min(p.qty, 9); i++) all.push(goods(p.item).clone().rotateY(i).translate((i % 3 - 1) * 0.16, 0.22, (Math.floor(i / 3) - 1) * 0.16))
@@ -203,12 +224,15 @@ export class GameView {
   }
 
   private goods(s: GameState): void {
-    const w = s.world!, key = JSON.stringify([w.shelves, w.crates])
-    if (key !== this.drawn) {
-      this.drawn = key
-      this.empty(this.fixed)
-      w.shelves.forEach((slots, i) => {
+    const w = s.world!
+    // Only the shelf or crate that changed is built again.
+    w.shelves.forEach((slots, i) => {
+        const key = slots.map(p => (p ? `${p.item}${p.qty}` : '')).join()
+        const old = this.shelves[i]
+        if (old?.key === key) return
+        if (old) { this.empty(old.root); old.root.removeFromParent() }
         const p = SHELVES[i], g = new Group(), all = [shelfShape.clone()]
+        this.shelves[i] = { key, root: g }
         g.position.set(p.x, 0, p.z)
         g.rotation.y = Math.atan2(p.dx, p.dz)
         slots.forEach((pile, k) => {
@@ -219,9 +243,20 @@ export class GameView {
         })
         g.add(this.join(all))
         this.fixed.add(g)
-      })
-      for (const c of w.crates) { const g = this.box(c); g.position.set(c.x, 0, c.z); g.rotation.y = (c.x * 7 + c.z * 3) % 0.5; this.fixed.add(g) }
+    })
+    const seen = new Set<string>()
+    for (const c of w.crates) {
+      seen.add(c.id)
+      const key = `${c.item}${c.qty} ${c.x} ${c.z}`, old = this.crates.get(c.id)
+      if (old?.key === key) continue
+      if (old) this.scrap(old.mesh)
+      const mesh = this.box(c)
+      mesh.position.set(c.x, 0, c.z)
+      mesh.rotation.y = (c.x * 7 + c.z * 3) % 0.5
+      this.fixed.add(mesh)
+      this.crates.set(c.id, { key, mesh })
     }
+    for (const [id, { mesh }] of this.crates) if (!seen.has(id)) { this.scrap(mesh); this.crates.delete(id) }
     const held = w.hands ? `${w.hands.item}${w.hands.qty}` : ''
     if (held !== this.heldKey) {
       this.heldKey = held
@@ -329,7 +364,10 @@ export class GameView {
     this.crew.clear()
     for (const p of this.heroes.values()) p.dispose()
     this.heroes.clear()
-    this.drawn = this.heldKey = ''
+    this.heldKey = ''
+    this.shelves.length = 0
+    this.crates.clear()
+    this.noises.length = 0
     this.empty(this.load)
     this.empty(this.fixed)
     this.position = [...START]
