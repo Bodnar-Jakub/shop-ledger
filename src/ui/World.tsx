@@ -56,7 +56,9 @@ export function World() {
     const blur = () => { v.still(); dragging = false; if (ui.game && ui.speed) setSpeed(0) }
     const size = () => v.resize()
     const lost = (e: Event) => e.preventDefault()
-    const all: [EventTarget, string, (e: never) => void][] = [[window, 'keydown', onDown], [window, 'keyup', up], [window, 'mousemove', move], [el, 'mousedown', down], [window, 'mouseup', release], [document, 'pointerlockchange', freed], [window, 'blur', blur], [window, 'resize', size], [el, 'webglcontextlost', lost]]
+    // A dropdown that kept the focus would swallow every key after it.
+    const chosen = (e: Event) => { if ((e.target as HTMLElement).tagName === 'SELECT') (e.target as HTMLElement).blur() }
+    const all: [EventTarget, string, (e: never) => void][] = [[window, 'keydown', onDown], [window, 'keyup', up], [window, 'change', chosen], [window, 'mousemove', move], [el, 'mousedown', down], [window, 'mouseup', release], [document, 'pointerlockchange', freed], [window, 'blur', blur], [window, 'resize', size], [el, 'webglcontextlost', lost]]
     for (const [t, n, f] of all) t.addEventListener(n, f as EventListener)
     return () => { for (const [t, n, f] of all) t.removeEventListener(n, f as EventListener) }
   }, [])

@@ -16,7 +16,7 @@ import { type Column, Table } from '../Table'
 export function Goods({ s }: { s: GameState }) {
   const [qty, setQty] = useState(5)
   const w = s.world!
-  const sold = new Map(profitBy(s, 'item', 7).map(r => [r.key, r.entries.reduce((a, e) => a + (e.amount > 0 ? e.cause.qty ?? 0 : 0), 0)]))
+  const sold = new Map(profitBy(s, 'item', 7).map(r => [r.key, r.entries.reduce((a, e) => a + (e.amount > 0 && e.cause.kind !== 'fed' ? e.cause.qty ?? 0 : 0), 0)]))
   const coming = (i: Item) => w.deliveries.reduce((a, d) => a + (d.item === i.id ? d.qty : 0), 0)
   const yard = (i: Item) => w.crates.reduce((a, c) => a + (c.item === i.id ? c.qty : 0), 0)
   const buys = (i: Item) => sellsToYou(s, i.id)

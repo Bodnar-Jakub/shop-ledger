@@ -57,7 +57,7 @@ function Find({ s, id, d }: { s: GameState; id: string; d: Of<'appraise'> }) {
 export function Deals({ s }: { s: GameState }) {
   if (!s.upgrades.includes('board')) return <section class="card"><h3>No notice board yet</h3><p>With a notice board, people leave special orders, auctions, cheap shipments and odd finds here, a few each day. It is on the Upgrades page.</p><div class="row"><button onClick={() => show('Upgrades')}>Go to Upgrades</button></div></section>
   return <>
-    {s.upgrades.includes('runner') && <div class="tools"><label class="check"><input type="checkbox" checked={s.world!.autoOrders} onChange={e => send({ type: 'setAutoOrders', on: e.currentTarget.checked })} /> The runner fills orders from stock, for {percent(RUNNER_CUT)} of the pay</label></div>}
+    {s.upgrades.includes('runner') && <div class="tools"><label class="check"><input type="checkbox" checked={s.world!.autoOrders} onChange={e => send({ type: 'setAutoOrders', on: e.currentTarget.checked })} /> The runner fills orders from stock, for {percent(RUNNER_CUT)} of the pay. Goods you keep off the shelves, craft materials and fine pieces are left alone</label></div>}
     {!s.opportunities.length && <section class="card"><p>Nothing on the board right now. New notices go up a few times a day.</p></section>}
     <div class="cards">{s.opportunities.map(o => <article key={o.id} class="card" data-testid="deal">
       <h3>{o.title}</h3><p><small>{LABEL[o.kind]}. {left(o.endsAt - s.tick)} left. Likely profit {o.low === o.high ? signed(o.low) : `${signed(o.low)} to ${signed(o.high)}`}</small></p>

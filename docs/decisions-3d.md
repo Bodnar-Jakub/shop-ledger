@@ -45,3 +45,6 @@ Deferred minors:
 - The order runner keeps a tenth of the pay and never takes goods out of your hands. Standing orders skip story missions, which need a choice, and keep tonight's bills back.
 - Missions pay 35% more than in 2D, because a champion has to be bought here.
 - Measured over 25 days with a relaxed player, 20 games each: feeding earns about 7% more, a champion 10%, deals 23%, all together about 41%.
+- Standing orders wait a sixth of a day after a champion returns, and never start a story.
+- The order runner leaves alone goods kept off the shelves, craft materials, fine pieces and whatever is in your hands.
+- Known limits: reloading an older save lets you feed something else to the same roll. A crate left on the hatch in an older save is awkward to pick up.

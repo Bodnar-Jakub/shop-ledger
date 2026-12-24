@@ -80,7 +80,7 @@ export const inStore = (s: GameState, id: string) => available(s, id) - placed(s
 export const onShelves = (s: GameState, id: string) => sum(s.world!.shelves.flat(), id)
 export const incoming = (s: GameState) => s.world!.deliveries.reduce((a, d) => a + d.qty, 0)
 
-/** After goods spoil or join a deal, takes missing units off the shelves first, then crates, then hands. */
+/** After goods spoil or join a deal, takes missing units off the shelves first, then crates, then helpers' hands, then yours. */
 export function settle(s: GameState, id: string): void {
   const w = s.world!
   let short = -inStore(s, id)
@@ -94,8 +94,8 @@ export function settle(s: GameState, id: string): void {
   }
   w.shelves.flat().forEach(take)
   w.crates.forEach(take)
-  take(w.hands)
   for (const h of w.helpers) take(h.hands)
+  take(w.hands)
   tidy(w)
 }
 export function tidy(w: World): void {

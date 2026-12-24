@@ -44,6 +44,8 @@ export interface Champion {
   mission?: Mission
   /** When they last set out or came back, for the walk you see. */
   moved?: number
+  /** Finely made gear, and its extra worth. */
+  fine?: { item: string; bonus: number }[]
 }
 export interface ChainProgress { step: string; startsAt: number; finished: string[] }
 export interface MissionReport { id: string; tick: number; champion: string; mission: string; success: boolean; chance: number; cost: number; value: number; text: string }
@@ -151,6 +153,14 @@ function haul(s: GameState, value: number): Record<string, number> {
   return out
 }
 
+/** The bonus of a fine piece that leaves a champion's gear, once no plain one is left to account for it. */
+function giveFine(c: Champion, item: string): number {
+  const all = c.fine?.filter(f => f.item === item) ?? []
+  if (all.length <= c.gear.filter(g => g === item).length) return 0
+  c.fine = c.fine!.filter(f => f !== all[0])
+  return all[0].bonus
+}
+
 export function resolveMission(s: GameState, c: Champion): void {
   const m = c.mission!
   const f = forecast(s, c.id, m.id)!
@@ -165,6 +175,7 @@ export function resolveMission(s: GameState, c: Champion): void {
     if (!used && (success || rand(s) >= LOSS)) continue
     post(s, 0, { kind: used ? 'potionUsed' : 'gearLost', item: g, qty: 1, cogs: c.gearCost[i], ref: m.id, note: `${byId(g).name} ${used ? 'used' : 'lost'} by ${c.name}` })
     c.gear.splice(i, 1)
+    giveFine(c, g)
     c.gearCost.splice(i, 1)
   }
   const report: MissionReport = { id: m.id, tick: s.tick, champion: c.name, mission: m.name, success, chance: f.chance, cost: m.cost, value: 0, text: '' }
@@ -175,23 +186,29 @@ export function resolveMission(s: GameState, c: Champion): void {
     const o = m.chosen === undefined ? undefined : m.options?.[m.chosen]
     const goods = haul(s, m.reward * (o?.reward ?? 1) * between(s, 0.85, 1.15))
     for (const id of o?.items ?? []) goods[id] = (goods[id] ?? 0) + 1
-    const names: string[] = []
+    const names: string[] = [], sold: string[] = []
+    let paid = 0
     for (const [id, qty] of Object.entries(goods)) {
       const fits = Math.min(qty, freeSpace(s))
-      report.value += marketPrice(s, id) * qty
-      names.push(`${qty} x ${byId(id).name}`)
+      report.value += marketPrice(s, id) * fits
+      if (fits) names.push(`${fits} x ${byId(id).name}`)
       bringIn(s, id, fits)
       // Whatever does not fit is sold on the spot at a poor price.
-      if (qty > fits) post(s, Math.round(marketPrice(s, id) * 0.6) * (qty - fits), { kind: 'missionSale', item: id, qty: qty - fits, cogs: 0, ref: m.id, note: `Sold overflow ${byId(id).name}` })
+      const sum = Math.round(marketPrice(s, id) * 0.6) * (qty - fits)
+      paid += sum
+      if (qty > fits) { sold.push(`${qty - fits} x ${byId(id).name}`); post(s, sum, { kind: 'missionSale', item: id, qty: qty - fits, cogs: 0, ref: m.id, note: `Sold overflow ${byId(id).name}` }) }
     }
+    report.value += paid
+    const left = sold.length ? `No room for ${sold.join(', ')}, sold for ${paid} gold.` : ''
     s.reputation = clamp(s.reputation + 0.8, 0, 100)
     if ((m.contact || o?.contact) && s.contacts < MAX_CONTACTS) {
       s.contacts++
       names.push('a new trade contact')
       log(s, 'good', 'New trade contact: more goods and better supplier prices')
     }
-    report.text = `${o?.ending ? `${o.ending} ` : ''}Brought back ${names.join(', ')}.`
+    report.text = `${o?.ending ? `${o.ending} ` : ''}${[names.length ? `Brought back ${names.join(', ')}.` : '', left].filter(Boolean).join(' ')}`
     log(s, 'good', `${c.name} succeeded: ${m.name}`, report.value)
+    if (left) log(s, 'info', left)
     if (m.chain && o) {
       if (o.next) s.chain.step = o.next
       else { s.chain.finished.push(m.chain); s.chain.step = 'start'; s.chain.startsAt = s.tick + 3 * DAY }
@@ -207,12 +224,12 @@ export function resolveMission(s: GameState, c: Champion): void {
   refreshMissions(s)
 }
 
-export function bestMission(s: GameState, c: Champion, ok: (f: Forecast) => boolean = () => true): { mission: Mission; f: Forecast } | null {
+export function bestMission(s: GameState, c: Champion, ok: (f: Forecast, m: Mission) => boolean = () => true): { mission: Mission; f: Forecast } | null {
   let best: { mission: Mission; f: Forecast } | null = null
   for (const m of s.missions) {
     if (m.options && m.chosen === undefined) continue
     const f = forecast(s, c.id, m.id)!
-    if (!ok(f)) continue
+    if (!ok(f, m)) continue
     if (!best || f.expectedValue / (f.days + 0.3) > best.f.expectedValue / (best.f.days + 0.3)) best = { mission: m, f }
   }
   return best
@@ -246,13 +263,15 @@ export function tickChampions(s: GameState): void {
   if (s.tick % 60 === 0) standingOrders(s)
 }
 
+const REST = 120
 /** Sends whoever is ready on the best mission that is safe enough, and keeps tonight's bills back. */
 function standingOrders(s: GameState): void {
   const least = s.world!.autoSend
   if (!least || !s.upgrades.includes('standing')) return
   for (const c of s.champions) {
-    if (c.status !== 'ready') continue
-    const b = bestMission(s, c, f => f.chance >= least && f.expectedValue > 0 && f.cost <= s.gold - dailyBills(s))
+    // Time to come home, and for you to change their gear.
+    if (c.status !== 'ready' || s.tick - (c.moved ?? -REST) < REST) continue
+    const b = bestMission(s, c, (f, m) => !m.chain && f.chance >= least && f.expectedValue > 0 && f.cost <= s.gold - dailyBills(s))
     if (b) applyChampion(s, { type: 'sendMission', champion: c.id, mission: b.mission.id })
   }
 }
@@ -304,8 +323,13 @@ export function applyChampion(s: GameState, c: ChampionCommand): Result {
     if (available(s, c.item) < 1) return fail('None in stock.')
     hero.gearCost.push(avgCost(s, c.item))
     takeStock(s, c.item, 1)
-    if (s.world) settle(s, c.item)
     hero.gear.push(c.item)
+    if (s.world) {
+      // Plain ones go first; a fine one keeps its bonus for when it comes back.
+      const mine = s.world.fine[c.item]
+      if (mine && mine.length > available(s, c.item)) (hero.fine ??= []).push({ item: c.item, bonus: mine.pop()! })
+      settle(s, c.item)
+    }
     return OK
   }
   const i = hero.gear.indexOf(c.item)
@@ -314,5 +338,7 @@ export function applyChampion(s: GameState, c: ChampionCommand): Result {
   addStock(s, c.item, 1, hero.gearCost[i])
   hero.gear.splice(i, 1)
   hero.gearCost.splice(i, 1)
+  const bonus = giveFine(hero, c.item)
+  if (bonus) (s.world!.fine[c.item] ??= []).push(bonus)
   return OK
 }

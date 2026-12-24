@@ -11,6 +11,7 @@ import { available } from './stock'
 import { TUNE } from './tuning'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
+import { keptBack } from './helpers'
 import { sellsToYou } from './shop'
 import { settle } from './world'
 import { freeSpace, send } from './yard'
@@ -167,9 +168,10 @@ export function tickDeals(s: GameState): void {
   if (s.tick % 20 !== 0 || !s.world!.autoOrders || !s.upgrades.includes('runner')) return
   for (const o of [...s.opportunities]) {
     if (o.data.kind !== 'order') continue
-    // Nothing is taken out of your hands.
-    const held = s.world!.hands?.item === o.data.item ? s.world!.hands.qty : 0
-    if (available(s, o.data.item) - held < o.data.qty) continue
+    if (keptBack(s, o.data.item)) continue
+    // Nothing is taken out of your hands, and finely made pieces are yours to sell.
+    const held = s.world!.hands?.item === o.data.item ? s.world!.hands.qty : 0, fine = s.world!.fine[o.data.item]?.length ?? 0
+    if (available(s, o.data.item) - held - fine < o.data.qty) continue
     o.data.reward = Math.round(o.data.reward * (1 - RUNNER_CUT))
     applyOpportunity(s, { type: 'fillOrder', id: o.id })
   }

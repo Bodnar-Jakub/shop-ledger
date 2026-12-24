@@ -47,7 +47,7 @@ export function Hud({ s }: { s: GameState }) {
       {w.effects.map(e => <li key={e.id} class={EFFECTS[e.id].good ? 'pos' : 'neg'}>{EFFECTS[e.id].name}: {EFFECTS[e.id].text.toLowerCase()}, {left(e.until - s.tick)}</li>)}
       {s.champions.filter(c => c.status === 'ready').map(c => <li key={c.id}>{c.name} is ready for a mission</li>)}
       {s.opportunities.length > 0 && <li>{s.opportunities.length} on the notice board</li>}
-      {cellarOpen(s) && w.cellar.eaten < APPETITE && <li>Something in the cellar is hungry</li>}
+      {cellarOpen(s) && w.cellar.eaten < APPETITE && (!w.cellar.history.length || w.hands) && <li>Something in the cellar is hungry</li>}
       {empty > 0 && <li>{empty} empty shelf {empty === 1 ? 'space' : 'spaces'}</li>}
     </ul>
   </div>
