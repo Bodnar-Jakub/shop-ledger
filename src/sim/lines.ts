@@ -117,6 +117,13 @@ export const HAWK = {
   sold: ["All gone. Tomorrow, maybe.", "You cleaned me out. Come back tomorrow."],
 }
 
+/** Said by those who walk past your shop or stand about outside it. */
+export const STREET_TALK = {
+  passing: ["Evening, neighbour.", "Is that shop lit all night?", "Mind the puddles. They are deeper than they look.", "Late again. My supper will be cold.", "I saw a light under your floor last night.", "Good night to be indoors.", "My cousin swears by your bread.", "That cat has walked along with me since the bridge.", "Something howled up by the pines.", "The tax man lives on this street, you know."],
+  fire: ["Best fire on the street. Only fire on the street.", "I shall go in and buy something. In a minute.", "He knows four songs. This is the sad one.", "The dog is not mine. I thought it was yours.", "They say the old owner never left."],
+  lute: ["Any requests? Not that one.", "This next one is about debt.", "A song for the shopkeeper!", "I used to play for a duke. Briefly."],
+}
+
 /** What people say about the news while it lasts. */
 export const GOSSIP: Record<string, string[]> = {
   bandits: ["They took the miller's boots. While he was in them.", "I do not go out without a blade now."],

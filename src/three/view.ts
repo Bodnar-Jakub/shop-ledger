@@ -25,6 +25,7 @@ import { cameraRoom, cameraSide, cameraSpot, colliders, move } from './move'
 import { Person, type Pose } from './people'
 import { buildStage, HEIGHT, solid } from './scene'
 import { bubble } from './speech'
+import { StreetView } from './street'
 import { bestTarget, type Target, targets } from './targets'
 
 export type Quality = 'low' | 'medium' | 'high'
@@ -78,6 +79,7 @@ export class GameView {
   private readonly heroes = new Map<string, Person>()
   private readonly cellar = new CellarView(solid)
   private readonly market = new MarketView(solid)
+  private readonly street = new StreetView(solid, this.stage.chimneys)
   private readonly board = new Mesh(board(0), solid)
   private papers = 0
   private readonly marker: Mesh
@@ -105,7 +107,7 @@ export class GameView {
     this.stage.scene.add(this.player.root, this.fixed, this.marker, this.frame)
     this.board.position.set((BOARD.x0 + BOARD.x1) / 2, 0, BOARD.z0)
     this.board.rotation.y = Math.PI
-    this.stage.scene.add(this.cellar.root, this.board, this.market.root)
+    this.stage.scene.add(this.cellar.root, this.board, this.market.root, this.street.root)
     this.around = around(this.renderer)
     this.quality(quality)
   }
@@ -117,6 +119,7 @@ export class GameView {
     this.stage.shadows(look.shadows, look.size)
     this.fixed.traverse(o => { if (o instanceof Mesh && o.material === unseen) o.visible = look.shadows > 0 })
     this.stage.rich(look.rich)
+    this.street.quality(look.rich)
     plain(!look.rich)
     if (rougher(!look.rich)) {
       for (const x of this.shelves) if (x) x.key = ''
@@ -207,9 +210,11 @@ export class GameView {
     this.cellar.update(dt, this.time, dayOf(s.tick), s.world!.cellar.eaten >= APPETITE, this.position)
     if (this.cellar.scratching && running) this.noises.push(['scratch', 1 - Math.hypot(this.position[0] + 0.3, this.position[1] + 8) / 11])
     this.notices(s)
+    this.street.root.visible = true
     this.stage.stroll((this.position[1] > FRONT + 0.3 && this.position[0] > 3) || this.position[0] > EAST + 0.2, dt, this.position[0])
     this.stage.market.visible = this.position[1] > 5 || this.position[0] > EAST + 0.2
     this.market.update(s, running ? dt : 0, this.position, this.eyes, this.chatter, this.bloom, text => { this.canvas.dataset.said = text })
+    this.street.update(s, running ? dt : 0, this.position, this.eyes, this.camera.position, this.chatter, this.bloom, text => { this.canvas.dataset.said = text }, (name, near) => { if (near > 0) this.noises.push([name, near]) })
     this.goods(s)
     this.customers(s, at, dt, running)
     this.aim(s)
@@ -469,7 +474,7 @@ export class GameView {
     this.time += dt
     const t = this.time * 0.05
     this.stage.stroll(false, 1, 0)
-    this.stage.market.visible = this.market.root.visible = false
+    this.stage.market.visible = this.market.root.visible = this.street.root.visible = false
     for (const o of [this.player.root, this.marker, this.frame, this.board]) o.visible = false
     this.stage.opened(false, 0)
     this.cellar.update(dt, this.time, 1, false, [9, 9])
@@ -524,6 +529,7 @@ export class GameView {
     for (const p of this.heroes.values()) p.dispose()
     this.heroes.clear()
     this.market.reset()
+    this.street.reset()
     this.bare = false
     for (const r of this.rising.splice(0)) this.gone(r.sprite)
     this.heldKey = ''

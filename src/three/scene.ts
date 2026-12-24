@@ -8,7 +8,7 @@ export const HEIGHT = 3.4
 export const solid = surfaces(0.24)
 interface Lamp { light: PointLight; fire?: Mesh; halo: Sprite; power: number; phase: number; /** Where it hangs, and where its light is lent to while you are in the market. */ home?: Vector3; lent?: Vector3; /** Hung close to a wall there, so it burns lower. */ dim?: number }
 
-export interface Stage { scene: Scene; /** The still parts of the market. */ market: Group; /** Moves light and moon shadows along with you to the market and back. */ stroll(out: boolean, dt: number, x: number): void; lamps: Lamp[]; flicker(t: number): void; /** Shows what upgrades have opened. */ opened(workshop: boolean, beds: number): void; shadows(count: number, size: number): void; /** Relief and shine on walls and floors, for faster graphics cards. */ rich(on: boolean): void }
+export interface Stage { scene: Scene; /** Tops of the chimneys across the street. */ chimneys: [number, number, number][]; /** The still parts of the market. */ market: Group; /** Moves light and moon shadows along with you to the market and back. */ stroll(out: boolean, dt: number, x: number): void; lamps: Lamp[]; flicker(t: number): void; /** Shows what upgrades have opened. */ opened(workshop: boolean, beds: number): void; shadows(count: number, size: number): void; /** Relief and shine on walls and floors, for faster graphics cards. */ rich(on: boolean): void }
 
 /** Everything that never moves: building, yard, street and lights. */
 export function buildStage(): Stage {
@@ -99,7 +99,7 @@ export function buildStage(): Stage {
   fences(FENCES)
   // Leaded windows, blue with moonlight from inside and warm from the street.
   const cold = new MeshBasicMaterial({ map: pane(false), color: '#9fb4d8' }), warm = new MeshBasicMaterial({ map: pane(true), color: '#d8c0a0' }), light = beam()
-  const face = (m: MeshBasicMaterial, w: number, h: number, x: number, y: number, z: number, turn = 0) => { const q = new Mesh(new PlaneGeometry(w, h), m); q.position.set(x, y, z); q.rotation.y = turn; scene.add(q) }
+  const face = (m: MeshBasicMaterial, w: number, h: number, x: number, y: number, z: number, turn = 0) => { const q = new Mesh(new PlaneGeometry(w, h), m); q.position.set(x, y, z); q.rotation.y = turn; scene.add(q); return q }
   const FRAME = [[-0.7, 0, 0.12, 1.36, 0.23], [0.7, 0, 0.12, 1.36, 0.23], [0, 0.61, 1.5, 0.12, 0.24], [0, -0.62, 1.7, 0.1, 0.34], [0, 0, 0.06, 1.1, 0.19]]
   for (const x of [1.2, 4, 6.8]) {
     face(cold, 1.3, 1.1, x, 1.95, FRONT - 0.165, Math.PI)
@@ -118,14 +118,16 @@ export function buildStage(): Stage {
     face(warm, 1.3, 1.1, EAST + 0.165, 1.95, z, Math.PI / 2)
     for (const [dz, dy, w, h, out] of FRAME) block({ x0: EAST - out, x1: EAST + out, z0: z + dz - w / 2, z1: z + dz + w / 2 }, h, shared.beam, 1.95 + dy - h / 2)
   }
-  // The town across the street.
+  // The town across the street. Lights go on and out behind its windows.
+  const chimneys: [number, number, number][] = [], panes: { mesh: Mesh; lit: boolean }[] = []
   for (let i = 0; i < 12; i++) {
     const h = 3.7 + ((i * 37) % 5) * 0.55, w = 4.6 + ((i * 13) % 3) * 0.5, x = -20 + i * 5.9, z = FRONT + 7.4 + (i % 3) * 0.5
     block({ x0: x - w / 2, x1: x + w / 2, z0: z, z1: z + 4.5 }, h, shared.town)
     const t = new Mesh(timbers(w, h), solid); t.position.set(x, 0, z - 0.02); t.rotation.y = Math.PI; scene.add(t)
     roof(x, h + 0.95, z + 2.2, w - 0.2, 4.4, 0.62, 0.9)
     block({ x0: x + w * 0.22, x1: x + w * 0.22 + 0.5, z0: z + 2.6, z1: z + 3.1 }, 1.9, shared.stone, h + 0.9)
-    for (const [dx, y] of [[0, h * 0.7], [-w * 0.335, h * 0.72], [0, h * 0.25]]) if ((i * 7 + Math.round(y * 3)) % 4) { face(i % 4 === 3 ? cold : warm, 0.72, 0.82, x - dx, y, z - 0.06, Math.PI); for (const [q, e, a, b] of [[0, 0.44, 0.9, 0.07], [0, -0.46, 1, 0.08], [0.4, 0, 0.07, 0.9], [-0.4, 0, 0.07, 0.9]]) block({ x0: x - dx + q - a / 2, x1: x - dx + q + a / 2, z0: z - 0.13, z1: z }, b, shared.beam, y + e - b / 2) }
+    if (i % 2) chimneys.push([x + w * 0.22 + 0.25, h + 2.9, z + 2.85])
+    for (const [dx, y] of [[0, h * 0.7], [-w * 0.335, h * 0.72], [0, h * 0.25]]) if ((i * 7 + Math.round(y * 3)) % 4) { panes.push({ mesh: face(i % 4 === 3 ? cold : warm, 0.72, 0.82, x - dx, y, z - 0.06, Math.PI), lit: i % 4 !== 3 }); for (const [q, e, a, b] of [[0, 0.44, 0.9, 0.07], [0, -0.46, 1, 0.08], [0.4, 0, 0.07, 0.9], [-0.4, 0, 0.07, 0.9]]) block({ x0: x - dx + q - a / 2, x1: x - dx + q + a / 2, z0: z - 0.13, z1: z }, b, shared.beam, y + e - b / 2) }
   }
   const dome = sky(scene)
 
@@ -233,7 +235,7 @@ export function buildStage(): Stage {
 
   let away = 0
   return {
-    scene, lamps, market,
+    scene, lamps, market, chimneys,
     stroll(out, dt, x) {
       // The sky is far away from everywhere.
       dome.position.x = x
@@ -244,6 +246,8 @@ export function buildStage(): Stage {
     },
     opened(workshop, beds) { boards.visible = !workshop; sparks.visible = workshop; for (const l of lamps) if (l.light.position.z < 0 && l.light.position.x < -6) l.light.visible = workshop; straw.forEach((m, i) => { m.visible = i < beds }) },
     flicker(t) {
+      // Most stay as they are. Now and then someone goes to bed, or cannot sleep.
+      panes.forEach((p, i) => { const h = Math.sin(Math.floor(t / 35 + i * 0.37) * 12.9 + i * 78.2) * 43758.5; p.mesh.material = (h - Math.floor(h) < 0.25 ? !p.lit : p.lit) ? warm : cold })
       for (const l of lamps) {
         const k = 1 + 0.05 * Math.sin(t * 7.3 + l.phase) + 0.035 * Math.sin(t * 13.7 + l.phase * 2)
         // Dark for a blink while it changes places.

@@ -1,7 +1,9 @@
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 
-export const SOUNDS = ['coins', 'crate', 'lift', 'place', 'grumble', 'build', 'milestone', 'night', 'breakage', 'return', 'notice', 'stopped', 'scratch', 'nothing', 'spit', 'gift', 'bless', 'curse', 'hoard', 'strike', 'stir', 'miss', 'ledger', 'page', 'wood', 'stone', 'dirt'] as const
+export const SOUNDS = ['coins', 'crate', 'lift', 'place', 'grumble', 'build', 'milestone', 'night', 'breakage', 'return', 'notice', 'stopped', 'scratch', 'nothing', 'spit', 'gift', 'bless', 'curse', 'hoard', 'strike', 'stir', 'miss', 'ledger', 'page', 'wood', 'stone', 'dirt', 'lute', 'hooves', 'bark', 'cluck', 'owl'] as const
+/** The street's own sounds, which can be turned off apart. */
+export const OUTDOORS = new Set<string>(['lute', 'hooves', 'bark', 'cluck', 'owl'])
 export type SoundName = (typeof SOUNDS)[number]
 
 /** What can be heard, taken from the state, so the rules need not know about sound. */

@@ -49,7 +49,7 @@ test('the crier tells the news at dawn, and the corner and the Market page keep 
   expect(await page.getByText('Fighter only').count()).toBeGreaterThan(3)
   await page.keyboard.press('Digit0')
   await page.getByLabel('The town crier has news').check()
-  await page.getByLabel('Show what customers say in the shop').uncheck()
+  await page.getByLabel('Show what people say around the shop').uncheck()
   expect(errors).toEqual([])
   await app.close()
 })

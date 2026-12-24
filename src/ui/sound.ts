@@ -86,6 +86,23 @@ const VOICES: Record<SoundName, [gap: number, play: (o: Out) => void]> = {
   wood: [0.1, o => { noise(o, 330, 0.08, 0.28); tone(o, 105, 0.06, 0.12, 0, 'sine', 75) }],
   stone: [0.1, o => { noise(o, 850, 0.05, 0.2); tone(o, 140, 0.04, 0.08) }],
   dirt: [0.1, o => noise(o, 520, 0.09, 0.45, 0, 'bandpass', 0.7)],
+  lute: [3, o => tune(o)],
+  hooves: [0.4, o => { for (const t of [0, 0.19]) { noise(o, 1300, 0.04, 0.3, t, 'bandpass', 2); tone(o, 330, 0.05, 0.14, t, 'triangle', 190) } }],
+  bark: [2, o => { for (const t of [0, 0.24]) { tone(o, 420, 0.11, 0.16, t, 'sawtooth', 190); noise(o, 900, 0.09, 0.22, t, 'bandpass') } }],
+  cluck: [0.8, o => { for (const [t, hz] of [[0, 620], [0.11, 700], [0.2, 960]]) tone(o, hz, 0.07, 0.1, t, 'triangle', hz * 0.72) }],
+  owl: [20, o => { tone(o, 392, 0.3, 0.09, 0, 'sine', 370); tone(o, 392, 0.16, 0.08, 0.5, 'sine', 380); tone(o, 385, 0.6, 0.09, 0.72, 'sine', 350) }],
+}
+/** A few plucked bars in a minor key, never quite the same. Where one ends, the next goes on. */
+const SCALE = [220, 261.6, 293.7, 329.6, 392, 440, 523.3]
+let note = 2
+function tune(o: Out): void {
+  const pluck = (hz: number, after: number, loud: number) => { tone(o, hz, 0.85, loud, after, 'triangle'); tone(o, hz * 2, 0.4, loud * 0.35, after); noise(o, 2400, 0.012, loud * 0.5, after, 'bandpass') }
+  const bass = [110, 130.8, 98, 146.8][Math.floor(Math.random() * 4)]
+  for (const [i, t] of [0, 0.38, 0.57, 0.76, 1.14, 1.52, 1.9, 2.09, 2.28].entries()) {
+    note = Math.min(SCALE.length - 1, Math.max(0, note + [-1, 1, 1, -1, 2, -2, 0][Math.floor(Math.random() * 7)]))
+    if (i % 4 === 0) pluck(bass * (i % 8 ? 1.5 : 1), t, 0.11)
+    pluck(SCALE[note], t, 0.13)
+  }
 }
 /** It takes 0.9 seconds to make up its mind, like the lid. */
 function chew(o: Out): void { for (const t of [0.05, 0.25, 0.45, 0.63]) { noise(o, 480, 0.1, 0.5, t); tone(o, 105, 0.12, 0.25, t, 'triangle', 65) } }

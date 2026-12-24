@@ -207,3 +207,16 @@ The owner asked for two orders of one item to come one by one and stack in one b
 - With the scout, "Stay below rival" is a tick on each card. While it is on, that markup cannot be changed by hand, as it was overwritten every morning anyway.
 - What you paid is now always shown, not only with Advanced stats.
 - Balance, automated player, middle of 16 games: 75 days, against 73.5 for 2.10.0 on the same games. That is within luck.
+
+## A livelier street (2.12.0)
+
+The owner asked for a livelier area around the shop. Everything in it was our choice.
+
+- Townspeople walk past behind the low wall. Some carry a crate or a lantern. Come near and one may stop, wave and say something, at times about the news in town.
+- A fire burns across from the shop windows, with a lute player, two listeners and a dog that wags its tail and barks when you come close.
+- Every two minutes a pony cart rolls by. Between carts, two young goblins run past with a dog at their heels.
+- A cat has the low wall to itself. Hens scratch about in the yard and run when anyone comes near.
+- The shop has a sign over its door, flowers under its windows, a bench and firewood. Across the street hang pennants and washing, chimneys smoke, and lights go on and out.
+- New sounds: lute, hooves, barking, clucking and an owl, louder the nearer you are. Settings can turn them off apart from everything else. The switch for speech bubbles covers the street too.
+- It is only for show. No prices, customers or odds change, and it stops when time stops.
+- Low has fewer people, no runners and no smoke. No lamps were added.

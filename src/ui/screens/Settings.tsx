@@ -27,7 +27,8 @@ export function Settings({ s }: { s: GameState }) {
       <label class="check">Mouse speed <input type="range" min="1" max="12" value={options.mouse} onInput={e => setOption('mouse', Number(e.currentTarget.value))} /> {options.mouse}</label>
       <label class="check">Volume <input type="range" min="0" max="10" value={options.volume} onInput={e => setOption('volume', Number(e.currentTarget.value))} onChange={() => hear('coins')} /> {options.volume || 'Off'}</label>
       <label class="check"><input type="checkbox" checked={options.fps} onChange={e => setOption('fps', e.currentTarget.checked)} /> Show frames per second</label>
-      <label class="check"><input type="checkbox" checked={options.chatter} onChange={e => setOption('chatter', e.currentTarget.checked)} /> Show what customers say in the shop</label>
+      <label class="check"><input type="checkbox" checked={options.chatter} onChange={e => setOption('chatter', e.currentTarget.checked)} /> Show what people say around the shop</label>
+      <label class="check"><input type="checkbox" checked={options.outdoors} onChange={e => setOption('outdoors', e.currentTarget.checked)} /> Play music and animals in the street</label>
       <h3>Stop time when</h3>{PAUSES.map(([k, text]) => <label class="check" key={k}><input type="checkbox" checked={options[k] as boolean} onChange={e => setOption(k, e.currentTarget.checked as never)} /> {text}</label>)}</section>
     <section class="card"><h3>Controls</h3><dl class="facts">{KEYS.map(([k, t]) => <><dt>{k}</dt><dd>{t}</dd></>)}</dl>
       <button onClick={() => { close(); document.exitPointerLock?.(); ui.guide = 0; setSpeed(0) }}>Show the guide again</button><p class="hint">Game seed: {s.seed}</p></section>

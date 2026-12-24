@@ -49,6 +49,10 @@ export const FENCES: Rect[] = [
   along('x', -10, 1, 9.15), along('z', 9, -10.15, -4), along('z', 1, -10.15, -9),
   along('x', FRONT + 4.5, -9.15, 29.65), along('z', -9, FRONT, FRONT + 4.65), along('x', FRONT, -9.15, -6),
 ]
+/** Townsfolk round a fire and a lute player, across the street from the windows. */
+export const FIRESIDE: Rect = { x0: 1.15, x1: 5.7, z0: FRONT + 3.45, z1: FRONT + 4.35 }
+/** The hen house, in the corner of the yard. */
+export const COOP: Rect = { x0: 1.16, x1: 2, z0: -4.98, z1: -4.16 }
 export const COUNTER: Rect = rect(5, 0.9, 0.8, 3.2)
 export const RACK: Rect = rect(-3.4, -8.5, 4, 0.8)
 

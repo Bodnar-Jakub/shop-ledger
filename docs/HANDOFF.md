@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.11.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.11.0 | The same as `main` |
+| `rename` | 2.12.0 | `main` plus the livelier street. Waiting for the owner's yes |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -54,12 +54,14 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.8.1**: closing the ledger or any other window always starts time again. The owner asked for it: having to unpause felt clunky.
 - **2.9.0**: every item remodelled, small pictures of them all over the ledger, and the Goods page rebuilt around ordering. The owner asked for all three; the design was our choice.
 - **2.10.0**: the haggle window stands in the middle of the screen, with a price scale. The owner asked to centre and improve it; the design was our choice.
+- **2.12.0**: life outside the shop: passers-by, a fire with music, a pony cart, animals, flowers and a sign. The owner asked for a livelier area around the shop; everything in it was our choice.
 - **2.11.0**: orders of the same goods share a crate in the yard, and the Prices page is rebuilt. The owner asked for both; how the page works was our choice.
 
 ### Tested
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
 - 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.12.0: 266 of 266 and 26 of 26, in the same way. The new street test first ran out of its 60 seconds, because walking there takes 35 without a graphics card; with the longer limit of the other walking tests it passed. Twelve saves from 2.10.0 opened and played on. On Low, drawn in software at 640 by 360: indoors as before, by the fire about 68 ms a frame against 47, along the street 126 against 98.
 - 2.11.0: 259 of 259 and 25 of 25, in the same way. A new check on the Prices page failed at first because it read a field one frame too early; it now waits, and passed three times running. Twelve saves from 2.10.0 opened and played on.
 - 2.10.0: 256 of 256 and 25 of 25, in the same way, the two tests that each failed once during 2.9.0 included. Haggling rules and saves are as in 2.9.0. One rule test, the pace of achievements, ran past its 30 seconds while pictures were being drawn beside it, and passed alone.
 - 2.9.0: 256 of 256, and 24 of 25 in the last full run on the packaged Linux app. "Serve and haggle at the counter" got no answer to a click within five seconds. It then passed 9 of 9 on its own, as fast as on 2.8.1, so a slow moment of the test machine is likely but not proven. The rules did not change, so saves are as in 2.8.1.
@@ -103,6 +105,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **The rival** (`src/sim/rival.ts`) has its own dice, from the seed and the day, like the news. The share of visitors you lose is exactly the people in `rival.won`, who also never come in, so the two must stay together (`loyal` and `visit`). Following prices keeps your own markup in `rival.usual` and gives it back; anything that ends following must go through `unfollow`.
 - **Balance of the rival**, automated player, middle of 16 games: 71 days in 2.7.0; 79 when it ignores the rival; 72 with stalls and a buyout; 73.5 with a price war as well. Undercutting them everywhere and for good, without buying them out, was slower than ignoring them.
 - **The market** (`src/three/market.ts`, and the end of `buildStage`) is drawn only when you are near the front of the shop or outside. Its light is lent by four lamps from rooms you cannot see from there, so no lamps were added. A new lamp costs every pixel on screen, also indoors.
+- **The street** (`src/three/street.ts`, `creatures.ts`, `lane.ts`) is only for show. It rolls no dice, saves nothing and never touches `src/sim`. People walk the lane behind the low wall, where the player and customers never go. Only the fireside and the hen house are solid (`FIRESIDE`, `COOP` in `layout.ts`); goods an older save left there are moved beside them on loading. The firelight is a glow painted on the stones, not a lamp. Indoors nobody is drawn except those who pass the open door, and on Low not even they. `CROWD` sets how many there are. Each person is made in a frame of their own, so stepping outside does not stall. Whoever stands within 2.1 metres of the camera is hidden.
 - **Price patience** (`willing` in `src/sim/shop.ts`): customers who do not haggle accept 1.15 times market on average, plus up to 0.1 more, fading over the first ten days. Visitors who found something too expensive: day 1, 23% before and 3% now; day 10, about 13% now; day 20, 28% before and 16% now. A test keeps the campaign between 60 and 90 days. It took about 63 in 2.1.1 and 61 to 62 in 2.2.0 over 16 games, and takes about 67 since 2.3.0, over 16 games. The middle of 16 games moves by two days from luck alone, so compare at least 16 of each before tuning.
 - **Colours**: green is good, red is bad, and numbers that are neither stay plain. Use `tint` and `sign` from `src/ui/format.ts`.
 - **Low must stay light.** The app tests run on it, as do PCs without a graphics card. Such PCs start on Low unless a quality was chosen. New effects belong in Medium or High.

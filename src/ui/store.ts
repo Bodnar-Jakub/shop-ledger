@@ -10,7 +10,7 @@ import type { GameView, Quality } from '../three/view'
 import { morning } from '../sim/news'
 import { rivalNews } from '../sim/rival'
 import { type Speed, ticksDue } from './clock'
-import { type Ears, heard, listen, type SoundName } from './heard'
+import { type Ears, heard, listen, OUTDOORS, type SoundName } from './heard'
 import { play, setVolume } from './sound'
 
 export interface SaveInfo { slot: string; damaged: boolean; day?: number; gold?: number; milestone?: number }
@@ -38,8 +38,8 @@ const PAGE_CODES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `Digit${n}`).concat('
 export const pageFor = (code: string): Screen | undefined => SCREENS[PAGE_CODES.indexOf(code)]
 export type Screen = (typeof SCREENS)[number]
 export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string } | { kind: 'rival' } | { kind: 'stall'; stall: number }
-export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; /** Shows frames per second. */ fps: boolean; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean; pauseNews: boolean; /** Speech over customers' heads. */ chatter: boolean; /** Every figure in the ledger, and the shop log beside it. */ advanced: boolean }
-const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, fps: false, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false, pauseNews: false, chatter: true, advanced: false }
+export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; /** Shows frames per second. */ fps: boolean; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean; pauseNews: boolean; /** Speech over customers' heads. */ chatter: boolean; /** Music, hooves and animals outside. */ outdoors: boolean; /** Every figure in the ledger, and the shop log beside it. */ advanced: boolean }
+const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, fps: false, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false, pauseNews: false, chatter: true, outdoors: true, advanced: false }
 export const choseQuality = () => /"quality"/.test(localStorage.getItem('options') ?? '')
 function stored(): Options { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('options') ?? '{}') } } catch { return DEFAULTS } }
 
@@ -321,7 +321,7 @@ function frame(now: number): void {
   const v = view.current
   if (v) v.chatter = ui.options.chatter
   if (v) v.render(s, s.tick + carry, Math.min(elapsed, 100) / 1000, ui.speed > 0 && !ui.panel, ui.speed, !!ui.strike)
-  for (const [name, near] of v?.noises.splice(0) ?? []) hear(name, near)
+  for (const [name, near] of v?.noises.splice(0) ?? []) if (ui.options.outdoors || !OUTDOORS.has(name)) hear(name, near)
   const prompt = v?.target?.label ?? ''
   if (due.ticks || prompt !== ui.prompt) { ui.prompt = prompt; changed() }
 }

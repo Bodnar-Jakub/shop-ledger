@@ -71,8 +71,12 @@ w.shoot = (s: any, spots: any[], quality: any) => {
   v.reset()
   const out: Record<string, string> = {}
   let at = s.tick
-  for (const [name, x, z, yaw, pitch, feed] of spots) {
+  for (const [name, x, z, yaw, pitch, feed, when] of spots) {
     v.position = [x, z]; v.yaw = yaw; v.pitch = pitch; v.player.root.rotation.y = yaw + Math.PI; v.distance = 3; v.side = 0.6
+    // Lets the street fill up first, without drawing each step.
+    v.eyes.set(x, 1.6, z)
+    if (when) v.street.time = when
+    for (let i = 0; i < 60; i++) v.street.update(s, 0.1, v.position, v.eyes, v.camera.position, true, true, () => {}, () => {})
     for (let i = 0; i < 4; i++) { v.render(s, (at += 0.01), 0.3, false, 1); }
     if (feed) { v.fed?.(feed); for (let i = 0; i < 4; i++) v.render(s, at, 0.27, false, 1) }
     if (name === 'title') v.backdrop(0.05)

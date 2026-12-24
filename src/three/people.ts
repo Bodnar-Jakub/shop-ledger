@@ -14,7 +14,7 @@ export interface Act {
   carry?: number
   /** Where they put it down in front of them: how far away and how high. */
   put?: [far: number, high: number] | null
-  work?: 'hammer' | 'stir' | ''
+  work?: 'hammer' | 'stir' | 'lute' | ''
   limp?: boolean
   /** Something in the world worth looking at. */
   look?: Vector3 | null
@@ -224,6 +224,11 @@ export class Person {
       const a = clock * 4.4
       set(right, [-0.08 + Math.cos(a) * 0.055, -0.2, 0.33 + Math.sin(a) * 0.055, -0.8, 0.15, 1.2, 0.7]); set(left, [0.0, -0.3, 0.3, -0.6, 0, 0.7, 0.5])
       lean = 0.09; pitch = 0.42; yaw = 0.05
+    }
+    else if (act.work === 'lute') {
+      // One hand walks along the neck while the other strums.
+      set(left, [0.13 + Math.sin(clock * 1.3) * 0.02, -0.1 + Math.sin(clock * 1.3) * 0.03, 0.27, 0.9, 0, 0.95, 0.7]); set(right, [-0.1, -0.31 + Math.sin(clock * 9) * 0.035, 0.25, -0.2, 0.25, 0.6, 1])
+      pitch += 0.12 + Math.sin(clock * 2.4) * 0.05; roll = Math.sin(clock * 1.2) * 0.1; smile = 0.8; lean = Math.sin(clock * 1.2) * 0.02; tap = 1
     }
     this.tool.visible = act.work === 'hammer'
     if (act.inspect) { set(right, [-0.1, -0.13, 0.27, 0.7, 0, 0.65, 0.4]); pitch = 0.3; yaw = -0.12; roll = Math.sin(clock * 2.2) * 0.07; brow = 0.25 }
