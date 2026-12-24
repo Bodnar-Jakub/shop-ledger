@@ -2,13 +2,14 @@ import { classOf, TRADES } from '../sim/classes'
 import { byId } from '../sim/catalog'
 import { APPETITE, cellarOpen } from '../sim/cellar'
 import { championAt } from '../sim/champion'
-import { ANVIL, BENCH, BOARD, COUNTER, FORGE, HATCH, type Point, RACK, type Rect, rect, SHELVES, shelfRect } from '../sim/layout'
+import { ANVIL, BENCH, BOARD, COUNTER, FORGE, HATCH, type Point, PRICE_BOARD, RACK, RIVAL_COUNTER, stallRect, type Rect, rect, SHELVES, shelfRect } from '../sim/layout'
+import { RIVAL, rivalOpen, STALLS } from '../sim/rival'
 import { atCounter, type ShopCommand, whereIs } from '../sim/shop'
 import { STANDS, takes } from '../sim/stands'
 import type { GameState } from '../sim/types'
 import { blocked, hasWorkshop } from '../sim/paths'
 
-export type Act = ShopCommand | { type: 'open'; what: 'shelf' | 'rack' | 'haggle' | 'forge' | 'bench' | 'mend' | 'cellar' | 'deals' | 'champion'; shelf?: number; helper?: string; champion?: string }
+export type Act = ShopCommand | { type: 'open'; what: 'shelf' | 'rack' | 'haggle' | 'forge' | 'bench' | 'mend' | 'cellar' | 'deals' | 'champion' | 'rival' | 'stall'; shelf?: number; helper?: string; champion?: string; stall?: number }
 export interface Target { id: string; label: string; box: Rect; /** Height of the marker. */ y: number; act: Act; behind?: boolean; /** Gives way to a customer at the counter. */ yields?: boolean }
 
 const REACH = 1.5
@@ -35,6 +36,11 @@ export function targets(s: GameState): Target[] {
     out.push({ id: 'hatch', y: 0.7, box: HATCH, ...(hands && !full ? { label: `Feed ${held} to whatever is down there`, act: { type: 'feed' } } : { label: full ? 'It is full until tomorrow' : 'Look into the cellar', act: { type: 'open', what: 'cellar' } }) })
   }
   if (s.upgrades.includes('board')) out.push({ id: 'board', y: 2.2, box: BOARD, label: `Read the notice board (${s.opportunities.length})`, act: { type: 'open', what: 'deals' } })
+  if (rivalOpen(s)) {
+    out.push({ id: 'prices', y: 2.05, box: PRICE_BOARD, label: `Read the prices of ${RIVAL.name}`, act: { type: 'open', what: 'rival' } })
+    out.push({ id: 'rival', y: 1.7, box: RIVAL_COUNTER, label: `Talk to ${RIVAL.keeper}`, act: { type: 'open', what: 'rival' } })
+  }
+  s.world!.rival.stalls.forEach((b, i) => out.push({ id: `stall${i}`, y: 1.55, box: stallRect(i), label: b.left ? `Look at today's bargain: ${byId(b.item).name}` : `${STALLS[i].keeper} is sold out until tomorrow`, act: { type: 'open', what: 'stall', stall: i } }))
   for (const c of s.champions) {
     const { here, path, t1 } = championAt(s, c), [x, z] = path.at(-1)!
     if (here && s.tick >= t1) out.push({ id: c.id, y: 2.2, box: rect(x, z, 0.5, 0.5), label: `Talk to ${c.name}`, act: { type: 'open', what: 'champion', champion: c.id } })

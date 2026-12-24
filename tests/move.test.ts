@@ -48,7 +48,9 @@ test('random walking never leaves the grounds', () => {
   for (let i = 0; i < 3000; i++) {
     const a = n(), b = n()
     for (let k = 0; k < 15; k++) p = move(p, a * 0.6, b * 0.6, c)
-    expect(Math.abs(p[0])).toBeLessThan(9)
+    // East of the house only the market is open, with its fences set back a little.
+    expect(p[0]).toBeGreaterThan(-9)
+    expect(p[0]).toBeLessThan(p[1] > 5 ? 29.5 : 9)
     expect(p[1]).toBeGreaterThan(-10)
     expect(p[1]).toBeLessThan(11.5)
   }

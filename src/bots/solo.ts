@@ -1,4 +1,4 @@
-import { byId, ITEMS } from '../sim/catalog'
+import { byId, CATEGORIES, ITEMS } from '../sim/catalog'
 import { ONLY } from '../sim/classes'
 import { nextPayment } from '../sim/campaign'
 import { dailyBills } from '../sim/costs'
@@ -9,6 +9,7 @@ import { applyShop, atCounter, newShop, sellsToYou, ALL_UPGRADES, type ShopComma
 import { DAY, dayOf } from '../sim/state'
 import { netByDay } from '../sim/reports'
 import { freeFor, holds, takes } from '../sim/stands'
+import { buyoutPrice, rivalOpen } from '../sim/rival'
 import { APPETITE, cellarOpen } from '../sim/cellar'
 import { bestMission, gearPower, SLOTS } from '../sim/champion'
 import { available } from '../sim/stock'
@@ -37,8 +38,9 @@ export function rich(s: GameState, slots: number): string[] {
 
 export interface SoloStats { worked: number; pay: boolean }
 /** Plays the solo shop by hand, walking between everything it does. */
-export function solo(seed: number, days: number, style: { haggles: boolean; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Plays to the end: later upgrades and costlier goods. */ far?: boolean; /** Rebuilds two shelves as furniture and widens them all. */ stands?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
+export function solo(seed: number, days: number, style: { haggles: boolean; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Plays to the end: later upgrades and costlier goods. */ far?: boolean; /** Rebuilds two shelves as furniture and widens them all. */ stands?: boolean; /** Walks to the stalls each day for goods it sells anyway. */ stalls?: boolean; /** Keeps its prices just below the rival's. */ follows?: boolean; /** Buys the rival out once it can. */ buyout?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
   const s = newShop(seed), w = s.world!, plan = [...(style.hires ? CREW_PLAN : PLAN), ...(style.far ? ['lamps', 'vault', 'cases', 'bunks', 'abacus', 'coach', 'hall', 'charter'] : [])]
+  if (style.follows) plan.splice(6, 0, 'scout')
   plan.splice(3, 0, ...(style.deals ? ['board'] : []), ...(style.hero ? ['champion'] : []))
   let at: Point = START, busy = 0, worked = 0, next: ShopCommand | null = null
   const go = (to: Point, c: ShopCommand, work = 1) => {
@@ -78,8 +80,20 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
     if (w.crates.length) return go([w.crates[0].x, w.crates[0].z], { type: 'takeCrate', crate: w.crates[0].id })
   }
   /** Deals and missions are settled in the ledger, with time stopped. */
+  let shopped = 0
   const adventures = () => {
     const keep = dailyBills(s) + 60
+    if (style.stalls && shopped < dayOf(s.tick) && !w.customers.some(c => c.place >= 0)) {
+      shopped = dayOf(s.tick)
+      w.rival.stalls.forEach((b, stall) => {
+        const qty = Math.min(b.left, freeSpace(s), Math.floor((s.gold - keep) / b.price))
+        if (qty > 0 && !ONLY[b.item]) applyShop(s, { type: 'buyStall', stall, qty })
+      })
+      // There and back, past all three.
+      if (w.rival.stalls.length) { at = START; busy = s.tick + 24 }
+    }
+    if (style.follows && s.upgrades.includes('scout') && !w.rival.follow.length) for (const category of CATEGORIES) applyShop(s, { type: 'setFollow', category, on: true })
+    if (style.buyout && rivalOpen(s) && s.campaign.milestone >= 2 && s.gold > buyoutPrice(s) + keep + 300) applyShop(s, { type: 'buyOut' })
     if (style.deals) for (const o of [...s.opportunities]) {
       const d = o.data
       if (d.kind === 'order') {

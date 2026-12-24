@@ -6,6 +6,7 @@ import { inStore } from '../sim/world'
 import { gold, name } from './format'
 import { HagglePanel } from './HagglePanel'
 import { Only } from './Trades'
+import { RivalMenu, StallMenu } from './Rival'
 import { Mend, Workbench } from './Workbench'
 import { act, close, open, type Panel, ui } from './store'
 
@@ -25,5 +26,7 @@ export function Menu({ s, panel }: { s: GameState; panel: Panel }) {
     {all.length ? <ul class="slots">{all.map(i => <li key={i.id}><span><b>{i.name}</b> x{inStore(s, i.id)}</span><button class="small" aria-label={`Take ${i.name}`} onClick={() => take({ type: 'takeStore', item: i.id })}>Take {Math.min(w.carry, inStore(s, i.id))}</button></li>)}</ul> : <p class="hint">Nothing here yet. Carry goods in from the yard to keep them for later.</p>}
     <button onClick={close}>Close</button></div> }
   if (panel.kind === 'forge' || panel.kind === 'bench') return <Workbench s={s} forge={panel.kind === 'forge'} />
+  if (panel.kind === 'rival') return <RivalMenu s={s} />
+  if (panel.kind === 'stall') return <StallMenu s={s} stall={panel.stall} />
   return panel.kind === 'mend' ? <Mend s={s} id={panel.helper} /> : null
 }

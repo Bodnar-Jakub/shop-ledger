@@ -18,6 +18,7 @@ import { log } from './log'
 import { marketPrice, recordTrade, tickMarket, wholesalePrice } from './market'
 import { newsDaily, newsFor, running } from './news'
 import { applyOpportunity, type OpportunityCommand, tickDeals } from './opportunities'
+import { applyRival, knock, loyal, type RivalCommand, rivalDaily, theirPrice } from './rival'
 import { between, pick, rand, randInt } from './rng'
 import { applyRule, listPrice, type RuleCommand } from './rules'
 import { clamp, DAY, dayOf, nextId } from './state'
@@ -45,7 +46,7 @@ export type WorldCommand =
   | { type: 'upgrade'; id: string }
   | { type: 'setAutoOrders'; on: boolean }
   | { type: 'setAutoSend'; chance: number }
-export type ShopCommand = WorldCommand | StandCommand | HaggleCommand | LoanCommand | HelperCommand | CellarCommand | ChampionCommand | OpportunityCommand
+export type ShopCommand = WorldCommand | StandCommand | HaggleCommand | LoanCommand | HelperCommand | CellarCommand | ChampionCommand | OpportunityCommand | RivalCommand
   | Extract<RuleCommand, { type: 'setMarkup' | 'setPrice' | 'setMinMargin' | 'setRestock' }>
   | Extract<CampaignCommand, { type: 'payDebt' }>
 
@@ -95,6 +96,7 @@ export const HELP_UPGRADES: ShopUpgrade[] = [
   open('shoes', 'Goblin shoes', 'Goblins walk 20% faster', 200, 'beds'),
   open('plating', 'Golem plating', 'Golems wear down 40% slower', 360, 'golems'),
   beds('loft', 'Sleeping loft', 2, 600, 'beds'),
+  open('scout', 'Goblin scout', "Reads the Crooked Coin's prices every morning, and can keep yours just below them", 360, 'nook'),
   open('overseer', "Overseer's bell", 'Helpers can pick their own jobs, in your order of importance', 950, 'training'),
 ]
 export const SHOP_UPGRADES: ShopUpgrade[] = [
@@ -153,7 +155,7 @@ export function newShop(seed: number): GameState {
   return s
 }
 
-export const visitsPerDay = (s: GameState) => SOLO.visits * (0.6 + s.reputation / 125) * (1 + s.world!.fame) * effect(s, 'visits')
+export const visitsPerDay = (s: GameState) => SOLO.visits * (0.6 + s.reputation / 125) * (1 + s.world!.fame) * effect(s, 'visits') * loyal(s)
 
 // Customers
 
@@ -203,6 +205,8 @@ function speak(s: GameState, c: Customer, what: Chat | string[], share = 1, word
 }
 /** What they say on coming in: about the news, or about you. */
 function hello(s: GameState, c: Customer): void {
+  const { back } = s.world!.rival
+  if (back.includes(c.name)) { s.world!.rival.back = back.filter(n => n !== c.name); return speak(s, c, 'returned') }
   const news = running(s), regard = regardOf(s, c.name), h = hash(`${c.id} hello`)
   if (news.length && h % 10 < 4) speak(s, c, GOSSIP[news[(h >>> 5) % news.length].id])
   else if (h % 10 < 6) speak(s, c, TRADE_TALK[classOf(s, c.name)], 0.7)
@@ -213,7 +217,7 @@ function hello(s: GameState, c: Customer): void {
 const named = (id: string) => byId(id).name.toLowerCase()
 
 function visit(s: GameState): void {
-  const inside = new Set(s.world!.customers.map(c => c.name)), free = FOLK.filter(n => !inside.has(n)), name = pick(s, free.length ? free : FOLK)
+  const inside = new Set(s.world!.customers.map(c => c.name)), away = new Set(s.world!.rival.won), free = FOLK.filter(n => !inside.has(n) && !away.has(n)), name = pick(s, free.length ? free : FOLK)
   const c: Customer = {
     id: nextId(s, 'c'), name, look: lookOf(s, name), want: wantedCategory(s, TRADES[classOf(s, name)].wants), state: 'arriving',
     path: [OUTSIDE], t0: s.tick, t1: s.tick, until: 0, shelf: 0, tried: [], place: -1, item: null, qty: 0, unit: 0, fine: [], haggles: false, haggle: null, mood: 'none',
@@ -283,14 +287,17 @@ function choose(s: GameState, c: Customer): void {
   take(p)
   c.haggles = base >= 20 && rand(s) < SOLO.haggleShare
   if (!c.haggles) {
-    const limit = willing(s)
+    // Nobody likes to pay more than next door.
+    const limit = willing(s) - knock(s, p.item, unit)
     if (unit > marketPrice(s, p.item) * limit * zeal(p.item) * nice) {
       // Some look for something cheaper of the same kind before they give up. A smaller sum hurts less, so they forgive a little more.
       const other = options.filter(x => x !== p && listPrice(s, x.item) < unit && listPrice(s, x.item) <= marketPrice(s, x.item) * (limit + 0.05) * nice).sort((a, b) => listPrice(s, b.item) - listPrice(s, a.item))[0]
       if (!other || rand(s) < 0.6) {
         s.stats.tooDear++
         feel(s, c.name, -0.4)
-        speak(s, c, 'dear', 0.8, { x: unit, item: named(p.item) })
+        const there = theirPrice(s, p.item)
+        if (there !== undefined && there < unit) speak(s, c, 'cheaper', 0.8, { x: there, item: named(p.item) })
+        else speak(s, c, 'dear', 0.8, { x: unit, item: named(p.item) })
         log(s, 'info', `${c.name} found ${byId(p.item).name} too expensive at ${unit}`)
         return leave(s, c, 'none')
       }
@@ -418,6 +425,7 @@ function newDay(s: GameState): void {
   payBills(s)
   if (dayOf(s.tick) % 2 === 0) refreshGoblins(s)
   newsDaily(s, k => ITEMS.some(i => i.category === k && (sellsToYou(s, i.id) || (s.stock[i.id]?.qty ?? 0) > 0)))
+  rivalDaily(s)
   checkBankruptcy(s)
   rollUp(s)
 }
@@ -564,6 +572,7 @@ export function applyShop(s: GameState, c: ShopCommand): Result {
     case 'feed': case 'setFeeding': return applyCellar(s, c)
     case 'equip': case 'unequip': case 'sendMission': case 'chooseMission': return applyChampion(s, c)
     case 'bidLot': case 'fillOrder': case 'takeSwing': case 'appraise': case 'buyFind': return applyOpportunity(s, c)
+    case 'readPrices': case 'buyStall': case 'buyOut': case 'setFollow': case 'setFollowFloor': return applyRival(s, c)
     default: return applyWorld(s, c)
   }
 }

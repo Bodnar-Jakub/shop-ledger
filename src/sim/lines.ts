@@ -90,6 +90,10 @@ export const CHATTER = {
   grudge: ["Let us see if you are quicker today.", "I have not forgotten last time.", "One more chance. One.", "I am only here because it is raining."],
   none: ["No {want} at all?", "I came for {want}. Ah well.", "An empty shelf tells no tales.", "Do you know who does sell {want}?"],
   dear: ["{x} for the {item}? No.", "{x}? I only wanted to buy one.", "At {x} I will wait for a sale.", "{x}! I shall just look, then."],
+  /** Dearer than down the street. {x} is what they ask there. */
+  cheaper: ["The Crooked Coin asks {x} for that.", "{x}, down the street. I saw it this morning.", "Silas would give it to me for {x}.", "I can get the {item} for {x} next door."],
+  /** Back from the other shop. */
+  returned: ["I tried the Crooked Coin. Never again.", "Silas counts change like he hates it. I am back.", "Did you miss me? I was only next door.", "Their bread was mostly air."],
   swap: ["Too much for me. The {item} will do.", "I will take the {item} instead.", "The {item} is kinder to my purse."],
   crowded: ["That line is longer than my patience.", "I will come back when it is quiet.", "All those people? No."],
   waiting: ["Excuse me? Anyone?", "I have been standing here a while.", "Hello? Shopkeeper?", "My feet are growing roots."],
@@ -98,6 +102,20 @@ export const CHATTER = {
   helped: ["Your clerk has very cold hands.", "Polite little thing, that one.", "It counted my change twice. Good.", "Where do you find such staff?"],
 }
 export type Chat = keyof typeof CHATTER
+
+/** The rival over his counter. {x} is how many townspeople shop there. */
+export const SILAS = {
+  plain: ["Ah, the neighbour. Come to see how it is done?", "Look all you like. Looking is free.", "I hear you serve customers in the dark. How quaint.", "Do keep your prices up. I enjoy it."],
+  sale: ["Everything must go. Mostly {want}.", "Cheap {want} today! Tell your customers. I already have."],
+  winning: ["{x} of your regulars, and counting.", "Your friends say hello. They are all in here."],
+  broke: ["You would not have a coin to spare?", "Make me an offer. Please.", "Business is... resting."],
+  goblin: ["Boss! Look! I sold a thing!", "Crooked man gone. Straight prices now.", "Boss, the till bites. Good till."],
+}
+/** The stallkeepers. {x} is their price for one. */
+export const HAWK = {
+  fresh: ["{item}, only {x} each! Today only!", "You there! {x} for {item}. Do not ask where from.", "Fell off a cart, this {item}. {x} and it is yours."],
+  sold: ["All gone. Tomorrow, maybe.", "You cleaned me out. Come back tomorrow."],
+}
 
 /** What people say about the news while it lasts. */
 export const GOSSIP: Record<string, string[]> = {

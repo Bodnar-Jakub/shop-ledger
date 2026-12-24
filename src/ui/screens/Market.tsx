@@ -6,6 +6,7 @@ import type { GameState } from '../../sim/types'
 import { Chart } from '../Chart'
 import { gold, title } from '../format'
 import { Mark, TownPage } from '../News'
+import { RivalCard } from '../Rival'
 import { ui } from '../store'
 import { Only, Trades } from '../Trades'
 import { type Column, Table } from '../Table'
@@ -25,6 +26,7 @@ export function Market({ s }: { s: GameState }) {
   const today = dayOf(s.tick)
   return <>
     <TownPage s={s} />
+    <RivalCard s={s} />
     <Chart label={`${ITEMS.find(i => i.id === item)!.name}, daily price`} days={h.map((_, i) => today - h.length + 1 + i)} values={h} />
     {ui.options.advanced && <Trades />}
     <Table label="Market" rows={ITEMS} columns={columns} id={i => i.id} pick={i => setItem(i.id)} picked={item} />

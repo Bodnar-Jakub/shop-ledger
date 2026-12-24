@@ -2,6 +2,7 @@ import { CATEGORIES, ITEMS } from './catalog'
 import { log } from './log'
 import { CHAINS } from './missions'
 import { netByDay } from './reports'
+import { rivalOpen } from './rival'
 import { ALL_UPGRADES } from './shop'
 import { dayOf } from './state'
 import type { GameState } from './types'
@@ -41,6 +42,11 @@ export const FEATS: Feat[] = [
   { id: 'build3', group: 'Shop', name: 'Nothing left to buy', text: 'Buy every upgrade', get goal() { return ALL_UPGRADES.length }, at: s => s.upgrades.length },
   ...steps('fame', 'Shop', s => Math.round(s.reputation), [[75, 'Well liked', 'Reach 75 reputation'], [100, 'Beloved', 'Reach 100 reputation']]),
   ...steps('age', 'Shop', s => dayOf(s.tick), [[10, 'Still open', 'Reach day 10'], [50, 'Part of the street', 'Reach day 50'], [100, 'An old name', 'Reach day 100']]),
+
+  one('scouted', 'Down the street', 'Just looking', "Read the rival shop's prices", s => !!s.world!.rival.seen || s.world!.rival.bought !== null),
+  ...steps('haul', 'Down the street', s => s.world!.rival.haul, [[1, 'A good eye', 'Buy a bargain at the market'], [100, 'First at the stalls', 'Buy 100 things at the market']]),
+  one('faithful', 'Down the street', 'They like it here', 'Twenty days after the rival opens, lose no more than 4 townspeople to it', s => rivalOpen(s) && dayOf(s.tick) >= s.world!.rival.opens + 20 && s.world!.rival.won.length <= 4),
+  one('buyout', 'Down the street', 'Both ends of the street', 'Buy out the rival shop', s => s.world!.rival.bought !== null),
 
   ...steps('help', 'Helpers and craft', s => s.world!.helpers.length, [[1, 'Extra hands', 'Have a helper'], [5, 'A small crew', 'Have 5 helpers at once'], [10, 'A full house', 'Have 10 helpers at once']]),
   one('golem', 'Helpers and craft', 'It moves', 'Build a golem', s => s.world!.helpers.some(h => h.kind === 'golem')),

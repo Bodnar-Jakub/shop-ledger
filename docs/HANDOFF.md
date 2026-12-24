@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.7.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.7.0 | The same as `main` |
+| `rename` | 2.8.0 | A rival shop and a market street, not yet approved for `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -50,11 +50,13 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.5.0**: a larger shop, 80 townspeople instead of 40, no sound when a customer arrives, and new sounds for opening the ledger and for turning its pages. All four asked for by the owner; how large and which sounds was our choice.
 - **2.6.0**: people that look and move better, chosen by the owner from five ideas. They were away while it was built, so every detail was our choice.
 - **2.7.0**: less clutter in the ledger, with an "Advanced stats" switch for the rest. The owner asked for a switch or for hiding stats; which figures went behind it was our choice.
+- **2.8.0**: a rival shop down the street, and three market stalls. The owner chose it from five ideas: walk there, read their prices, be undercut, lose regulars, and answer with prices, better goods or a buyout. Names, numbers and looks were our choice.
 
 ### Tested
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
 - 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.8.0: 253 of 253 and 24 of 24, in the same way. Twelve saves from 2.7.0 opened and played on.
 - 2.7.0: 240 of 240 and 23 of 23, in the same way. The rules did not change, so saves are as in 2.6.0.
 - 2.6.0: 240 of 240 and 23 of 23, in the same way. Twelve saves from 2.5.0 opened and played on.
 - 2.5.0: 232 of 232 and 23 of 23, in the same way. Twelve saves from 2.4.0 opened and played on.
@@ -83,6 +85,9 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **The floor plan** is all in `src/sim/layout.ts`, but the turning points in `src/sim/paths.ts` and the coordinates in `e2e/` must be moved with it. Places in a save belong to the plan in `world.plan`; moving walls or furniture again needs a new number and a step like `spread` in `paths.ts`.
 - **The 2D rules still use `src/sim/events.ts`**, and its balance tests depend on it. The 3D shop never does, except to turn an older save's event into news.
 - **Achievements give no gold**, so they never change the balance. An older save is quietly given what it had already done, dated the day it is first opened.
+- **The rival** (`src/sim/rival.ts`) has its own dice, from the seed and the day, like the news. The share of visitors you lose is exactly the people in `rival.won`, who also never come in, so the two must stay together (`loyal` and `visit`). Following prices keeps your own markup in `rival.usual` and gives it back; anything that ends following must go through `unfollow`.
+- **Balance of the rival**, automated player, middle of 16 games: 71 days in 2.7.0; 79 when it ignores the rival; 72 with stalls and a buyout; 73.5 with a price war as well. Undercutting them everywhere and for good, without buying them out, was slower than ignoring them.
+- **The market** (`src/three/market.ts`, and the end of `buildStage`) is drawn only when you are near the front of the shop or outside. Its light is lent by four lamps from rooms you cannot see from there, so no lamps were added. A new lamp costs every pixel on screen, also indoors.
 - **Price patience** (`willing` in `src/sim/shop.ts`): customers who do not haggle accept 1.15 times market on average, plus up to 0.1 more, fading over the first ten days. Visitors who found something too expensive: day 1, 23% before and 3% now; day 10, about 13% now; day 20, 28% before and 16% now. A test keeps the campaign between 60 and 90 days. It took about 63 in 2.1.1 and 61 to 62 in 2.2.0 over 16 games, and takes about 67 since 2.3.0, over 16 games. The middle of 16 games moves by two days from luck alone, so compare at least 16 of each before tuning.
 - **Colours**: green is good, red is bad, and numbers that are neither stay plain. Use `tint` and `sign` from `src/ui/format.ts`.
 - **Low must stay light.** The app tests run on it, as do PCs without a graphics card. Such PCs start on Low unless a quality was chosen. New effects belong in Medium or High.
@@ -120,7 +125,7 @@ PACKAGED_APP=$PWD/release/linux-unpacked/shop-ledger xvfb-run -a npx vitest run 
 ```
 
 - Without `PACKAGED_APP` the tests start the app from `dist`, so run `npm run build` first.
-- There are ten test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
+- There are eleven test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
 - `e2e/walk.ts` walks with real keys and counts **game frames, not milliseconds**. Keep it so. Timed key taps get lost or overshoot when frames are slow.
 - A loaded game starts with time stopped. Press 1 to start it.
 - Before sending, check that `app.asar` is the same in the zip, `release/win-unpacked/resources` and `release/linux-unpacked/resources` (compare with `sha256sum`), and that `unzip -t` finds no errors.
@@ -134,7 +139,7 @@ Look at the game after any change to drawing:
 npx tsx tools/photos.ts after high counter,street
 ```
 
-The form is `tools/photos.ts <folder> [low|medium|high|lineup|study|live] [comma list of spots]`, and pictures go to `shots/`. Spots: counter, shop, shelves, store, faces, queue, gobs, hatch, work, yard, street, door, till, title. `lineup` shows the characters and every kind of goods on a plain background, `study` faces, steps and gestures. `live` plays on from a saved shop, photographs customers from close by and counts anyone who jumps. Take pictures before and after, and check Low and Medium as well as High.
+The form is `tools/photos.ts <folder> [low|medium|high|lineup|study|live] [comma list of spots]`, and pictures go to `shots/`. Spots: counter, shop, shelves, store, faces, queue, gobs, hatch, work, yard, street, east, market, rival, prices, stall, home, door, till, title. `lineup` shows the characters and every kind of goods on a plain background, `study` faces, steps and gestures. `live` plays on from a saved shop, photographs customers from close by and counts anyone who jumps. Take pictures before and after, and check Low and Medium as well as High.
 
 ## Open
 
@@ -143,6 +148,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|study|live] [comma
 - **Waiting on the owner**: whether the shop is now large enough, and whether they like the new ledger sounds. We cannot hear them.
 - **Waiting on the owner**: whether the right figures went behind Advanced stats.
 - **Waiting on the owner**: whether the new people please them, and whether customers walk at the right pace.
+- **Waiting on the owner**: whether the rival bites hard enough, or too hard, and whether the stalls are worth the walk.
 - **2D game**: loading a save from the bankruptcy screen can replace the good backup with the failing shop. Fixed in the 3D game only. Until then, load Backup and not Autosave after going bankrupt there. A fixed 2D version was offered and never answered.
 - Known limits of the 3D game are listed in [decisions-3d.md](decisions-3d.md): fine quality does not help a champion, helpers can clip furniture in tight corners, and reloading an older save lets you feed the cellar something else for the same roll.
 - Mac builds are configured but have never been tried, as far as these notes know (unsure).

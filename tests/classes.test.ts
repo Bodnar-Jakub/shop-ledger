@@ -64,7 +64,7 @@ test('nobody picks up goods made for another class, and some leave without', () 
 })
 test('people pick their favourites more often', () => {
   const took: Record<string, Record<string, number>> = {}, done = new Set<string>()
-  for (const seed of [1, 2, 3]) shelved(seed, ['iron_sword', 'short_bow', 'dagger', 'spear'], 12, s => {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) shelved(seed, ['iron_sword', 'short_bow', 'dagger', 'spear'], 12, s => {
     for (const c of s.world!.customers) if (c.item && !done.has(seed + c.id)) { done.add(seed + c.id); const k = classOf(s, c.name); (took[k] ??= {})[c.item] = (took[k][c.item] ?? 0) + 1 }
   })
   const share = (c: string, i: string) => (took[c][i] ?? 0) / Object.values(took[c]).reduce((a, b) => a + b, 0)

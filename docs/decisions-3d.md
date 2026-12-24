@@ -157,3 +157,18 @@ The owner found the ledger tabs cluttered and asked for an advanced stats switch
 - **Cellar**: how often and the net result. **Champion**: three past missions, not eight.
 - **Shelves**: the same help text is no longer repeated under every shelf, with or without the switch.
 - Deals, Settings and Achievements are as they were. Tables with few columns are narrower, and the row of tabs wraps in a small window, where its end used to be cut off.
+
+## A rival shop and a market street (2.8.0)
+
+The owner chose this from five ideas. What they were told: walk to a competitor's shop and read their prices; they undercut you, run sales and win over regulars; answer with prices, better goods or a buyout; stalls with a daily bargain.
+
+- The Crooked Coin opens on day 8, announced two days ahead. The first week stays gentle. In an older save it opens three days after loading at the earliest.
+- It sells plain goods worth up to 110, never anything made for one class. Each morning it writes its price tags, aiming 5% below you, moving two points a day at most and never under 92% of the market price. Now and then one kind of goods is 15% off for one to three days.
+- It wins real people, at most three a day. Whoever shops there does not come to you, and you can see some of them standing at its counter. Price, empty shelves, goods for their class, how you treated them and your reputation decide. They come back the same way.
+- Customers also accept up to 5% less for what they saw cheaper there.
+- It has a purse. With few customers or low prices it runs dry, and then it cannot undercut or hold sales. The buyout costs 2,500 plus the purse plus 60 for each customer it has, so it ranges from about 2,500 to 9,000.
+- Bought out, everyone returns, a goblin takes the counter, and it pays 90 a night plus 1.6 for each point of reputation.
+- You learn its prices by reading the board, and the Prices page keeps them as you read them. A goblin scout (360) reads them each morning and can keep chosen kinds of goods just below theirs, down to a limit you set. Your own markup returns afterwards.
+- Three stalls from day 3, each with one bargain a day at 55 to 75% of the supplier's price. Only by hand: something worth doing while the helpers run the shop. For the automated player they were worth about four days.
+- Five new achievements.
+- Known limits: the rival's shop cannot be entered, only its counter. Its customers do not walk there; they are simply standing there when you arrive. The awnings can fill much of the picture when you stand right under them.

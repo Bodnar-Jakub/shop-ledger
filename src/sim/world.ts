@@ -4,6 +4,7 @@ import type { Helper, Job } from './helpers'
 import type { Point } from './layout'
 import type { Regular } from './folk'
 import { newTown, type Town } from './news'
+import { newRival, type Rival } from './rival'
 import type { Stand } from './stands'
 import { available } from './stock'
 import type { GameState } from './types'
@@ -81,11 +82,13 @@ export interface World {
   town: Town
   /** Everyone who has been in, by name. */
   folk: Record<string, Regular>
+  /** The shop down the street, and the market stalls. */
+  rival: Rival
   /** Which floor plan places in this save refer to. Missing before the shop grew. */
   plan: number
 }
 export const NEW_WORLD = (seed: number, day = 1): Omit<World, 'shelves' | 'crates' | 'deliveries' | 'hands' | 'carry' | 'fame' | 'suppliers' | 'boots' | 'customers'> =>
-  ({ helpers: [], candidates: [], slots: 0, crafts: {}, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {}, stands: [], plan: 2 })
+  ({ helpers: [], candidates: [], slots: 0, crafts: {}, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {}, rival: newRival(day), stands: [], plan: 2 })
 
 const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
 /** Units out of the storeroom but not in a customer's arms. Those are reserved. */

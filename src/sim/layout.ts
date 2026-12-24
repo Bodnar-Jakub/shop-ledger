@@ -15,6 +15,25 @@ export const YARD: Rect = { x0: 1, z0: -10, x1: 9, z1: -4 }
 export const WORKSHOP: Rect = { x0: -12, z0: -9, x1: -6, z1: -4 }
 export const STREET: Rect = { x0: -9, z0: FRONT, x1: 9, z1: FRONT + 4.5 }
 
+/** The market, further along the street. Crates are never put down here. */
+export const MARKET: Rect = { x0: 9, z0: FRONT, x1: 29.5, z1: FRONT + 4.5 }
+/** The rival's shop: an open front with a counter towards the street. */
+export const RIVAL_SHOP: Rect = { x0: 15, z0: 2.6, x1: 23, z1: FRONT }
+export const RIVAL_FRONT: [from: number, to: number] = [16.8, 21.6]
+export const RIVAL_COUNTER: Rect = rect(19.2, FRONT - 0.1, 4.8, 0.7)
+export const RIVAL_WALLS: Rect[] = [
+  along('z', RIVAL_SHOP.x0, RIVAL_SHOP.z0, FRONT + 0.15), along('z', RIVAL_SHOP.x1, RIVAL_SHOP.z0, FRONT + 0.15), along('x', RIVAL_SHOP.z0, RIVAL_SHOP.x0, RIVAL_SHOP.x1),
+  along('x', FRONT, RIVAL_SHOP.x0, RIVAL_FRONT[0]), along('x', FRONT, RIVAL_FRONT[1], RIVAL_SHOP.x1),
+]
+/** Their prices, on the wall beside the counter, on your way there. */
+export const PRICE_BOARD: Rect = rect(15.95, FRONT + 0.2, 1.1, 0.1)
+/** Set back from the street, so there is room to stand before a stall. */
+export const SETBACK = FRONT - 2
+export const MARKET_FENCES: Rect[] = [along('x', SETBACK, EAST + 0.15, RIVAL_SHOP.x0), along('x', SETBACK, RIVAL_SHOP.x1, MARKET.x1 + 0.15), along('z', MARKET.x1, SETBACK, FRONT + 4.65)]
+/** The market stalls, across the street but never in front of the rival. */
+export const STALL_SPOTS: Point[] = [[11.9, 10.15], [24.4, 10.15], [27.5, 10.15]]
+export const stallRect = (i: number): Rect => rect(STALL_SPOTS[i][0], STALL_SPOTS[i][1], 2.3, 0.8)
+
 /** Full-height walls of the building. */
 export const WALLS: Rect[] = [
   along('x', FRONT, -6.15, -2.8), along('x', FRONT, -1.2, EAST + 0.15),
@@ -28,7 +47,7 @@ export const WORKSHOP_DOOR: Rect = along('z', -6, -7.1, -5.7)
 /** Low fences around the yard and the edge of the street. */
 export const FENCES: Rect[] = [
   along('x', -10, 1, 9.15), along('z', 9, -10.15, -4), along('z', 1, -10.15, -9),
-  along('x', FRONT + 4.5, -9.15, 9.15), along('z', -9, FRONT, FRONT + 4.65), along('z', 9, FRONT, FRONT + 4.65), along('x', FRONT, -9.15, -6),
+  along('x', FRONT + 4.5, -9.15, 29.65), along('z', -9, FRONT, FRONT + 4.65), along('x', FRONT, -9.15, -6),
 ]
 export const COUNTER: Rect = rect(5, 0.9, 0.8, 3.2)
 export const RACK: Rect = rect(-3.4, -8.5, 4, 0.8)

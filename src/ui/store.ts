@@ -8,6 +8,7 @@ import type { GameState } from '../sim/types'
 import type { Act } from '../three/targets'
 import type { GameView, Quality } from '../three/view'
 import { morning } from '../sim/news'
+import { rivalNews } from '../sim/rival'
 import { type Speed, ticksDue } from './clock'
 import { type Ears, heard, listen, type SoundName } from './heard'
 import { play, setVolume } from './sound'
@@ -36,7 +37,7 @@ export const PAGE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-',
 const PAGE_CODES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `Digit${n}`).concat('Minus', 'Equal')
 export const pageFor = (code: string): Screen | undefined => SCREENS[PAGE_CODES.indexOf(code)]
 export type Screen = (typeof SCREENS)[number]
-export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string }
+export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string } | { kind: 'rival' } | { kind: 'stall'; stall: number }
 export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; /** Shows frames per second. */ fps: boolean; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean; pauseNews: boolean; /** Speech over customers' heads. */ chatter: boolean; /** Every figure in the ledger, and the shop log beside it. */ advanced: boolean }
 const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, fps: false, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false, pauseNews: false, chatter: true, advanced: false }
 export const choseQuality = () => /"quality"/.test(localStorage.getItem('options') ?? '')
@@ -102,7 +103,7 @@ function hearGame(s: GameState): void {
   ears = now
 }
 
-const news = (s: GameState) => { const { over, begun, soon } = morning(s); return over.length + begun.length + soon.length > 0 }
+const news = (s: GameState) => { const { over, begun, soon } = morning(s); return over.length + begun.length + soon.length > 0 || !!rivalNews(s) }
 let crierTimer = 0
 /** Long enough to read, then it folds itself away. The corner of the screen keeps the short version. */
 function tellNews(day: number): void {
@@ -201,6 +202,7 @@ export function act(a: Act): void {
   if (a.type === 'open') {
     const page = PAGES[a.what]
     if (page) { ui.screen = page; if (a.champion) ui.hero = a.champion; return open({ kind: 'ledger' }) }
+    if (a.what === 'rival') send({ type: 'readPrices' })
     return openMenu(a)
   }
   if (!send(a)) return
@@ -213,7 +215,7 @@ export function act(a: Act): void {
   }
 }
 function openMenu(a: Extract<Act, { type: 'open' }>): void {
-  open(a.what === 'shelf' ? { kind: 'shelf', shelf: a.shelf! } : a.what === 'mend' ? { kind: 'mend', helper: a.helper! } : { kind: a.what as 'rack' })
+  open(a.what === 'shelf' ? { kind: 'shelf', shelf: a.shelf! } : a.what === 'stall' ? { kind: 'stall', stall: a.stall! } : a.what === 'mend' ? { kind: 'mend', helper: a.helper! } : { kind: a.what as 'rack' })
 }
 export function useTarget(): void { const t = ui.game && view.current?.retarget(ui.game); if (t) act(t.act) }
 export function putDown(): void {

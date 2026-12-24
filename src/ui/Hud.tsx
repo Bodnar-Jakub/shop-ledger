@@ -6,6 +6,7 @@ import { netByDay } from '../sim/reports'
 import { clockOf, dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import { gold, left, name, sign, signed, tint } from './format'
+import { rivalOpen } from '../sim/rival'
 import { TownCorner } from './News'
 import { open, setSpeed, togglePause, useUi } from './store'
 
@@ -33,7 +34,7 @@ export function Hud({ s }: { s: GameState }) {
   const w = s.world!
   const waiting = w.customers.filter(c => c.state === 'queue').length
   const empty = w.shelves.flat().filter(x => !x).length
-  const next = advice(s)
+  const next = advice(s), bargains = w.rival.stalls.filter(b => b.left).length
   return <div class="hud">
     <TownCorner s={s} />
     <ol class="feed" aria-label="Shop log">{s.log.slice(-5).map((l, i) => <li key={`${s.log.length}-${i}`} class={l.tone}>{l.text}{l.amount !== undefined && <b class={l.amount < 0 ? 'neg' : 'pos'}> {signed(l.amount)}</b>}</li>)}</ol>
@@ -53,6 +54,8 @@ export function Hud({ s }: { s: GameState }) {
       {s.champions.filter(c => c.status === 'ready').map(c => <li key={c.id}>{c.name} is ready for a mission</li>)}
       {s.opportunities.length > 0 && <li>{s.opportunities.length} on the notice board</li>}
       {cellarOpen(s) && w.cellar.eaten < APPETITE && (!w.cellar.history.length || w.hands) && <li>Something in the cellar is hungry</li>}
+      {rivalOpen(s) && !w.rival.seen && <li>Read the prices down the street</li>}
+      {bargains > 0 && <li>{bargains} {bargains === 1 ? 'bargain' : 'bargains'} at the market</li>}
       {empty > 0 && <li>{empty} empty shelf {empty === 1 ? 'space' : 'spaces'}</li>}
     </ul>
   </div>

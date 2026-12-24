@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { effect, APPETITE, type Outcome } from '../sim/cellar'
 import { championAt } from '../sim/champion'
 import { dayOf } from '../sim/state'
-import { BOARD, COUNTER, FLOOR, onGround, type Point, SHELVES, START, STOREROOM, WORKSHOP } from '../sim/layout'
+import { BOARD, COUNTER, EAST, FLOOR, FRONT, MARKET_FENCES, onGround, type Point, SHELVES, START, STOREROOM, WORKSHOP } from '../sim/layout'
 import { hasWorkshop, wallsOf } from '../sim/paths'
 import { softOf } from '../sim/folk'
 import { whereIs } from '../sim/shop'
@@ -17,6 +17,7 @@ import type { GameState } from '../sim/types'
 import type { SoundName } from '../ui/heard'
 import type { Customer, Pile } from '../sim/world'
 import { CellarView } from './cellar'
+import { MarketView } from './market'
 import { GRADE, ScenePass } from './finish'
 import { board, BOARDS, corners, crate, goods, plain, spotOf, stand } from './models'
 import { cameraRoom, cameraSide, cameraSpot, colliders, move } from './move'
@@ -72,6 +73,7 @@ export class GameView {
   private readonly crew = new Map<string, Crew>()
   private readonly heroes = new Map<string, Person>()
   private readonly cellar = new CellarView(solid)
+  private readonly market = new MarketView(solid)
   private readonly board = new Mesh(board(0), solid)
   private papers = 0
   private readonly marker: Mesh
@@ -99,7 +101,7 @@ export class GameView {
     this.stage.scene.add(this.player.root, this.fixed, this.marker, this.frame)
     this.board.position.set((BOARD.x0 + BOARD.x1) / 2, 0, BOARD.z0)
     this.board.rotation.y = Math.PI
-    this.stage.scene.add(this.cellar.root, this.board)
+    this.stage.scene.add(this.cellar.root, this.board, this.market.root)
     this.around = around(this.renderer)
     this.quality(quality)
   }
@@ -194,6 +196,9 @@ export class GameView {
     this.cellar.update(dt, this.time, dayOf(s.tick), s.world!.cellar.eaten >= APPETITE, this.position)
     if (this.cellar.scratching && running) this.noises.push(['scratch', 1 - Math.hypot(this.position[0] + 0.3, this.position[1] + 8) / 11])
     this.notices(s)
+    this.stage.stroll((this.position[1] > FRONT + 0.3 && this.position[0] > 3) || this.position[0] > EAST + 0.2, dt, this.position[0])
+    this.stage.market.visible = this.position[1] > 5 || this.position[0] > EAST + 0.2
+    this.market.update(s, running ? dt : 0, this.position, this.eyes, this.chatter, this.bloom, text => { this.canvas.dataset.said = text })
     this.goods(s)
     this.customers(s, at, dt, running)
     this.aim(s)
@@ -224,7 +229,7 @@ export class GameView {
     const t = this.retarget(s)
     this.marker.visible = this.frame.visible = !!t
     if (!t) return
-    const { box: b } = t, top = t.id === 'counter' ? 1.08 : t.y - 0.02, h = t.id === 'hatch' ? 0.1 : t.id === 'board' ? 2.1 : t.id.startsWith('b') ? 0.42 : t.id === 'potions' || t.id === 'forge' ? 1 : top
+    const { box: b } = t, top = t.id === 'counter' ? 1.08 : t.y - 0.02, h = t.id === 'hatch' ? 0.1 : t.id === 'board' || t.id === 'prices' ? 2.1 : t.id === 'rival' || t.id.startsWith('stall') ? 1.05 : t.id.startsWith('b') ? 0.42 : t.id === 'potions' || t.id === 'forge' ? 1 : top
     this.marker.position.set((b.x0 + b.x1) / 2, t.y + 0.25 + Math.sin(this.time * 4) * 0.05, (b.z0 + b.z1) / 2)
     this.marker.rotation.y = this.time * 1.5
     this.frame.position.set((b.x0 + b.x1) / 2, h / 2, (b.z0 + b.z1) / 2)
@@ -232,7 +237,7 @@ export class GameView {
   }
 
   private place(s: GameState, dt: number): void {
-    const walls = wallsOf(s)
+    const walls = [...wallsOf(s), ...MARKET_FENCES]
     const [x, z] = this.position, back: Point = [Math.sin(this.yaw), Math.cos(this.yaw)], flat = Math.cos(this.pitch)
     // Snap in when something is in the way, ease back out.
     const ease = (now: number, room: number) => (room < now ? room : now + (room - now) * Math.min(1, dt * 5))
@@ -446,6 +451,8 @@ export class GameView {
   backdrop(dt: number): void {
     this.time += dt
     const t = this.time * 0.05
+    this.stage.stroll(false, 1, 0)
+    this.stage.market.visible = this.market.root.visible = false
     for (const o of [this.player.root, this.marker, this.frame, this.board]) o.visible = false
     this.stage.opened(false, 0)
     this.cellar.update(dt, this.time, 1, false, [9, 9])
@@ -499,6 +506,7 @@ export class GameView {
     this.crew.clear()
     for (const p of this.heroes.values()) p.dispose()
     this.heroes.clear()
+    this.market.reset()
     this.bare = false
     for (const r of this.rising.splice(0)) this.gone(r.sprite)
     this.heldKey = ''

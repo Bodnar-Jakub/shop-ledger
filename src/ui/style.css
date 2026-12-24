@@ -124,3 +124,6 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 .places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .places.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .places li { display: grid; gap: 4px; align-content: start; padding: 7px; border: 1px solid var(--line); border-radius: 5px; min-height: 92px; } .places li.planned { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); } .places select { width: 100%; } .places .keep { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .kinds { flex-wrap: wrap; }
+.versus { width: 100%; border-collapse: collapse; font-size: 14px; } .versus th { text-align: right; color: var(--dim); font-weight: 500; padding: 2px 4px; } .versus td { text-align: right; padding: 3px 4px; border-top: 1px solid var(--line); } .versus th:first-child, .versus td:first-child { text-align: left; }
+.offer { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 7px; } .offer button { justify-self: start; }
+.view > .card { flex: none; }

@@ -1,14 +1,14 @@
-import { AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, Color, DoubleSide, DirectionalLight, Float32BufferAttribute, FogExp2, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, Scene, Sprite, SpriteMaterial, SphereGeometry, ShaderMaterial } from 'three'
+import { AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, Color, DoubleSide, Group, type Object3D, DirectionalLight, Float32BufferAttribute, FogExp2, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, Scene, Sprite, SpriteMaterial, SphereGeometry, ShaderMaterial, Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BARRELS, COUNTER, EAST, FENCES, FRONT, FLOOR, RACK, HATCH, type Rect, STOREROOM, WALLS, WORKSHOP, YARD, FORGE, ANVIL, BENCH, REST_SPOTS } from '../sim/layout'
+import { BARRELS, COUNTER, EAST, FENCES, FRONT, FLOOR, RACK, HATCH, type Rect, STOREROOM, WALLS, WORKSHOP, YARD, FORGE, ANVIL, BENCH, REST_SPOTS, MARKET_FENCES, RIVAL_COUNTER, RIVAL_FRONT, RIVAL_SHOP, RIVAL_WALLS, SETBACK } from '../sim/layout'
 import { anvil, barrel, bed, bench, boarded, brew, chest, coals, counter, drying, forge, flame, lamppost, lantern, pine, rack, surfaces, timbers } from './models'
 import { beam, glow, ground, pane, plaster, planks, rug, shingles, stones, type Surface } from './textures'
 
 export const HEIGHT = 3.4
 export const solid = surfaces(0.24)
-interface Lamp { light: PointLight; fire?: Mesh; halo: Sprite; power: number; phase: number }
+interface Lamp { light: PointLight; fire?: Mesh; halo: Sprite; power: number; phase: number; /** Where it hangs, and where its light is lent to while you are in the market. */ home?: Vector3; lent?: Vector3; /** Hung close to a wall there, so it burns lower. */ dim?: number }
 
-export interface Stage { scene: Scene; lamps: Lamp[]; flicker(t: number): void; /** Shows what upgrades have opened. */ opened(workshop: boolean, beds: number): void; shadows(count: number, size: number): void; /** Relief and shine on walls and floors, for faster graphics cards. */ rich(on: boolean): void }
+export interface Stage { scene: Scene; /** The still parts of the market. */ market: Group; /** Moves light and moon shadows along with you to the market and back. */ stroll(out: boolean, dt: number, x: number): void; lamps: Lamp[]; flicker(t: number): void; /** Shows what upgrades have opened. */ opened(workshop: boolean, beds: number): void; shadows(count: number, size: number): void; /** Relief and shine on walls and floors, for faster graphics cards. */ rich(on: boolean): void }
 
 /** Everything that never moves: building, yard, street and lights. */
 export function buildStage(): Stage {
@@ -20,9 +20,9 @@ export function buildStage(): Stage {
   const boards6 = planks(), dark = planks(22, 34, 15, 5), rock = stones()
   const shared = { wood: look(boards6, 2.6), ceiling: look(dark, 2.6), panel: look(dark, 2), beam: look(planks(23, 32, 17, 3, 0.5), 1.3, true), stone: look(rock, 2.8), wall: look(plaster(), 3.2), dirt: look(ground(), 3.4), cobble: look(stones(222, 10, 24, 9, 7), 2.6), roof: look(shingles(), 2.6), town: look(plaster(30, 16, 40), 3.2) }
   // Everything still is joined by material, so the whole building takes only a few draws.
-  const still = new Map<Look, BufferGeometry[]>()
+  let still = new Map<Look, BufferGeometry[]>(), home: Object3D = scene
   const keep = (l: Look, g: BufferGeometry) => { still.set(l, [...(still.get(l) ?? []), g]) }
-  const add = (m: Mesh, cast = true) => { m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m }
+  const add = (m: Mesh, cast = true) => { m.castShadow = cast; m.receiveShadow = true; home.add(m); return m }
   /** Lays the pattern in metres on every face, so nothing is stretched. */
   const lay = (g: BufferGeometry, l: Look, size: number[], [ox, oy, oz]: number[]) => {
     const p = g.getAttribute('position'), n = g.getAttribute('normal'), uv = g.getAttribute('uv'), long = size.indexOf(Math.max(...size))
@@ -44,8 +44,8 @@ export function buildStage(): Stage {
   for (const r of around(STOREROOM, HATCH)) slab(r, shared.stone)
   slab(WORKSHOP, shared.stone, 0.004)
   slab(YARD, shared.dirt)
-  slab({ x0: -30, x1: 30, z0: FRONT, z1: 27 }, shared.cobble, -0.01)
-  for (const r of around({ x0: -30, x1: 30, z0: -30, z1: FRONT }, HATCH)) slab(r, shared.dirt, -0.02)
+  slab({ x0: -30, x1: 52, z0: FRONT, z1: 27 }, shared.cobble, -0.01)
+  for (const r of around({ x0: -30, x1: 52, z0: -30, z1: FRONT }, HATCH)) slab(r, shared.dirt, -0.02)
   slab(FLOOR, shared.ceiling, HEIGHT, true)
   slab(STOREROOM, shared.ceiling, HEIGHT, true)
   slab(WORKSHOP, shared.ceiling, HEIGHT, true)
@@ -86,7 +86,7 @@ export function buildStage(): Stage {
   const roof = (x: number, y: number, z: number, w: number, d: number, tilt = 0.5, over = 1) => { for (const i of [-1, 1]) keep(shared.roof, lay(new BoxGeometry(w + 0.8, 0.14, d / 2 + over), shared.roof, [w, 0, d], [0, 0, 0]).rotateX(i * tilt).translate(x, y, z + (i * d) / 4)) }
   roof((EAST - 6) / 2, HEIGHT + 1.34, (FRONT - 4) / 2, EAST + 6.3, FRONT + 4.3)
   roof(-5.5, HEIGHT + 1.1, -6.6, 13.3, 5)
-  for (const r of FENCES) {
+  const fences = (all: Rect[]) => { for (const r of all) {
     const low = r.z0 > FRONT + 3, wide = r.x1 - r.x0 > r.z1 - r.z0
     block(r, low ? 0.5 : 1.5, low ? shared.stone : shared.panel)
     if (low) block(grown(r, 0.05), 0.08, shared.stone, 0.5)
@@ -95,7 +95,8 @@ export function buildStage(): Stage {
       const n = Math.max(1, Math.round((wide ? r.x1 - r.x0 : r.z1 - r.z0) / 1.8))
       for (let i = 0; i <= n; i++) { const x = wide ? r.x0 + ((r.x1 - r.x0) * i) / n : (r.x0 + r.x1) / 2, z = wide ? (r.z0 + r.z1) / 2 : r.z0 + ((r.z1 - r.z0) * i) / n; block({ x0: x - 0.09, x1: x + 0.09, z0: z - 0.09, z1: z + 0.09 }, 1.68, shared.beam) }
     }
-  }
+  } }
+  fences(FENCES)
   // Leaded windows, blue with moonlight from inside and warm from the street.
   const cold = new MeshBasicMaterial({ map: pane(false), color: '#9fb4d8' }), warm = new MeshBasicMaterial({ map: pane(true), color: '#d8c0a0' }), light = beam()
   const face = (m: MeshBasicMaterial, w: number, h: number, x: number, y: number, z: number, turn = 0) => { const q = new Mesh(new PlaneGeometry(w, h), m); q.position.set(x, y, z); q.rotation.y = turn; scene.add(q) }
@@ -118,7 +119,7 @@ export function buildStage(): Stage {
     for (const [dz, dy, w, h, out] of FRAME) block({ x0: EAST - out, x1: EAST + out, z0: z + dz - w / 2, z1: z + dz + w / 2 }, h, shared.beam, 1.95 + dy - h / 2)
   }
   // The town across the street.
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     const h = 3.7 + ((i * 37) % 5) * 0.55, w = 4.6 + ((i * 13) % 3) * 0.5, x = -20 + i * 5.9, z = FRONT + 7.4 + (i % 3) * 0.5
     block({ x0: x - w / 2, x1: x + w / 2, z0: z, z1: z + 4.5 }, h, shared.town)
     const t = new Mesh(timbers(w, h), solid); t.position.set(x, 0, z - 0.02); t.rotation.y = Math.PI; scene.add(t)
@@ -126,7 +127,7 @@ export function buildStage(): Stage {
     block({ x0: x + w * 0.22, x1: x + w * 0.22 + 0.5, z0: z + 2.6, z1: z + 3.1 }, 1.9, shared.stone, h + 0.9)
     for (const [dx, y] of [[0, h * 0.7], [-w * 0.335, h * 0.72], [0, h * 0.25]]) if ((i * 7 + Math.round(y * 3)) % 4) { face(i % 4 === 3 ? cold : warm, 0.72, 0.82, x - dx, y, z - 0.06, Math.PI); for (const [q, e, a, b] of [[0, 0.44, 0.9, 0.07], [0, -0.46, 1, 0.08], [0.4, 0, 0.07, 0.9], [-0.4, 0, 0.07, 0.9]]) block({ x0: x - dx + q - a / 2, x1: x - dx + q + a / 2, z0: z - 0.13, z1: z }, b, shared.beam, y + e - b / 2) }
   }
-  sky(scene)
+  const dome = sky(scene)
 
   const put = (g: BufferGeometry, x: number, z: number, turn = 0) => { const m = add(new Mesh(g, solid)); m.position.set(x, 0, z); m.rotation.y = turn; return m }
   put(counter(), (COUNTER.x0 + COUNTER.x1) / 2, (COUNTER.z0 + COUNTER.z1) / 2)
@@ -137,7 +138,7 @@ export function buildStage(): Stage {
   mat.position.set(-0.9, 0.012, 1.6)
   add(mat, false)
   for (const [x, z, turn] of [[-1.4, 2.4, Math.PI / 2], [7, -1.6, Math.PI / 2], [-4.6, -5.5, 0], [-9, -5.5, 0]]) put(drying(), x, z, turn).position.y = HEIGHT - 0.25
-  for (const [x, z, h] of [[-13, -13, 5.5], [-8.5, -12.6, 6.8], [-3.6, -13.5, 6], [1.8, -12.5, 7.2], [5.6, -14, 5.8], [9.8, -12, 6.6], [12.4, -8.8, 5.6], [13.5, -3.2, 7], [12.6, 1.6, 6], [-14.5, -7.5, 6.6], [-15, -1.4, 5.4], [-12.6, 1.8, 6.2]]) put(pine(h), x, z, x)
+  for (const [x, z, h] of [[-13, -13, 5.5], [-8.5, -12.6, 6.8], [-3.6, -13.5, 6], [1.8, -12.5, 7.2], [5.6, -14, 5.8], [9.8, -12, 6.6], [12.4, -8.8, 5.6], [13.5, -3.2, 7], [12.6, 1.6, 6], [17, -1.6, 6.8], [21.4, -0.6, 6], [25.6, 1.8, 7.2], [28.6, 3.6, 5.8], [32, 5.5, 6.6], [32.4, 9.6, 6.2], [-14.5, -7.5, 6.6], [-15, -1.4, 5.4], [-12.6, 1.8, 6.2]]) put(pine(h), x, z, x)
   put(chest(), 11, 4.2, 0.5)
   for (const [x, turn] of [[-6.4, Math.PI / 2], [6.2, Math.PI / 2]]) put(lamppost(), x, FRONT + 4.95, turn)
   const keg = barrel()
@@ -155,7 +156,7 @@ export function buildStage(): Stage {
   Object.assign(moon.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 44 })
   moon.shadow.bias = -0.0006
   moon.shadow.normalBias = 0.04
-  scene.add(moon)
+  scene.add(moon, moon.target)
 
   const halo = glow(), body = lantern(), fire = flame()
   const lamps: Lamp[] = ([[-2.6, 2.5, 0.6, 27], [5.3, 2.35, 0.9, 23], [-2.4, 2.5, -6.4, 20], [6.9, 2.5, -4.35, 24], [-0.75, 2.5, FRONT + 0.4, 20], [2.2, 2.6, 4.3, 19], [-8.4, 2.5, -5.9, 18], [-6.4, 2.4, FRONT + 4.55, 30], [6.2, 2.4, FRONT + 4.55, 30]] as const).map(([x, y, z, power], i) => {
@@ -173,7 +174,8 @@ export function buildStage(): Stage {
     h.position.set(x, y, z)
     h.scale.setScalar(1.3)
     scene.add(light, f, l, cord, h)
-    return { light, fire: f, halo: h, power, phase: i * 1.9 }
+    const lent = LENT[i]
+    return { light, fire: f, halo: h, power, phase: i * 1.9, home: light.position.clone(), lent: lent && new Vector3(...lent), dim: i === 5 ? 0.35 : 1 }
   })
 
   {
@@ -184,7 +186,42 @@ export function buildStage(): Stage {
     scene.add(light, h)
     lamps.push({ light, halo: h, power: 20, phase: 4.4 })
   }
-  for (const [l, all] of still) { const m = add(new Mesh(mergeGeometries(all), l.material)); m.castShadow = l !== shared.wood && l !== shared.dirt && l !== shared.cobble; for (const g of all) g.dispose() }
+  const settle = () => { for (const [l, all] of still) { const m = add(new Mesh(mergeGeometries(all), l.material)); m.castShadow = l !== shared.wood && l !== shared.dirt && l !== shared.cobble; for (const g of all) g.dispose() } }
+  settle()
+
+  // The market is joined apart, so that indoors none of it is drawn.
+  const market = new Group()
+  still = new Map()
+  home = market
+  fences(MARKET_FENCES)
+  slab(RIVAL_SHOP, shared.wood)
+  for (const [x0, x1] of [[EAST, RIVAL_SHOP.x0], [RIVAL_SHOP.x1, 29.5]]) slab({ x0, x1, z0: SETBACK, z1: FRONT }, shared.cobble, -0.01)
+  slab(RIVAL_SHOP, shared.ceiling, HEIGHT, true)
+  for (const r of RIVAL_WALLS) {
+    block(r, HEIGHT, shared.town)
+    block(grown(r, 0.02), 0.9, shared.panel)
+    block(grown(r, 0.045), 0.07, shared.beam, 0.9)
+    block(grown(r, 0.03), 0.12, shared.beam, HEIGHT - 0.36)
+  }
+  const [open0, open1] = RIVAL_FRONT, { x0: left, x1: right } = RIVAL_SHOP
+  block({ x0: open0, x1: open1, z0: FRONT - 0.15, z1: FRONT + 0.15 }, HEIGHT - 2.6, shared.panel, 2.6)
+  block({ x0: open0, x1: open1, z0: FRONT - 0.18, z1: FRONT + 0.18 }, 0.14, shared.beam, 2.55)
+  block(RIVAL_COUNTER, 0.96, shared.panel)
+  block(grown(RIVAL_COUNTER, 0.06), 0.07, shared.beam, 0.96)
+  for (const x of [left, open0, open1, right]) block({ x0: x - 0.12, x1: x + 0.12, z0: FRONT - 0.2, z1: FRONT + 0.2 }, HEIGHT, shared.beam)
+  block({ x0: left - 0.3, x1: right + 0.3, z0: RIVAL_SHOP.z0 - 0.3, z1: FRONT + 0.3 }, 0.18, shared.panel, HEIGHT + 0.01)
+  roof((left + right) / 2, HEIGHT + 1, (RIVAL_SHOP.z0 + FRONT) / 2, right - left + 0.3, FRONT - RIVAL_SHOP.z0 + 0.3)
+  for (const v of Object.values(LENT)) {
+    const f = new Mesh(fire, new MeshBasicMaterial({ color: '#ffd08a' })), l = new Mesh(body, solid), h = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }))
+    for (const o of [f, l, h]) o.position.set(...v)
+    f.scale.setScalar(0.9)
+    h.scale.setScalar(1.3)
+    market.add(f, l, h)
+    if (v[2] > FRONT + 4) put(lamppost(), v[0] - 0.2, FRONT + 4.95, Math.PI / 2)
+    else { const cord = new Mesh(new BoxGeometry(0.015, HEIGHT - v[1], 0.015), solidDark); cord.position.set(v[0], (HEIGHT + v[1]) / 2 + 0.1, v[2]); market.add(cord) }
+  }
+  settle()
+  scene.add(market)
   // Sparks rise from the forge.
   const SPARKS = 26, rising = new Float32Array(SPARKS * 3), sparks = new Points(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(rising, 3)), new PointsMaterial({ map: halo, color: '#ff9a3c', size: 0.06, transparent: true, blending: AdditiveBlending, depthWrite: false }))
   sparks.frustumCulled = false
@@ -194,13 +231,23 @@ export function buildStage(): Stage {
   const dust = new Points(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(at, 3)), new PointsMaterial({ map: halo, color: '#ffcf96', size: 0.03, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }))
   scene.add(dust)
 
+  let away = 0
   return {
-    scene, lamps,
+    scene, lamps, market,
+    stroll(out, dt, x) {
+      // The sky is far away from everywhere.
+      dome.position.x = x
+      away = Math.min(1, Math.max(0, away + (out ? dt : -dt) * 3))
+      moon.position.x = away > 0.5 ? 27 : 9
+      moon.target.position.x = away > 0.5 ? 18 : 0
+      for (const l of lamps) if (l.lent) l.light.position.copy(away > 0.5 ? l.lent : l.home!)
+    },
     opened(workshop, beds) { boards.visible = !workshop; sparks.visible = workshop; for (const l of lamps) if (l.light.position.z < 0 && l.light.position.x < -6) l.light.visible = workshop; straw.forEach((m, i) => { m.visible = i < beds }) },
     flicker(t) {
       for (const l of lamps) {
         const k = 1 + 0.05 * Math.sin(t * 7.3 + l.phase) + 0.035 * Math.sin(t * 13.7 + l.phase * 2)
-        l.light.intensity = l.power * 0.9 * k
+        // Dark for a blink while it changes places.
+        l.light.intensity = l.power * 0.9 * k * (l.lent ? Math.abs(away * 2 - 1) * (away > 0.5 ? l.dim ?? 1 : 1) : 1)
         l.fire?.scale.setScalar(0.9 + (k - 1) * 3)
         l.halo.scale.setScalar(1.3 * k)
       }
@@ -230,10 +277,12 @@ export function buildStage(): Stage {
     },
   }
 }
+/** Which lamps lend their light to the market, and where. They hang in rooms that cannot be seen from there, so it costs nothing extra to draw. */
+const LENT: Record<number, [number, number, number]> = { 1: [19.2, 2.75, 5.3], 2: [15.2, 2.4, FRONT + 4.55], 3: [21.3, 2.4, FRONT + 4.55], 5: [22.3, 2.45, FRONT + 0.75] }
 const solidDark = new MeshStandardMaterial({ color: '#241a12', roughness: 0.9 })
 
 /** Night: a dark dome that pales towards the rooftops, with stars and a moon. */
-function sky(scene: Scene): void {
+function sky(scene: Scene): Mesh {
   const dome = new Mesh(new SphereGeometry(60, 32, 16), new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vWay; void main() { vWay = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -251,4 +300,5 @@ void main() {
 }` }))
   dome.frustumCulled = false
   scene.add(dome)
+  return dome
 }
