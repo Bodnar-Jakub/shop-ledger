@@ -59,7 +59,18 @@ export function World() {
       capture()
     }
     const release = () => { dragging = false }
-    const freed = () => { ui.captured = locked(); if (locked() && !steering()) document.exitPointerLock(); changed(); if (!locked()) { v.still(); if (ui.game && !ui.panel && ui.speed) setSpeed(0) } }
+    const freed = () => {
+      ui.captured = locked()
+      if (locked()) ui.letGo = 0
+      if (locked() && !steering()) document.exitPointerLock()
+      changed()
+      if (locked()) return
+      v.still()
+      // A window closed again before the mouse was even free: take it back and play on.
+      // The browser may report one release twice, so this lasts until the mouse is held again.
+      if (performance.now() < ui.letGo) capture()
+      else if (ui.game && !ui.panel && ui.speed) setSpeed(0)
+    }
     const blur = () => { v.still(); dragging = false; if (ui.game && ui.speed) setSpeed(0) }
     const size = () => { v.resize(); redraw() }
     const lost = (e: Event) => e.preventDefault()

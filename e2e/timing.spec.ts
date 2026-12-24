@@ -32,7 +32,7 @@ test('crafting leaves time as you had it, clicks strike, and mashing E is harmle
   await stopped.waitFor()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Stop', exact: true }).waitFor()
-  // Stopped by hand, it stays stopped after giving up.
+  // Even when it was stopped by hand, giving up and closing starts it again.
   await page.keyboard.press('Space')
   await stopped.waitFor()
   await page.keyboard.press('KeyE')
@@ -41,7 +41,7 @@ test('crafting leaves time as you had it, clicks strike, and mashing E is harmle
   await page.keyboard.press('Escape')
   await page.getByRole('dialog', { name: 'Forge' }).waitFor({ state: 'detached' })
   await page.waitForTimeout(300)
-  expect(await stopped.count()).toBe(1)
+  expect(await stopped.count()).toBe(0)
   expect(errors).toEqual([])
   await app.close()
 }, 170_000)

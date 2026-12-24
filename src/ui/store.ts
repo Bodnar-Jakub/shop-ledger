@@ -69,6 +69,8 @@ export const ui = {
   before: null as { speed: Speed; held: Speed } | null,
   /** Until then, a last press meant for the timing does nothing else. */
   calm: 0,
+  /** Until then, losing the mouse is the game's own doing and not the player pressing Esc. */
+  letGo: 0,
 }
 export const view = { current: null as GameView | null }
 
@@ -179,26 +181,28 @@ export function open(panel: Panel): void {
   ui.panel = panel
   if (panel.kind === 'ledger') hear('ledger')
   view.current?.still()
-  document.exitPointerLock?.()
+  if (document.pointerLockElement) { ui.letGo = performance.now() + 1000; document.exitPointerLock() }
   if (ui.speed && (panel.kind === 'haggle' ? ui.options.pauseTalk : ui.options.pauseLedger)) { ui.held = ui.speed; ui.speed = 0 }
   changed()
 }
+/** Closing a window always starts time again, whatever had stopped it. */
 export function close(): void {
   endStrikes()
   ui.panel = null
-  if (ui.held) { ui.speed = ui.held; ui.held = 0 }
+  if (!ui.speed && ui.game?.campaign.mode !== 'bankrupt') ui.speed = ui.held || ui.resume
+  ui.held = 0
   capture()
   changed()
 }
 /** The conversation is over once the haggle is. */
 function closeStale(): void { if (ui.panel?.kind === 'haggle' && !ui.game?.haggles.length) close() }
 
-/** Carrying takes time, so it waits while time is stopped. Talking and trading do not. */
+/** Carrying takes time, so it waits while time is stopped. In a window it does not have to: time starts when that closes. */
 const HANDS = new Set(['takeCrate', 'takeStore', 'stow', 'shelve', 'unshelve', 'putDown', 'feed'])
 const PAGES: Partial<Record<string, Screen>> = { deals: 'Deals', champion: 'Champion', cellar: 'Cellar' }
 const FED = { nothing: 'nothing', coins: 'spit', item: 'spit', rare: 'gift', blessing: 'bless', curse: 'curse', jackpot: 'hoard' } as const
 export function act(a: Act): void {
-  if (HANDS.has(a.type) && !ui.speed && !ui.held) return notify('Time is stopped. Press Space to go on.')
+  if (HANDS.has(a.type) && !ui.speed && !ui.panel) return notify('Time is stopped. Press Space to go on.')
   if (a.type === 'open') {
     const page = PAGES[a.what]
     if (page) { ui.screen = page; if (a.champion) ui.hero = a.champion; return open({ kind: 'ledger' }) }

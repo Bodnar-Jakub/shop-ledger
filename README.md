@@ -20,7 +20,7 @@ It has been tested on Linux with software drawing only. The Windows version is b
 | Shift | Run |
 | E or click | Use what is marked, or strike while crafting |
 | Q | Put down what you carry |
-| Tab | Open or close the ledger |
+| Tab | Open or close the ledger. Closing it, or any window, starts time again |
 | 1 to 9, 0, - | Switch pages while the ledger is open |
 | Space | Stop or start time |
 | 1, 2, 3 | Time at 1x, 2x or 4x while walking |

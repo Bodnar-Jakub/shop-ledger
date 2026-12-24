@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.8.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.8.0 | The same as `main` |
+| `rename` | 2.8.1 | Closing a window always starts time again, not yet approved for `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -51,11 +51,13 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.6.0**: people that look and move better, chosen by the owner from five ideas. They were away while it was built, so every detail was our choice.
 - **2.7.0**: less clutter in the ledger, with an "Advanced stats" switch for the rest. The owner asked for a switch or for hiding stats; which figures went behind it was our choice.
 - **2.8.0**: a rival shop down the street, and three market stalls. The owner chose it from five ideas: walk there, read their prices, be undercut, lose regulars, and answer with prices, better goods or a buyout. Names, numbers and looks were our choice.
+- **2.8.1**: closing the ledger or any other window always starts time again. The owner asked for it: having to unpause felt clunky.
 
 ### Tested
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
 - 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.8.1: 253 of 253 and 25 of 25, in the same way. The rules did not change, so saves are as in 2.8.0.
 - 2.8.0: 253 of 253 and 24 of 24, in the same way. Twelve saves from 2.7.0 opened and played on.
 - 2.7.0: 240 of 240 and 23 of 23, in the same way. The rules did not change, so saves are as in 2.6.0.
 - 2.6.0: 240 of 240 and 23 of 23, in the same way. Twelve saves from 2.5.0 opened and played on.
@@ -125,9 +127,9 @@ PACKAGED_APP=$PWD/release/linux-unpacked/shop-ledger xvfb-run -a npx vitest run 
 ```
 
 - Without `PACKAGED_APP` the tests start the app from `dist`, so run `npm run build` first.
-- There are eleven test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
+- There are twelve test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
 - `e2e/walk.ts` walks with real keys and counts **game frames, not milliseconds**. Keep it so. Timed key taps get lost or overshoot when frames are slow.
-- A loaded game starts with time stopped. Press 1 to start it.
+- A loaded game starts with time stopped. Press 1 to start it, or close any window.
 - Before sending, check that `app.asar` is the same in the zip, `release/win-unpacked/resources` and `release/linux-unpacked/resources` (compare with `sha256sum`), and that `unzip -t` finds no errors.
 - Commit trailers are given by the session. Follow those.
 
