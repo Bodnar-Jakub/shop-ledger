@@ -18,7 +18,7 @@ import { log } from './log'
 import { marketPrice, recordTrade, tickMarket, wholesalePrice } from './market'
 import { newsDaily, newsFor, running } from './news'
 import { applyOpportunity, type OpportunityCommand, tickDeals } from './opportunities'
-import { applyRival, knock, loyal, type RivalCommand, rivalDaily, theirPrice } from './rival'
+import { applyRival, grudged, knock, loyal, type RivalCommand, rivalDaily, rivalOpen, theirPrice } from './rival'
 import { between, pick, rand, randInt } from './rng'
 import { applyRule, listPrice, type RuleCommand } from './rules'
 import { clamp, DAY, dayOf, nextId } from './state'
@@ -258,8 +258,17 @@ function putBack(s: GameState, item: string, qty: number): void {
 
 /** The most a customer will pay, as a share of market price. In the first ten days they are curious and forgive more. */
 export function willing(s: GameState): number {
-  const u = clamp(rand(s), 0.001, 0.999), curious = Math.max(0, 1 - (dayOf(s.tick) - 1) / 10)
-  return SOLO.willing + 0.1 * curious + 0.07 * Math.log(u / (1 - u))
+  const u = clamp(rand(s), 0.001, 0.999)
+  return typical(s) + SPREAD * Math.log(u / (1 - u))
+}
+const SPREAD = 0.07
+const typical = (s: GameState) => SOLO.willing + 0.1 * Math.max(0, 1 - (dayOf(s.tick) - 1) / 10)
+/** The share of customers who would pay this without haggling. Counts the furniture it stands on, and their prices as you last read them. */
+export function takers(s: GameState, id: string, price: number): number {
+  const w = s.world!, on = w.shelves.flatMap((x, i) => (x.some(p => p?.item === id) ? [shown(w, i)] : []))
+  const nice = on.length ? on.reduce((a, b) => a + b, 0) / on.length : 1
+  const asked = price / marketPrice(s, id) / zeal(id) / nice + grudged(s, id, price, rivalOpen(s) ? w.rival.seen?.tags[id] : undefined)
+  return 1 / (1 + Math.exp((asked - typical(s)) / SPREAD))
 }
 
 function choose(s: GameState, c: Customer): void {
@@ -449,6 +458,8 @@ export function tickShop(s: GameState): void {
 
 // What the player does
 
+/** Ticks between two orders of the same goods. */
+const APART = 2
 /** Ticks an order placed now takes to reach the yard. */
 export const deliveryTime = (s: GameState) => Math.round(SOLO.delivery * newsFor(s, 'delivery'))
 
@@ -482,7 +493,10 @@ function applyWorld(s: GameState, c: WorldCommand): Result {
       if (unit * qty > s.gold) return fail('Not enough gold.')
       post(s, -unit * qty, { kind: 'restock', item: c.item, qty, note: `Ordered ${name}` })
       recordTrade(s, c.item, -qty)
-      w.deliveries.push({ item: c.item, qty, unit, at: s.tick + deliveryTime(s) })
+      // The same goods ordered at one moment still arrive one order after the other.
+      let at = s.tick + deliveryTime(s)
+      while (w.deliveries.some(d => d.item === c.item && Math.abs(d.at - at) < APART)) at += APART
+      w.deliveries.push({ item: c.item, qty, unit, at })
       log(s, 'info', `Ordered ${name} x${qty}`, -unit * qty)
       return OK
     }

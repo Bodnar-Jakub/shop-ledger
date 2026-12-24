@@ -109,3 +109,12 @@ test('what happens in the shop can be heard, and nothing is heard twice', () => 
   for (let i = 0; i < 4 * DAY; i++) { tickShop(s); if (!all.has('coins') && i % 3 === 0) applyShop(s, { type: 'serve' }); for (const h of s.haggles) applyShop(s, { type: 'haggleCounter', id: h.id, price: h.offer }); for (const x of hear()) all.add(x); expect(hear()).toEqual([]) }
   for (const x of ['coins', 'crate', 'grumble', 'night']) expect([...all], x).toContain(x)
 })
+test('goods that join a crate already standing in the yard are heard too', () => {
+  const s = newShop(5)
+  let heardIt = 0
+  w(s).crates = []; w(s).shelves[0] = [null, null, null, null, null, null]
+  ok(s, { type: 'order', item: 'cap', qty: 1 }); ok(s, { type: 'order', item: 'cap', qty: 1 })
+  for (let i = 0; i < 250; i++) { const was = listen(s); tickShop(s); if (heard(was, listen(s)).includes('crate')) heardIt++ }
+  expect(w(s).crates.map(c => c.qty)).toEqual([2])
+  expect(heardIt).toBe(2)
+})

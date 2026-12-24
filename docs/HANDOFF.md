@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.10.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.10.0 | The same as `main` |
+| `rename` | 2.11.0 | Crates that stack and a new Prices page, waiting for the owner's yes |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -54,11 +54,13 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.8.1**: closing the ledger or any other window always starts time again. The owner asked for it: having to unpause felt clunky.
 - **2.9.0**: every item remodelled, small pictures of them all over the ledger, and the Goods page rebuilt around ordering. The owner asked for all three; the design was our choice.
 - **2.10.0**: the haggle window stands in the middle of the screen, with a price scale. The owner asked to centre and improve it; the design was our choice.
+- **2.11.0**: orders of the same goods share a crate in the yard, and the Prices page is rebuilt. The owner asked for both; how the page works was our choice.
 
 ### Tested
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
 - 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.11.0: 259 of 259 and 25 of 25, in the same way. A new check on the Prices page failed at first because it read a field one frame too early; it now waits, and passed three times running. Twelve saves from 2.10.0 opened and played on.
 - 2.10.0: 256 of 256 and 25 of 25, in the same way, the two tests that each failed once during 2.9.0 included. Haggling rules and saves are as in 2.9.0. One rule test, the pace of achievements, ran past its 30 seconds while pictures were being drawn beside it, and passed alone.
 - 2.9.0: 256 of 256, and 24 of 25 in the last full run on the packaged Linux app. "Serve and haggle at the counter" got no answer to a click within five seconds. It then passed 9 of 9 on its own, as fast as on 2.8.1, so a slow moment of the test machine is likely but not proven. The rules did not change, so saves are as in 2.8.1.
 - 2.8.1: 253 of 253 and 25 of 25, in the same way. The rules did not change, so saves are as in 2.8.0.
@@ -94,6 +96,8 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **Items** (`src/three/items.ts`) are the only source of how goods look. The pictures in the ledger are one image, `src/ui/items.png`, taken of those models. After changing a model, run `npx tsx tools/photos.ts any sheet`; a test fails until you do. `npx tsx tools/photos.ts x items` shows them large. Another test checks that each fits its place on a shelf and stays under 3,300 triangles.
 - **Rough goods**: on Low, shelves, stalls and crates use the same models with about half as many sides (`goods(id, true)`, `sides` in `models.ts`), 505 triangles on average instead of 1,243. Without them Low took about 38% longer per frame than 2.8.1 on full shelves; with them about the same (560 and 556 ms, drawn in software). Pictures always use the full models.
 - **Styles are global.** A rule for `td small` meant for the Goods page once covered the Buy buttons on the Upgrades page in small windows. Name the table in the rule, and look at every page after changing `style.css`.
+- **Crates in the yard** (`arrive` in `src/sim/yard.ts`): whatever arrives first fills crates of the same goods that stand on the yard's own places, up to 10. A crate put down anywhere else is left alone. Orders of the same goods never arrive within two ticks of each other, so they come one by one. A crate that only grows has no new id, so its sound comes from `yard` in `src/ui/heard.ts`.
+- **Would pay it** (`takers` in `src/sim/shop.ts`) must use the same numbers as `willing`; a test compares them. It counts the rival's prices only as the player last read them.
 - **The haggle window** (`src/ui/HagglePanel.tsx`): the scale must be drawn only from what the player knows, never from `maxPrice`. The talk and the list of items share one box of fixed height, so buttons stay put. It must fit the smallest window, 1180 by 700.
 - **Shadows of goods on shelves** come from plain blocks (`shadowOf`), not from the models. Without that a full shop costs twice the triangles.
 - **The rival** (`src/sim/rival.ts`) has its own dice, from the seed and the day, like the news. The share of visitors you lose is exactly the people in `rival.won`, who also never come in, so the two must stay together (`loyal` and `visit`). Following prices keeps your own markup in `rival.usual` and gives it back; anything that ends following must go through `unfollow`.
@@ -155,6 +159,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 
 ## Open
 
+- **Waiting on the owner**: whether the new Prices page is easier, whether "Would pay it" tells too much, and whether 2.11.0 may go to `main`.
 - **Waiting on the owner**: whether the haggle window in the middle suits them, as it covers the customer.
 - **Waiting on the owner**: whether the new Goods page is easier to order from, and how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.
 - **Waiting on the owner**: whether news and talk come at the right rate, and whether the split of class goods feels right.

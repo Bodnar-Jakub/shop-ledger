@@ -5,14 +5,14 @@ export const SOUNDS = ['coins', 'crate', 'lift', 'place', 'grumble', 'build', 'm
 export type SoundName = (typeof SOUNDS)[number]
 
 /** What can be heard, taken from the state, so the rules need not know about sound. */
-export interface Ears { day: number; sales: number; left: number; arrivals: number; held: number; upgrades: number; milestone: number; reports: number; deals: string; stopped: number; broken: number; crafted: number }
+export interface Ears { day: number; sales: number; left: number; arrivals: number; /** Units in crates. More may join a crate that stands there. */ yard: number; held: number; upgrades: number; milestone: number; reports: number; deals: string; stopped: number; broken: number; crafted: number }
 export function listen(s: GameState): Ears {
   const w = s.world!, newest = s.world!.crates.reduce((a, c) => Math.max(a, Number(c.id.slice(1)) || 0), 0)
   let broken = 0
   // Only today's entries are looked at, newest first.
   for (let i = s.ledger.length - 1; i >= 0 && dayOf(s.ledger[i].tick) === dayOf(s.tick); i--) if (s.ledger[i].cause.kind === 'broken' && !s.ledger[i].cause.note?.includes(' ate ')) broken++
   return {
-    day: dayOf(s.tick), sales: s.stats.sales, left: s.stats.leftQueue, arrivals: newest, held: w.hands?.qty ?? 0, upgrades: s.upgrades.length, milestone: s.campaign.milestone,
+    day: dayOf(s.tick), sales: s.stats.sales, left: s.stats.leftQueue, arrivals: newest, yard: w.crates.reduce((a, c) => a + c.qty, 0), held: w.hands?.qty ?? 0, upgrades: s.upgrades.length, milestone: s.campaign.milestone,
     reports: s.missionReports.at(-1)?.tick ?? 0, deals: s.opportunities.at(-1)?.id ?? '', stopped: w.helpers.filter(h => h.stopped).length, broken, crafted: s.crafted,
   }
 }
@@ -24,7 +24,7 @@ export function heard(a: Ears, b: Ears): SoundName[] {
   if (up('sales')) out.push('coins')
   if (up('left')) out.push('grumble')
   if (up('broken')) out.push('breakage')
-  if (b.arrivals > a.arrivals && b.held >= a.held) out.push('crate')
+  if ((b.arrivals > a.arrivals || (b.yard > a.yard && b.crafted === a.crafted)) && b.held >= a.held) out.push('crate')
   if (b.held > a.held) out.push('lift')
   if (b.held < a.held) out.push('place')
   if (b.milestone > a.milestone) out.push('milestone')

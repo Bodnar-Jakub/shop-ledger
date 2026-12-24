@@ -1,5 +1,5 @@
 import { Pic } from './Pic'
-import { byId, CATEGORIES, ITEMS } from '../sim/catalog'
+import { byId, type Category, ITEMS } from '../sim/catalog'
 import { classOf, TRADES } from '../sim/classes'
 import { FOLK } from '../sim/folk'
 import { wholesalePrice } from '../sim/market'
@@ -11,7 +11,7 @@ import type { GameState } from '../sim/types'
 import { onShelves } from '../sim/world'
 import { Chart } from './Chart'
 import { NumberField } from './fields'
-import { gold, percent, tint, title } from './format'
+import { gold, percent, tint } from './format'
 import { close, hear, send, ui } from './store'
 import { Only } from './Trades'
 
@@ -72,13 +72,10 @@ export function RivalCard({ s }: { s: GameState }) {
   </section>
 }
 
-/** Prices that keep just below theirs. Needs someone to read the board every morning. */
-export function Follow({ s }: { s: GameState }) {
-  const r = s.world!.rival
-  if (!rivalOpen(s)) return null
-  if (!s.upgrades.includes('scout')) return r.seen ? null : <p class="hint">{RIVAL.name} has opened down the street. Read the price board there, and their prices show here beside yours.</p>
-  return <fieldset class="tools"><legend>Stay just below {RIVAL.name}</legend>
-    {CATEGORIES.map(c => <label key={c}><input type="checkbox" aria-label={`Follow their ${c}`} checked={r.follow.includes(c)} onChange={e => send({ type: 'setFollow', category: c, on: e.currentTarget.checked })} /> {title(c)}</label>)}
-    <label title="The markup is never set lower than this">Never below, % <NumberField label="Lowest markup" width={46} value={r.floor} commit={t => send({ type: 'setFollowFloor', percent: t as never })} /></label>
-    <span class="hint">They answer by going lower still, which empties their purse, and yours. Your own markup returns when you untick it.</span></fieldset>
-}
+/** Keeping prices just below theirs needs someone to read the board every morning. */
+export const canFollow = (s: GameState) => rivalOpen(s) && s.upgrades.includes('scout')
+export const followed = (s: GameState, c: Category) => canFollow(s) && s.world!.rival.follow.includes(c)
+export const FollowBox = ({ s, kind }: { s: GameState; kind: Category }) => canFollow(s)
+  ? <label class="check" title={`Each morning this markup is set just below ${RIVAL.name}. Your own returns when you untick it.`}><input type="checkbox" aria-label={`Follow their ${kind}`} checked={followed(s, kind)} onChange={e => send({ type: 'setFollow', category: kind, on: e.currentTarget.checked })} /> Stay below rival</label> : null
+export const FollowFloor = ({ s }: { s: GameState }) => canFollow(s)
+  ? <label title={`When staying below ${RIVAL.name}, the markup is never set lower than this. They answer by going lower still, which empties their purse, and yours.`}>Never follow below, % <NumberField label="Lowest markup" width={46} value={s.world!.rival.floor} commit={t => send({ type: 'setFollowFloor', percent: t as never })} /></label> : null

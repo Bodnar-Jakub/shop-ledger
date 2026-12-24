@@ -9,15 +9,24 @@ import { CRATE_SIZE, incoming } from './world'
 /** Ticks before something bought from a deal reaches the yard. */
 export const CART = 60
 
-/** Goods are put down in the yard, a crate at a time. */
+/** How many places the yard has for crates before they share one. */
+const PLACES = 17
+/** Goods are put down in the yard, a crate at a time. What stands there with room for more of the same is filled first. */
 export function arrive(s: GameState, item: string, qty: number, unit: number, quiet = false): void {
   if (qty <= 0) return
   const w = s.world!
   addStock(s, item, qty, unit)
-  for (let left = qty; left > 0; left -= CRATE_SIZE) {
+  const yard = new Set(Array.from({ length: PLACES + 1 }, (_, i) => crateSpot(i).join()))
+  let left = qty
+  for (const c of w.crates) if (left > 0 && c.item === item && c.qty < CRATE_SIZE && yard.has(`${c.x},${c.z}`)) {
+    const n = Math.min(left, CRATE_SIZE - c.qty)
+    c.qty += n
+    left -= n
+  }
+  for (; left > 0; left -= CRATE_SIZE) {
     const used = new Set(w.crates.map(c => `${c.x},${c.z}`))
     let i = 0
-    while (i < 17 && used.has(crateSpot(i).join())) i++
+    while (i < PLACES && used.has(crateSpot(i).join())) i++
     const [x, z] = crateSpot(i)
     w.crates.push({ id: nextId(s, 'b'), item, qty: Math.min(left, CRATE_SIZE), x, z })
   }

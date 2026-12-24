@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { ITEMS } from '../src/sim/catalog'
 import { deserialize, serialize } from '../src/sim/save'
-import { applyShop, newShop, tickShop } from '../src/sim/shop'
+import { marketPrice } from '../src/sim/market'
+import { applyShop, newShop, takers, tickShop, willing } from '../src/sim/shop'
 import { addStock } from '../src/sim/stock'
 import type { GameState } from '../src/sim/types'
 import { SLOT_SIZE, SLOTS } from '../src/sim/stands'
@@ -186,5 +187,40 @@ test('random play never loses goods or breaks the books', () => {
     check(s)
     const sum = s.ledger.reduce((a, e) => a + e.amount, 0) + s.totals.reduce((a, e) => a + e.amount, 0)
     expect(s.gold).toBe(s.startGold + sum)
+  }
+})
+
+test('orders of the same goods come one by one and share a crate until it is full', () => {
+  const s = newShop(2), of = (id: string) => w(s).crates.filter(c => c.item === id).map(c => c.qty)
+  const seen: number[][] = [], order = (item: string, qty: number) => expect(applyShop(s, { type: 'order', item, qty }).ok).toBe(true)
+  order('twine', 1); order('twine', 1); order('twine', 1); order('herbs', 1)
+  for (let i = 0; i < 250; i++) { tickShop(s); const now = of('twine'); if (JSON.stringify(now) !== JSON.stringify(seen.at(-1) ?? [])) seen.push(now) }
+  expect(seen).toEqual([[1], [2], [3]])
+  expect(of('herbs')).toEqual([1])
+  order('twine', 9)
+  run(s, 200)
+  expect(of('twine')).toEqual([10, 2])
+  // What you put down somewhere else stays as you left it.
+  w(s).crates = w(s).crates.filter(c => c.item !== 'herbs'); w(s).crates.push({ id: 'z', item: 'herbs', qty: 1, x: 1, z: 2 })
+  order('herbs', 1)
+  run(s, 200)
+  expect(of('herbs')).toEqual([1, 1])
+  check(s)
+})
+
+test('the share who would pay a price is what customers really do', () => {
+  for (const day of [1, 20]) {
+    const s = newShop(5)
+    s.tick = (day - 1) * 720
+    const market = marketPrice(s, 'dagger')
+    let last = 1
+    for (const x of [0.9, 1.05, 1.15, 1.3]) {
+      const price = Math.round(market * x), guess = takers(s, 'dagger', price)
+      let yes = 0
+      for (let i = 0; i < 5000; i++) if (price <= market * willing(s)) yes++
+      expect(Math.abs(yes / 5000 - guess)).toBeLessThan(0.025)
+      expect(guess).toBeLessThan(last)
+      last = guess
+    }
   }
 })

@@ -135,6 +135,13 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 .lots { display: inline-flex; gap: 4px; } .lots button { display: grid; justify-items: center; min-width: 50px; padding: 3px 6px; line-height: 1.2; } .lots button:hover:not(:disabled) { background: var(--gold); color: #1c1207; } .lots button:hover:not(:disabled) small { color: inherit; } .lots small { font-size: 11px; }
 .bargain { display: flex; align-items: center; gap: 10px; }
 
+/* The Prices page: a card for each kind of goods, and a price you change where it stands. */
+.markups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; flex: none; } .markups section { display: grid; gap: 7px; align-content: start; padding: 8px 10px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; } .markups section.on { border-color: var(--gold); }
+.markups .kind { display: flex; align-items: center; background: none; border: 0; padding: 0; font-weight: 650; text-align: left; } .markups .kind:hover { color: var(--gold); } .markups .kind small { margin-left: auto; } .markups .check { font-size: 13px; gap: 6px; } .markups p { font-size: 13px; color: var(--dim); }
+.stepper { display: inline-flex; align-items: center; gap: 3px; } .stepper button { width: 26px; height: 28px; padding: 0; font-size: 16px; line-height: 1; } .stepper input.num { height: 28px; text-align: center; font-weight: 650; }
+.pricing { gap: 8px 16px; } .pricing .stepper { margin-left: 6px; }
+[aria-label="Prices"] td.text .pic { margin-right: 8px; } [aria-label="Prices"] .own { display: inline-grid; justify-items: center; gap: 1px; } [aria-label="Prices"] .own small, [aria-label="Prices"] .own button.auto { font-size: 12px; line-height: 1.3; } [aria-label="Prices"] .own button.auto { background: none; border: 0; padding: 0; color: var(--gold); text-decoration: underline; } [aria-label="Prices"] .fixed input.num { border-color: var(--gold); }
+
 /* The talk at the counter, in the middle of the screen. The well keeps its height, so no button moves while you talk. */
 .menu.middle { left: 0; right: 0; top: 62px; bottom: 12px; margin: auto; width: 620px; height: fit-content; max-height: calc(100% - 74px); padding: 16px 20px; box-shadow: 0 0 0 200vmax #0005, 0 18px 60px #000c, inset 0 1px 0 #ffdca014 !important; }
 @media (min-height: 1200px) { .menu.middle { zoom: 1.25; } }

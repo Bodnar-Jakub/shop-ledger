@@ -194,8 +194,9 @@ export function rivalNews(s: GameState): { title: string; text: string; tip: str
 export const rivalSale = (s: GameState) => { const { sale } = of(s); return sale && rivalOpen(s) && saleOn(s, sale.kind) ? sale : null }
 
 /** How much less someone will pay you, as a share of the market price, because they saw it cheaper there. */
-export function knock(s: GameState, id: string, unit: number): number {
-  const t = theirPrice(s, id)
+export const knock = (s: GameState, id: string, unit: number) => grudged(s, id, unit, theirPrice(s, id))
+/** The same for a price they are thought to ask. */
+export function grudged(s: GameState, id: string, unit: number, t: number | undefined): number {
   return t === undefined || t >= unit ? 0 : Math.min(0.05, (0.3 * (unit - t)) / marketPrice(s, id))
 }
 

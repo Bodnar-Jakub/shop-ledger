@@ -195,3 +195,15 @@ The owner asked to centre the haggle window and improve it. The rest was our cho
 - The first price suggested is now always a little above their offer (5%, at least 1). It used to equal the offer when that was above the market, so Counter did the same as Accept. It also counts an added item.
 - Items to add are a list with pictures, worth and cost, in place of a dropdown. It takes the place of the talk, so no button moves.
 - The rules of haggling did not change.
+
+## Crates that stack, and setting prices (2.11.0)
+
+The owner asked for two orders of one item to come one by one and stack in one box, and for a better page to set prices.
+
+- Anything arriving in the yard joins a crate of the same goods with room, up to 10. Loot and bought lots do too. Orders of the same goods placed at one moment, as when time is stopped, arrive about a second apart.
+- Prices are changed where they stand: type, or press - and +. This fixes the price, and "Fixed, undo" lets it follow the market again. The separate column for fixed prices is gone. A button undoes all of them.
+- Each kind of goods has a card with its markup, and one pair of buttons moves all of them. Pressing a card's name shows only that kind in the list.
+- "Would pay it" is new: the share of customers who would accept the price without haggling. It is worked out from the same rule they follow, with the furniture and the rival's prices as last read. The share for a whole kind stands on its card. No price is suggested: weighing profit against buyers is the game.
+- With the scout, "Stay below rival" is a tick on each card. While it is on, that markup cannot be changed by hand, as it was overwritten every morning anyway.
+- What you paid is now always shown, not only with Advanced stats.
+- Balance, automated player, middle of 16 games: 75 days, against 73.5 for 2.10.0 on the same games. That is within luck.

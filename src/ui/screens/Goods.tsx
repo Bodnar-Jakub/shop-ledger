@@ -19,7 +19,7 @@ import { send, ui } from '../store'
 import { type Column, Table } from '../Table'
 
 /** The goods that stand for their kind on the buttons above the list. */
-const FACES: Record<Category, string> = { weapons: 'steel_sword', armor: 'plate', potions: 'healing', food: 'cheese', materials: 'iron', curios: 'jade_mask' }
+export const FACES: Record<Category, string> = { weapons: 'steel_sword', armor: 'plate', potions: 'healing', food: 'cheese', materials: 'iron', curios: 'jade_mask' }
 const LOTS = [1, 5, 10]
 /** Fewer days of goods than this count as running low. Orders take part of a day, and the shelves need filling. */
 const LOW = 1.5
@@ -71,7 +71,7 @@ export function Goods({ s }: { s: GameState }) {
   ]
   const used = s.shop.capacity - space, pick = (to: typeof only) => () => setOnly(only === to ? null : to)
   // Orders of the same goods that arrive together count as one.
-  const way = w.deliveries.reduce<{ item: string; qty: number; at: number }[]>((all, d) => { const same = all.find(x => x.item === d.item && Math.abs(x.at - d.at) < 15); if (same) same.qty += d.qty; else all.push({ item: d.item, qty: d.qty, at: d.at }); return all }, [])
+  const way = w.deliveries.reduce<{ item: string; qty: number; at: number; last: number }[]>((all, d) => { const same = all.find(x => x.item === d.item && Math.abs(x.last - d.at) < 15); if (same) { same.qty += d.qty; same.last = Math.max(same.last, d.at) } else all.push({ item: d.item, qty: d.qty, at: d.at, last: d.at }); return all }, [])
   const takes = `reach the yard after about ${Math.round(deliveryTime(s) / 60 * 10) / 10} hours`
   return <>
     <div class="kinds goods" role="group" aria-label="Which goods to show">
