@@ -6,7 +6,7 @@ import { avgCost } from '../sim/stock'
 import type { GameState } from '../sim/types'
 import { inStore } from '../sim/world'
 import { gold, name } from './format'
-import { changed, close, send, setSpeed, ui, useUi } from './store'
+import { beginStrikes, close, endStrikes, send, setSpeed, ui, useUi } from './store'
 
 const STRIKES = 3
 /** How well a strike landed: 1 at the heart of the zone, 0 outside it. */
@@ -21,7 +21,6 @@ function Timing({ verb, done }: { verb: string; done(skill: number): void }) {
   const now = useRef({ t: 0, at: 0, scores: [] as number[], target })
   now.current.target = target
   useEffect(() => {
-    if (!ui.speed) setSpeed(ui.held || ui.resume)
     let frame = 0, before = performance.now()
     const loop = (t: number) => {
       const s = now.current
@@ -33,18 +32,17 @@ function Timing({ verb, done }: { verb: string; done(skill: number): void }) {
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
-    ui.strike = () => {
+    beginStrikes(() => {
       const s = now.current
       if (!ui.speed) return setSpeed(ui.resume)
       if (s.scores.length >= STRIKES) return
       const score = strikeScore(s.at, s.target)
       s.scores.push(score)
       setLast(score > 0.9 ? 'Perfect' : score > 0.5 ? 'Good' : score > 0 ? 'Just about' : 'Missed')
-      if (s.scores.length === STRIKES) { ui.strike = null; done(s.scores.reduce((a, b) => a + b, 0) / STRIKES) }
+      if (s.scores.length === STRIKES) done(s.scores.reduce((a, b) => a + b, 0) / STRIKES)
       else { setStep(s.scores.length); setTarget(0.2 + Math.random() * 0.6) }
-    }
-    changed()
-    return () => { cancelAnimationFrame(frame); ui.strike = null }
+    })
+    return () => cancelAnimationFrame(frame)
   }, [])
   const band = (half: number) => ({ left: `${(target - half) * 100}%`, width: `${half * 200}%` })
   return <div class="timing"><p>{verb} {step + 1} of {STRIKES}. Press <kbd>E</kbd> when the line crosses the bright gold. {last && <b>{last}.</b>}</p>
@@ -57,8 +55,8 @@ export function Workbench({ s, forge }: { s: GameState; forge: boolean }) {
   const [making, setMaking] = useState<string | null>(null)
   const title = forge ? 'Forge' : 'Potion bench'
   if (making) return <div class="menu" role="dialog" aria-label={title}><h3>{name(making)}</h3>
-    <Timing verb={forge ? 'Strike' : 'Stir'} done={skill => { send({ type: 'craft', item: making, skill }); setMaking(null) }} />
-    <button onClick={() => { ui.strike = null; setMaking(null) }}>Give up</button><p class="hint">Materials are only used when you finish.</p></div>
+    <Timing verb={forge ? 'Strike' : 'Stir'} done={skill => { send({ type: 'craft', item: making, skill }); endStrikes(); setMaking(null) }} />
+    <button onClick={() => { endStrikes(); setMaking(null) }}>Give up</button><p class="hint">Your materials are set aside, and only used when you finish.</p></div>
   const list = RECIPES.filter(i => atForge(i.id) === forge)
   return <div class="menu" role="dialog" aria-label={title}><h3>{title}</h3>
     <p class="hint">Good timing makes finer goods that sell for up to {Math.round(quality(1) * 100)}% more. Bad timing never spoils anything.</p>
@@ -68,7 +66,7 @@ export function Workbench({ s, forge }: { s: GameState; forge: boolean }) {
       return <li key={i.id} class="recipe"><span><b>{i.name}</b> sells for about {gold(marketPrice(s, i.id))}
         <small>{Object.entries(i.recipe!).map(([m, n]) => <span key={m} class={inStore(s, m) < n ? 'neg' : ''}>{n} {name(m)} ({inStore(s, m)}) </span>)}</small>
         <small>Materials cost about {gold(cost)}{fine.length > 0 && `. In stock: ${fine.map(qualityName).join(', ')}`}</small></span>
-        <button class="small" aria-label={`Make ${i.name}`} disabled={!!why} title={why} onClick={() => setMaking(i.id)}>Make</button></li>
+        <button class="small" aria-label={`Make ${i.name}`} disabled={!!why} title={why} onClick={() => { if (send({ type: 'beginCraft', item: i.id })) setMaking(i.id) }}>Make</button></li>
     })}</ul>
     <p class="hint">Numbers in brackets are what you have in the storeroom. Carry materials there first.</p>
     <button onClick={close}>Close</button></div>
@@ -80,7 +78,7 @@ export function Mend({ s, id }: { s: GameState; id: string }) {
   useEffect(() => { if (!g) close() }, [!g])
   if (!g) return null
   return <div class="menu" role="dialog" aria-label="Mend"><h3>Mend {g.name}</h3>
-    {on ? <Timing verb="Tap" done={skill => { if (send({ type: 'mend', helper: id, skill })) close(); else setOn(false) }} />
+    {on ? <Timing verb="Tap" done={skill => { if (send({ type: 'mend', helper: id, skill })) close(); else { endStrikes(); setOn(false) } }} />
       : <><p>{Math.round(g.wear)}% worn. Golems slow down above 50% and stop at 100%. Parts cost {PARTS_COST} gold, and good timing mends more.</p><button class="primary" disabled={s.gold < PARTS_COST} onClick={() => setOn(true)}>Start</button></>}
     <button onClick={close}>Close</button></div>
 }

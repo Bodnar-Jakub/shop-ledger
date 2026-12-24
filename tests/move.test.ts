@@ -3,6 +3,8 @@ import { INSIDE, SHELVES, START, type Point, WALLS } from '../src/sim/layout'
 import { applyShop, newShop, tickShop } from '../src/sim/shop'
 import { cameraRoom, cameraSide, cameraSpot, colliders, move } from '../src/three/move'
 import { bestTarget, targets } from '../src/three/targets'
+import { suggested } from '../src/sim/shop'
+import { wallsOf } from '../src/sim/paths'
 
 const step = (p: Point, dx: number, dz: number, n: number, s = newShop(1)): Point => { const c = colliders(s); for (let i = 0; i < n; i++) p = move(p, dx, dz, c); return p }
 const hits = (p: Point, s = newShop(1)) => colliders(s).some(r => p[0] > r.x0 - 0.29 && p[0] < r.x1 + 0.29 && p[1] > r.z0 - 0.29 && p[1] < r.z1 + 0.29)
@@ -95,4 +97,34 @@ test('shelves cannot be used through a wall', () => {
   applyShop(s, { type: 'takeCrate', crate: s.world!.crates[0].id })
   for (const p of [[2, -4.5], [-3, -4.5]] as Point[]) expect(bestTarget(targets(s), p, [0, 1])?.id ?? '').not.toMatch(/^shelf/)
   for (const p of [[2, -2.6], [-3, -2.6]] as Point[]) expect(bestTarget(targets(s), p, [0, -1])?.id).toMatch(/^shelf/)
+})
+
+// Found in review
+
+test('a worn golem at the till never takes E from a waiting customer', () => {
+  const s = newShop(3)
+  s.gold = 9999
+  for (const id of ['nook', 'supplier1', 'workshop', 'golems']) applyShop(s, { type: 'upgrade', id })
+  applyShop(s, { type: 'buildGolem' })
+  for (let i = 0; i < 5000 && !targets(s).some(t => t.id === 'counter'); i++) tickShop(s)
+  const g = s.world!.helpers[0]
+  Object.assign(g, { wear: 60, path: [[3.5, 0]], t0: s.tick, t1: s.tick })
+  expect(targets(s).some(t => t.id === g.id)).toBe(true)
+  for (let z = -0.4; z < 2; z += 0.2) expect(bestTarget(targets(s), [3.9, z], [-1, 0])?.id, `z ${z}`).toBe('counter')
+  s.world!.customers = []
+  expect(bestTarget(targets(s), [3.9, 0], [-1, 0])?.id).toBe(g.id)
+})
+test('things can be reached through the open workshop doorway', () => {
+  const s = newShop(3)
+  s.gold = 9999
+  s.world!.crates = [{ id: 'b99', item: 'bread', qty: 1, x: -6.9, z: -6.4 }]
+  const look = () => bestTarget(targets(s), [-5.8, -6.4], [-1, 0], wallsOf(s))?.id
+  expect(look()).not.toBe('b99')
+  for (const id of ['supplier1', 'workshop']) applyShop(s, { type: 'upgrade', id })
+  expect(look()).toBe('b99')
+})
+test('the suggested price for fine work is never below what they already offer', () => {
+  const s = newShop(3)
+  expect(suggested(s, { side: 'sell', item: 'healing', offer: 48 }, 0.5)).toBeGreaterThanOrEqual(48)
+  expect(suggested(s, { side: 'sell', item: 'healing', offer: 20 }, 0)).toBeLessThan(38)
 })

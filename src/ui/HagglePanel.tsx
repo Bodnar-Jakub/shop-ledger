@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { ITEMS } from '../sim/catalog'
 import type { Haggle } from '../sim/haggle'
 import { marketPrice } from '../sim/market'
+import { suggested, worthWith } from '../sim/shop'
 import { available, avgCost } from '../sim/stock'
 import type { GameState } from '../sim/types'
 import { Draft } from './fields'
@@ -25,10 +26,10 @@ export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
   const send = haggling(s, h)
   const tag = s.world!.customers.find(c => c.haggle === h.id)?.unit ?? h.clerkPrice
   const selling = h.side === 'sell'
-  const market = marketPrice(s, h.item)
+  const bonus = s.world!.customers.find(c => c.haggle === h.id)?.fine[0] ?? 0, market = worthWith(s, h.item, bonus)
   const [price, setPrice] = useState('')
   const [extra, setExtra] = useState('')
-  useEffect(() => { setPrice(String(Math.round((h.offer + market) / 2))) }, [h.id, h.offer])
+  useEffect(() => { setPrice(String(suggested(s, h, bonus))) }, [h.id, h.offer])
   const extras = ITEMS.filter(i => i.id !== h.item && available(s, i.id) > 0 && marketPrice(s, i.id) <= market)
   const counter = () => send({ type: 'haggleCounter', id: h.id, price: price as never })
   return (
@@ -39,7 +40,7 @@ export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
         <dt>Patience</dt><dd aria-label={`${h.patience} left`}>{'●'.repeat(h.patience)}{'○'.repeat(Math.max(0, 3 - h.patience))}</dd>
         {selling && <><dt>You paid</dt><dd>{gold(avgCost(s, h.item))}</dd></>}
         <dt>Price tag</dt><dd>{gold(tag)}</dd>
-        <dt>Market</dt><dd>about {gold(market)}</dd>
+        <dt>Market</dt><dd>about {gold(marketPrice(s, h.item))}{bonus > 0 && `, or ${gold(market)} for work this fine`}</dd>
         {h.bundle && <><dt>Added</dt><dd>{name(h.bundle)}</dd></>}
       </dl>
       <div class="row">

@@ -4,7 +4,7 @@ import { post } from './ledger'
 import { log } from './log'
 import { hasWorkshop } from './paths'
 import { nextId } from './state'
-import { addStock, space, takeStock } from './stock'
+import { addStock, release, reserve, space, takeStock } from './stock'
 import { fail, type GameState, OK, type Result } from './types'
 import { CRATE_SIZE, incoming, inStore } from './world'
 
@@ -44,10 +44,27 @@ export function make(s: GameState, id: string, bonus: number): void {
   s.crafted++
 }
 
-export function craftByHand(s: GameState, id: string, skill: number): Result {
+/** Sets materials aside, so nobody uses them up while the player works. */
+export function beginCraft(s: GameState, id: string): Result {
+  if (s.world!.making) return fail('You are already making something.')
   const why = missing(s, id)
   if (why) return fail(why)
+  for (const [m, n] of Object.entries(byId(id).recipe!)) reserve(s, m, n)
+  s.world!.making = id
+  return OK
+}
+export function giveUp(s: GameState): Result {
+  const id = s.world!.making
+  if (id) for (const [m, n] of Object.entries(byId(id).recipe!)) release(s, m, n)
+  s.world!.making = null
+  return OK
+}
+
+export function craftByHand(s: GameState, id: string, skill: number): Result {
   if (!goodSkill(skill)) return fail('That did not work.')
+  if (s.world!.making === id) giveUp(s)
+  const why = missing(s, id)
+  if (why) return fail(why)
   const bonus = quality(skill)
   make(s, id, bonus)
   log(s, 'good', `You made a ${byId(id).name}: ${qualityName(bonus)}${bonus ? `, worth ${Math.round(bonus * 100)}% more` : ''}`)

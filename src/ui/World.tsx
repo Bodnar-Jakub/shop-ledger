@@ -12,6 +12,7 @@ function onDown(e: KeyboardEvent): void {
   if (e.code === 'Tab') { e.preventDefault(); if (e.repeat || ui.guide >= 0) return; if (ui.panel?.kind === 'ledger') close(); else open({ kind: 'ledger' }); return }
   if (typing(e)) return
   if (ui.strike && (e.code === 'KeyE' || e.code === 'Space')) { e.preventDefault(); if (!e.repeat) ui.strike(); return }
+  if (ui.panel && performance.now() < ui.calm && (e.code === 'KeyE' || e.code === 'Space')) { e.preventDefault(); return }
   const v = view.current
   if (e.code === 'Escape' && ui.panel) close()
   else if (ui.panel?.kind === 'ledger' && /^Digit[1-7]$/.test(e.code)) show(SCREENS[Number(e.code[5]) - 1])
@@ -42,6 +43,7 @@ export function World() {
     const locked = () => document.pointerLockElement === el
     const move = (e: MouseEvent) => { if (locked() || dragging) { const k = 0.0005 * ui.options.mouse; v.look(e.movementX * k, e.movementY * k) } }
     const down = () => {
+      if (ui.strike) return ui.strike()
       if (!steering()) return
       if (!ui.speed) return togglePause()
       if (locked()) return useTarget()

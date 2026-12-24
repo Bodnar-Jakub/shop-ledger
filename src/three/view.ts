@@ -143,7 +143,7 @@ export class GameView {
   }
 
   /** What E would act on this very moment, not when the last frame was drawn. */
-  retarget(s: GameState): Target | null { return (this.target = bestTarget(targets(s), this.position, this.face())) }
+  retarget(s: GameState): Target | null { return (this.target = bestTarget(targets(s), this.position, this.face(), wallsOf(s))) }
 
   private aim(s: GameState): void {
     const t = this.retarget(s)

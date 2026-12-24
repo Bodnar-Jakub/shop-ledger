@@ -60,9 +60,11 @@ export interface World {
   /** What an overseer has helpers do first. */
   priorities: Job[]
   leaveHaggles: boolean
+  /** What the player is making. Its materials are set aside. */
+  making: string | null
 }
 export const NEW_WORLD = (): Omit<World, 'shelves' | 'crates' | 'deliveries' | 'hands' | 'carry' | 'fame' | 'suppliers' | 'boots' | 'customers'> =>
-  ({ helpers: [], candidates: [], slots: 0, crafts: {}, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true })
+  ({ helpers: [], candidates: [], slots: 0, crafts: {}, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null })
 
 const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
 /** Units out of the storeroom but not in a customer's arms. Those are reserved. */

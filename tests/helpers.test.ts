@@ -276,3 +276,71 @@ test('random play with a full crew keeps goods, books and saves right', () => {
     expect(s.gold).toBe(s.startGold + 50_000 - s.startGold + s.ledger.reduce((a, e) => a + e.amount, 0) + s.totals.reduce((a, e) => a + e.amount, 0))
   }
 })
+
+// Found in review
+
+test('a golem that stops puts its load down, so others can carry on', () => {
+  for (const why of ['worn', 'coal'] as const) {
+    const s = shop(20, 'nook', 'beds', 'supplier1', 'workshop', 'golems')
+    const g = golem(s, 'carry')
+    goblin(s, 'carry')
+    w(s).shelves[0] = [null, null, null, null, null, null]; w(s).crates = []
+    addStock(s, 'bread', 30, 3)
+    g.hands = { item: 'bread', qty: 5 }; g.task = null; g.until = 0
+    if (why === 'worn') g.wear = 100
+    else g.fuel = 0
+    run(s, 120, () => check(s))
+    expect(g.stopped).toBe(why)
+    expect(g.hands).toBeNull()
+    expect(onShelves(s, 'bread')).toBeGreaterThan(0)
+  }
+})
+test('hagglers pay helpers for fine work too', () => {
+  const paid: number[] = []
+  for (let seed = 0; seed < 25; seed++) {
+    const s = shop(seed, 'nook', 'training')
+    ok(s, { type: 'setLeaveHaggles', on: false })
+    addStock(s, 'healing', 10, 5); w(s).shelves[0] = [{ item: 'healing', qty: 10 }, null, null, null, null, null]
+    w(s).fine.healing = Array(10).fill(0.5)
+    goblin(s, 'counter')
+    const seen = new Set<string>()
+    let market = 0
+    run(s, 1400, () => { for (const c of w(s).customers) if (c.haggles && c.item === 'healing' && c.fine.length) { seen.add(c.name); market = c.unit / 1.5 } })
+    for (const e of s.ledger) if (e.cause.clerk && e.cause.item === 'healing' && [...seen].length && market) paid.push(e.amount / e.cause.qty! / market)
+  }
+  expect(paid.length).toBeGreaterThan(10)
+  expect(paid.sort((a, b) => a - b)[Math.floor(paid.length * 0.1)]).toBeGreaterThan(1.2)
+})
+test('materials are set aside while you craft', () => {
+  const s = shop(21, 'nook', 'supplier1', 'workshop', 'tools')
+  addStock(s, 'iron', 1, 7); addStock(s, 'leather', 1, 7)
+  ok(s, { type: 'setCraft', item: 'dagger', target: 50 })
+  goblin(s, 'craft')
+  ok(s, { type: 'beginCraft', item: 'dagger' })
+  no(s, { type: 'beginCraft', item: 'iron_sword' })
+  run(s, 100, () => check(s))
+  expect(s.stock.iron.qty).toBe(1)
+  ok(s, { type: 'craft', item: 'dagger', skill: 1 })
+  expect(s.stock.iron?.qty ?? 0).toBe(0)
+  expect(w(s).making).toBeNull()
+  addStock(s, 'iron', 1, 7); addStock(s, 'leather', 1, 7)
+  ok(s, { type: 'beginCraft', item: 'dagger' }); ok(s, { type: 'giveUp' })
+  expect([inStore(s, 'iron'), inStore(s, 'leather'), w(s).making]).toEqual([1, 1, null])
+})
+test('damaged helper data is refused, not opened', () => {
+  const s = shop(22, 'nook', 'supplier1', 'workshop')
+  goblin(s, 'carry')
+  run(s, 30)
+  expect(deserialize(serialize(s)).ok).toBe(true)
+  const bad: ((x: any, h: any) => void)[] = [
+    x => { x.helpers = null }, x => { x.helpers = 'x' }, x => { x.helpers = [null] }, x => { x.helpers = [{}] }, x => { x.crafts = null }, x => { x.fine = null }, x => { x.hidden = null },
+    x => { x.crafts = { nonsense: 3 } }, x => { x.fine = { dagger: 3 } }, x => { x.priorities = ['carry'] }, x => { x.candidates = [{}] }, x => { x.making = 'nonsense' }, x => { x.slots = null },
+    (_, h) => { delete h.path }, (_, h) => { h.path = [] }, (_, h) => { h.path = [[null, 1]] }, (_, h) => { h.hands = { item: 'nonsense', qty: 1 } }, (_, h) => { h.quirk = 'nonsense' }, (_, h) => { h.speed = null }, (_, h) => { h.job = 'dance' },
+    (_, h) => { h.task = { do: 'shelve', shelf: 9 } }, (_, h) => { h.task = { do: 'craft', item: 'nonsense' } }, (_, h) => { h.task = { do: 'dance' } },
+  ]
+  for (const f of bad) {
+    const d = JSON.parse(serialize(s))
+    f(d.world, d.world.helpers[0])
+    expect(deserialize(JSON.stringify(d)).ok, String(f)).toBe(false)
+  }
+})

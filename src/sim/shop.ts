@@ -1,7 +1,7 @@
 import { applyCampaign, type CampaignCommand, checkBankruptcy } from './campaign'
 import { byId, type Category, isItem, ITEMS } from './catalog'
 import { NAMES } from './clerks'
-import { craftByHand, mendByHand } from './craft'
+import { beginCraft, craftByHand, giveUp, mendByHand } from './craft'
 import { applyLoan, type LoanCommand, payBills } from './costs'
 import { sell, wantedCategory, willingness } from './customers'
 import { newGame } from './engine'
@@ -30,6 +30,8 @@ export type WorldCommand =
   | { type: 'unshelve'; shelf: number; slot: number }
   | { type: 'serve' }
   | { type: 'craft'; item: string; skill: number }
+  | { type: 'beginCraft'; item: string }
+  | { type: 'giveUp' }
   | { type: 'mend'; helper: string; skill: number }
   | { type: 'upgrade'; id: string }
 export type ShopCommand = WorldCommand | HaggleCommand | LoanCommand | HelperCommand
@@ -279,6 +281,14 @@ export function letGo(s: GameState, c: Customer, sold: boolean): void {
   leave(s, c, sold ? 'happy' : 'none')
 }
 
+/** What the thing being haggled over is worth, counting how well it was made. */
+export const worthWith = (s: GameState, item: string, bonus: number) => Math.round(marketPrice(s, item) * (1 + bonus))
+/** A sensible first counter: halfway to its worth, but never less than they already offer. */
+export const suggested = (s: GameState, h: { side: string; item: string; offer: number }, bonus: number) => {
+  const half = Math.round((h.offer + worthWith(s, h.item, bonus)) / 2)
+  return h.side === 'sell' ? Math.max(h.offer, half) : half
+}
+
 export const atCounter = (s: GameState) => s.world!.customers.find(c => c.place === 0 && c.state === 'queue')
 
 function serve(s: GameState): Result {
@@ -408,6 +418,8 @@ function applyWorld(s: GameState, c: WorldCommand): Result {
     }
     case 'serve': return serve(s)
     case 'craft': return craftByHand(s, c.item, c.skill)
+    case 'beginCraft': return beginCraft(s, c.item)
+    case 'giveUp': return giveUp(s)
     case 'mend': return mendByHand(s, c.helper, c.skill)
     case 'upgrade': {
       const u = ALL_UPGRADES.find(x => x.id === c.id)

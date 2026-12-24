@@ -14,3 +14,21 @@
 - You can walk through barrels.
 - A very slow graphics setup starts without a warning.
 - The 2D game (build-game branch): loading from the bankruptcy screen can replace the healthy backup with a failing save. Fixed here only.
+
+## Part 2
+
+Rulings, each with what it costs if wrong:
+- The Overseer's bell was built now, not later: it is stage 5 of the approved automation table. No cost.
+- Fine quality only raises the sale price of single pieces, tracked beside the stock. It does not affect champion gear yet.
+- A helper's "worth" is an estimate giving 40% of the margin to carrying and 40% to selling. The numbers may feel off.
+- Early helper upgrades were made cheaper, because a paced automated player showed hiring only broke even. Helpers may feel too strong for slow players.
+- From the final review, findings 1 to 10 were fixed, each with a test that failed first (4 to 10 were graded minor by the reviewer).
+
+Deferred minors:
+- A goblin mends a golem where it stood when the goblin set out, even if it has walked on.
+- Helpers can clip furniture when a crate stands in a tight corner. They never cross walls.
+- Reports by seller count spoilage under "You", and shorten the name of a dismissed golem to its first word.
+- Materials already on shelves are not brought back when added to the craft list, and still count toward "Keep".
+- A resting golem still burns one piece of coal, and can report being out of it.
+- Log lines say "a" before every name ("a Iron sword"). "Short of materials" also shows when the craft target is met.
+- A few tiny markers are not freed from graphics memory.

@@ -75,6 +75,7 @@ test('walk to the workshop, craft with timed strikes, and mend a golem', async (
   }, ['nook', 'supplier1', 'workshop', 'golems'])
   const { app, page, errors } = await launch(data)
   await page.getByRole('button', { name: /^Continue/ }).click()
+  await page.keyboard.press('Digit1')
   await walkTo(page, [3.9, -1.5], [-0.3, -1.5], [-0.3, -6.4], [-5.2, -6.4])
   await faceUntil(page, 'KeyA', /Mend /)
   await page.keyboard.press('KeyE')

@@ -335,7 +335,7 @@ function sellFor(s: GameState, h: Helper, slip: boolean): void {
   release(s, item, c.qty)
   let unit = c.unit * (QUIRKS[h.quirk].price ?? 1)
   if (c.haggles) {
-    const most = marketPrice(s, item) * between(s, 0.9, 1.05)
+    const most = marketPrice(s, item) * (1 + (c.fine[0] ?? 0)) * between(s, 0.9, 1.05)
     if (floorPrice(s, item) > most * 1.1) { log(s, 'info', `No deal between ${h.name} and ${c.name}`); return letGo(s, c, false) }
     unit = Math.max(floorPrice(s, item), Math.min(unit, most))
   }
@@ -349,13 +349,21 @@ function sellFor(s: GameState, h: Helper, slip: boolean): void {
   letGo(s, c, true)
 }
 
+/** What a stopped golem holds would otherwise be out of everyone's reach. */
+function putLoadDown(s: GameState, h: Helper): void {
+  if (!h.hands) return
+  const [x, z] = at(s, h)
+  s.world!.crates.push({ id: nextId(s, 'b'), ...h.hands, x, z })
+  h.hands = null
+}
+
 function power(s: GameState, h: Helper): boolean {
   if (h.kind !== 'golem') return true
   h.stopped = h.wear >= 100 ? 'worn' : ''
-  if (h.stopped) return false
+  if (h.stopped) { putLoadDown(s, h); return false }
   if (h.fuel > 0) return true
   // From the storeroom or straight out of a crate, or one that stopped could never fetch its own.
-  if (available(s, 'coal') < 1) { h.stopped = 'coal'; return false }
+  if (available(s, 'coal') < 1) { h.stopped = 'coal'; putLoadDown(s, h); return false }
   const cost = takeStock(s, 'coal', 1)
   settle(s, 'coal')
   post(s, 0, { kind: 'coal', item: 'coal', qty: 1, cogs: cost, ref: h.id, note: `Coal for ${h.name}` })
@@ -409,4 +417,25 @@ export function tickHelpers(s: GameState): void {
 export function helperStats(s: GameState, h: Helper): { jobs: number; worth: number; cost: number } {
   const days = Math.max(0.25, (s.tick - h.since) / 720)
   return { jobs: h.done / days, worth: h.worth / days, cost: h.wage + h.spent / days }
+}
+
+const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x)
+const isMap = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
+const TASKS: Record<string, (t: any, shelves: number) => boolean> = {
+  take: t => typeof t.crate === 'string', fetch: t => isItem(t.item), shelve: (t, n) => Number.isInteger(t.shelf) && t.shelf >= 0 && t.shelf < n, stow: () => true,
+  serve: t => typeof t.customer === 'string', craft: t => isItem(t.item) && !!byId(t.item).recipe, repair: t => typeof t.helper === 'string', wait: () => true,
+}
+function helperFits(h: any, shelves: number): boolean {
+  return isMap(h) && ['id', 'name'].every(k => typeof h[k] === 'string') && (h.kind === 'goblin' || h.kind === 'golem') && Object.hasOwn(QUIRKS, String(h.quirk)) && [...JOBS, 'any', 'rest'].includes(h.job as Job)
+    && ['look', 'speed', 'load', 'error', 'wage', 't0', 't1', 'until', 'fuel', 'wear', 'since', 'done', 'worth', 'spent'].every(k => num(h[k])) && ['', 'coal', 'worn'].includes(h.stopped as string)
+    && Array.isArray(h.path) && h.path.length > 0 && h.path.every(p => Array.isArray(p) && p.length === 2 && p.every(num))
+    && (h.hands === null || (isMap(h.hands) && isItem(h.hands.item as string) && num(h.hands.qty)))
+    && (h.task === null || (isMap(h.task) && Object.hasOwn(TASKS, String(h.task.do)) && TASKS[String(h.task.do)](h.task, shelves)))
+}
+/** Whether everything part 2 added to a save can be trusted. */
+export function helpersFit(w: any): boolean {
+  const all = (x: unknown, ok: (id: string, v: any) => boolean) => isMap(x) && Object.entries(x).every(([k, v]) => ok(k, v))
+  return [w.helpers, w.candidates].every(x => Array.isArray(x) && x.every(h => helperFits(h, w.shelves.length))) && num(w.slots) && typeof w.leaveHaggles === 'boolean'
+    && all(w.crafts, (k, v) => isItem(k) && !!byId(k).recipe && num(v)) && all(w.hidden, k => isItem(k)) && all(w.fine, (k, v) => isItem(k) && Array.isArray(v) && v.every(num))
+    && Array.isArray(w.priorities) && w.priorities.length === JOBS.length && JOBS.every(j => w.priorities.includes(j)) && (w.making === null || (isItem(w.making) && !!byId(w.making).recipe))
 }

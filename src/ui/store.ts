@@ -49,6 +49,10 @@ export const ui = {
   captured: false,
   /** While timing strikes, E, Space and clicks go here. */
   strike: null as (() => void) | null,
+  /** How time stood before the timing began. */
+  before: null as { speed: Speed; held: Speed } | null,
+  /** Until then, a last press meant for the timing does nothing else. */
+  calm: 0,
 }
 export const view = { current: null as GameView | null }
 
@@ -102,7 +106,26 @@ export function capture(): void {
   if (steering()) void Promise.resolve(document.querySelector<HTMLCanvasElement>('canvas.world')?.requestPointerLock()).catch(() => {})
 }
 
+/** The timing needs time to run, whatever stopped it. */
+export function beginStrikes(strike: () => void): void {
+  ui.before = { speed: ui.speed, held: ui.held }
+  if (!ui.speed) { ui.speed = ui.held || ui.resume; ui.held = 0 }
+  ui.strike = strike
+  changed()
+}
+/** Leaves time as it was before, at the speed chosen since, or stopped if the player stopped it. */
+export function endStrikes(): void {
+  const b = ui.before
+  ui.strike = ui.before = null
+  if (!b) return
+  ui.calm = performance.now() + 700
+  if (!b.speed) { if (b.held) ui.held = ui.speed; ui.speed = 0 }
+  if (ui.game?.world!.making) applyShop(ui.game, { type: 'giveUp' })
+  changed()
+}
+
 export function open(panel: Panel): void {
+  endStrikes()
   ui.panel = panel
   view.current?.still()
   document.exitPointerLock?.()
@@ -110,8 +133,8 @@ export function open(panel: Panel): void {
   changed()
 }
 export function close(): void {
+  endStrikes()
   ui.panel = null
-  ui.strike = null
   if (ui.held) { ui.speed = ui.held; ui.held = 0 }
   capture()
   changed()
@@ -135,7 +158,8 @@ export function putDown(): void {
 }
 
 function begin(s: GameState): void {
-  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, notice: null, wonSeen: s.campaign.mode === 'endless', screen: 'Goods' })
+  if (s.world!.making) applyShop(s, { type: 'giveUp' })
+  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, before: null, notice: null, wonSeen: s.campaign.mode === 'endless', screen: 'Goods' })
   view.current?.reset()
 }
 export function start(seed: number): void {
@@ -144,7 +168,7 @@ export function start(seed: number): void {
   ui.guide = 0
   changed()
 }
-export function leave(): void { save('auto', true); Object.assign(ui, { game: null, speed: 0, held: 0, panel: null }); changed() }
+export function leave(): void { save('auto', true); Object.assign(ui, { game: null, speed: 0, held: 0, panel: null, strike: null, before: null }); changed() }
 
 export function listSaves(): SaveInfo[] { try { return saves.list() } catch { return [] } }
 export function save(slot: string, quiet = false): void {
