@@ -372,10 +372,10 @@ export function letGo(s: GameState, c: Customer, sold: boolean): void {
 
 /** What the thing being haggled over is worth, counting how well it was made. */
 export const worthWith = (s: GameState, item: string, bonus: number) => Math.round(marketPrice(s, item) * (1 + bonus))
-/** A sensible first counter: halfway to its worth, but never less than they already offer. */
-export const suggested = (s: GameState, h: { side: string; item: string; offer: number }, bonus: number) => {
-  const half = Math.round((h.offer + worthWith(s, h.item, bonus)) / 2)
-  return h.side === 'sell' ? Math.max(h.offer, half) : half
+/** A sensible next counter: halfway to its worth, with anything added, but always a little above what they already offer. */
+export const suggested = (s: GameState, h: { item: string; offer: number; bundle?: string }, bonus: number) => {
+  const worth = worthWith(s, h.item, bonus) + (h.bundle ? marketPrice(s, h.bundle) : 0)
+  return Math.max(h.offer + Math.max(1, Math.round(h.offer * 0.05)), Math.round((h.offer + worth) / 2))
 }
 
 export const atCounter = (s: GameState) => s.world!.customers.find(c => c.place === 0 && c.state === 'queue')

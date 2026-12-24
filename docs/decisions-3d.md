@@ -183,3 +183,15 @@ The owner asked for a more intuitive ordering page, little pictures of the items
 - Buttons above the list show one kind of goods, or what is running low: sold in the last seven days, with less than a day and a half left. What is on its way is shown above the list, with the time left.
 - Orders of 3 and 20 at a time are gone. Twenty is two clicks.
 - On Low, goods on shelves, stalls and in crates are rougher versions of the same models. Shelf goods cast the shadow of a plain block at every quality. Both keep the new models from costing more than the old ones did.
+
+## The haggle window (2.10.0)
+
+The owner asked to centre the haggle window and improve it. The rest was our choice.
+
+- It stands in the middle of the screen, 620 wide, and a quarter larger on screens 1200 or more high. The shop behind it is dimmed. It covers the customer, which is the price of the middle.
+- What you paid, their offer, the price tag and the market price stand side by side, and as coloured marks on one scale. Everything below what you paid is red. Drag along the scale, click a price, use - and +, or type.
+- Profit and distance from the market are shown for your price before you ask it. The scale is drawn only from numbers you already know, so it never gives away their limit.
+- A counter at or below their offer is no longer possible: it only ever lost gold.
+- The first price suggested is now always a little above their offer (5%, at least 1). It used to equal the offer when that was above the market, so Counter did the same as Accept. It also counts an added item.
+- Items to add are a list with pictures, worth and cost, in place of a dropdown. It takes the place of the talk, so no button moves.
+- The rules of haggling did not change.

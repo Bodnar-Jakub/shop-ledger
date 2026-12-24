@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.9.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.9.0 | The same as `main` |
+| `rename` | 2.10.0 | The new haggle window, waiting for the owner's yes |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -53,6 +53,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.8.0**: a rival shop down the street, and three market stalls. The owner chose it from five ideas: walk there, read their prices, be undercut, lose regulars, and answer with prices, better goods or a buyout. Names, numbers and looks were our choice.
 - **2.8.1**: closing the ledger or any other window always starts time again. The owner asked for it: having to unpause felt clunky.
 - **2.9.0**: every item remodelled, small pictures of them all over the ledger, and the Goods page rebuilt around ordering. The owner asked for all three; the design was our choice.
+- **2.10.0**: the haggle window stands in the middle of the screen, with a price scale. The owner asked to centre and improve it; the design was our choice.
 
 ### Tested
 
@@ -92,6 +93,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **Items** (`src/three/items.ts`) are the only source of how goods look. The pictures in the ledger are one image, `src/ui/items.png`, taken of those models. After changing a model, run `npx tsx tools/photos.ts any sheet`; a test fails until you do. `npx tsx tools/photos.ts x items` shows them large. Another test checks that each fits its place on a shelf and stays under 3,300 triangles.
 - **Rough goods**: on Low, shelves, stalls and crates use the same models with about half as many sides (`goods(id, true)`, `sides` in `models.ts`), 505 triangles on average instead of 1,243. Without them Low took about 38% longer per frame than 2.8.1 on full shelves; with them about the same (560 and 556 ms, drawn in software). Pictures always use the full models.
 - **Styles are global.** A rule for `td small` meant for the Goods page once covered the Buy buttons on the Upgrades page in small windows. Name the table in the rule, and look at every page after changing `style.css`.
+- **The haggle window** (`src/ui/HagglePanel.tsx`): the scale must be drawn only from what the player knows, never from `maxPrice`. The talk and the list of items share one box of fixed height, so buttons stay put. It must fit the smallest window, 1180 by 700.
 - **Shadows of goods on shelves** come from plain blocks (`shadowOf`), not from the models. Without that a full shop costs twice the triangles.
 - **The rival** (`src/sim/rival.ts`) has its own dice, from the seed and the day, like the news. The share of visitors you lose is exactly the people in `rival.won`, who also never come in, so the two must stay together (`loyal` and `visit`). Following prices keeps your own markup in `rival.usual` and gives it back; anything that ends following must go through `unfollow`.
 - **Balance of the rival**, automated player, middle of 16 games: 71 days in 2.7.0; 79 when it ignores the rival; 72 with stalls and a buyout; 73.5 with a price war as well. Undercutting them everywhere and for good, without buying them out, was slower than ignoring them.
@@ -152,6 +154,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 
 ## Open
 
+- **Waiting on the owner**: whether the haggle window in the middle suits them, as it covers the customer, and whether 2.10.0 may go to `main`.
 - **Waiting on the owner**: whether the new Goods page is easier to order from, and how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.
 - **Waiting on the owner**: whether news and talk come at the right rate, and whether the split of class goods feels right.
 - **Waiting on the owner**: whether the shop is now large enough, and whether they like the new ledger sounds. We cannot hear them.

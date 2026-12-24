@@ -18,7 +18,7 @@ export function Menu({ s, panel }: { s: GameState; panel: Panel }) {
   if (panel.kind === 'haggle') {
     const h = s.haggles[0]
     const c = h && w.customers.find(x => x.haggle === h.id)
-    return h && c ? <div class="menu" role="dialog" aria-label="Haggle"><h3 class="wants"><Pic item={h.item} size={44} />{h.customer} wants {name(h.item)}</h3><HagglePanel s={s} h={h} /></div> : null
+    return h && c ? <div class="menu middle" role="dialog" aria-label="Haggle"><HagglePanel s={s} h={h} /></div> : null
   }
   if (panel.kind === 'shelf') { const st = w.stands[panel.shelf]; return <div class="menu" role="dialog" aria-label="Shelf"><h3>Shelf {panel.shelf + 1}{st.kind !== 'plain' && <small> {STANDS[st.kind].name}</small>}</h3>
     <ul class="slots">{(w.shelves[panel.shelf] ?? []).map((p, i) => <li key={i}>{p ? <><span><Pic item={p.item} /><b>{name(p.item)}</b><Only item={p.item} /> {p.qty} of {holds(st)}<small>Price tag {gold(listPrice(s, p.item))}</small></span><button class="small" aria-label={`Take ${name(p.item)} off`} onClick={() => take({ type: 'unshelve', shelf: panel.shelf, slot: i })}>Take off</button></> : <span class="faint">{st.plan[i] ? `Empty, kept for ${name(st.plan[i]!.item)}` : 'Empty'}</span>}</li>)}</ul>

@@ -126,10 +126,12 @@ test('things can be reached through the open workshop doorway', () => {
   for (const id of ['supplier1', 'workshop']) applyShop(s, { type: 'upgrade', id })
   expect(look()).toBe('b99')
 })
-test('the suggested price for fine work is never below what they already offer', () => {
+test('the suggested price is always above what they already offer, and counts what was added', () => {
   const s = newShop(3)
-  expect(suggested(s, { side: 'sell', item: 'healing', offer: 48 }, 0.5)).toBeGreaterThanOrEqual(48)
-  expect(suggested(s, { side: 'sell', item: 'healing', offer: 20 }, 0)).toBeLessThan(38)
+  for (const offer of [1, 9, 20, 48, 300]) expect(suggested(s, { item: 'healing', offer }, 0)).toBeGreaterThan(offer)
+  expect(suggested(s, { item: 'healing', offer: 48 }, 0.5)).toBeGreaterThan(48)
+  expect(suggested(s, { item: 'healing', offer: 20 }, 0)).toBeLessThan(38)
+  expect(suggested(s, { item: 'healing', offer: 20, bundle: 'bread' }, 0)).toBeGreaterThan(suggested(s, { item: 'healing', offer: 20 }, 0))
 })
 
 test('the hatch, the notice board and a waiting champion can be used', () => {
