@@ -38,9 +38,23 @@ export function marketPrice(s: GameState, id: string): number {
   return Math.max(1, Math.round(item.basePrice * clamp(f, 0.4, 2.5)))
 }
 
+/** The kind a caravan partner sells cheaper today. Known from the day alone, so it never touches the dice. */
+export function dealToday(s: GameState): string | null {
+  if (!s.upgrades.includes('partner')) return null
+  const day = Math.floor(s.tick / DAY), turn = Math.imul((s.seed + 77) ^ Math.floor(day / CATEGORIES.length), 2654435761) >>> 0
+  // Every kind has its turn once in six days, in another order each time.
+  const left: string[] = [...CATEGORIES]
+  for (let i = 0, h = turn; ; i++) { const [c] = left.splice(h % left.length, 1); if (i === day % CATEGORIES.length) return c; h = Math.imul(h ^ (h >>> 13), 1540483477) >>> 0 }
+}
+export const DEAL = 0.2
+/** What a contract takes off a large order. */
+export const BULK = { from: 5, off: 0.12 }
+/** What a whole order costs. */
+export const orderPrice = (s: GameState, id: string, qty: number) => Math.round(wholesalePrice(s, id) * qty * (qty >= BULK.from && s.upgrades.includes('bulk') ? 1 - BULK.off : 1))
+
 /** What suppliers charge. Trade contacts lower it, and town news moves it either way. */
 export const wholesalePrice = (s: GameState, id: string) =>
-  Math.max(1, Math.round(marketPrice(s, id) * WHOLESALE * (1 - (s.contacts ?? 0) * 0.02) * newsOn(s, 'supply', byId(id).category)))
+  Math.max(1, Math.round(marketPrice(s, id) * WHOLESALE * (1 - (s.contacts ?? 0) * 0.02) * newsOn(s, 'supply', byId(id).category) * (dealToday(s) === byId(id).category ? 1 - DEAL : 1)))
 
 export const priceHistory = (s: GameState, id: string): number[] => s.market.history[id]
 

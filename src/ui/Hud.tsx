@@ -1,4 +1,5 @@
 import { Pic } from './Pic'
+import { openChoices } from '../sim/choices'
 import { advice } from '../sim/advice'
 import { nextPayment } from '../sim/campaign'
 import { APPETITE, cellarOpen, EFFECTS } from '../sim/cellar'
@@ -43,10 +44,11 @@ export function Hud({ s }: { s: GameState }) {
       {speed === 0 && held === 0 && guide < 0 && <p class="stopped">Time is stopped. Click or press <kbd>Space</kbd> to go on.</p>}
       {speed > 0 && !captured && !panel && guide < 0 && <p class="stopped">Click to look around with the mouse.</p>}
       {prompt && !panel && <p class="prompt" data-testid="prompt"><kbd>E</kbd> {prompt}</p>}
-      {w.hands && <p class="hands" data-testid="hands"><Pic item={w.hands.item} size={30} />Carrying {name(w.hands.item)} x{w.hands.qty} <small><kbd>Q</kbd> put down</small></p>}
+      {w.hands && <p class="hands" data-testid="hands"><Pic item={w.hands.item} size={30} />Carrying {name(w.hands.item)} x{w.hands.qty} <small><kbd>Q</kbd> put down</small>{w.second && <span class="under">under it {name(w.second.item)} x{w.second.qty} <small><kbd>X</kbd> switch</small></span>}</p>}
     </div>
     <ul class="needs" aria-label="To do">
       {next && <li class={s.gold >= next.cost ? 'gold' : ''}>{next.id === 'debt' ? `${s.gold >= next.cost ? 'You can make' : 'Save for'} ${next.name}` : `${s.gold >= next.cost ? 'You can buy' : 'Save for'} ${next.name}`}: {gold(next.cost)}</li>}
+      {openChoices(s).slice(0, 1).map(c => <li key={c.title} class="gold">Upgrades: choose {c.pair[0].name} or {c.pair[1].name}</li>)}
       {waiting > 0 && <li class="gold">{waiting} at the counter</li>}
       {w.crates.length > 0 && <li>{w.crates.length} {w.crates.length === 1 ? 'crate' : 'crates'} to carry in</li>}
       {w.deliveries.length > 0 && <li>{w.deliveries.length} {w.deliveries.length === 1 ? 'order' : 'orders'} on the way</li>}

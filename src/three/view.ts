@@ -332,11 +332,11 @@ export class GameView {
       this.crates.set(c.id, { key, mesh })
     }
     for (const [id, { mesh }] of this.crates) if (!seen.has(id)) { this.scrap(mesh); this.crates.delete(id) }
-    const held = w.hands ? `${w.hands.item}${w.hands.qty}` : ''
+    const held = w.hands ? `${w.hands.item}${w.hands.qty}${w.second ? `/${w.second.item}${w.second.qty}` : ''}` : ''
     if (held !== this.heldKey) {
       this.heldKey = held
       this.empty(this.player.load)
-      if (w.hands) { const g = this.box(w.hands); g.scale.setScalar(0.8); this.player.load.add(g) }
+      if (w.hands) { const g = this.box(w.hands); g.scale.setScalar(0.8); this.player.load.add(g); if (w.second) { g.position.y = 0.27; const under = this.box(w.second); under.scale.setScalar(0.8); this.player.load.add(under) } }
       const f = this.player.root.rotation.y
       this.grab.age = 0
       this.grab.at.set(this.position[0] + Math.sin(f) * 0.7, w.hands ? 0.45 : 1, this.position[1] + Math.cos(f) * 0.7)

@@ -103,7 +103,9 @@ export function sought(s: Pick<GameState, 'seed'>, day: number): Category[] {
 const keen = (s: GameState, item: string) => sought(s, nextMarket(s)).includes(byId(item).category)
 
 export const nightRent = (s: GameState) => RENTS[clamp(s.campaign.milestone, 0, 5)]
-const purse = (s: GameState) => PURSES[clamp(s.campaign.milestone, 0, 5)]
+const purse = (s: GameState) => PURSES[clamp(s.campaign.milestone, 0, 5)] * (s.upgrades.includes('lamps') ? 1.2 : 1) * (s.upgrades.includes('lanterns') ? 1.3 : 1)
+/** How many goods a stall may be brought in one evening. */
+export const stallRoom = (s: GameState) => NIGHT.room + (s.upgrades.includes('lanterns') ? 15 : 0)
 const WIDE = 0.4
 /** What the middle half of them carry. */
 export const purses = (s: GameState): [number, number] => [Math.round(purse(s) * 3 ** -WIDE), Math.round(purse(s) * 3 ** WIDE)]
@@ -118,7 +120,7 @@ export function nightTakers(s: GameState, item: string): number {
 const count = (piles: Pile[]) => piles.reduce((a, p) => a + p.qty, 0)
 export const onStall = (t: NightStall) => count(t.goods)
 /** How many more units may still be brought tonight. */
-export const nightRoom = (t: NightStall) => NIGHT.room - onStall(t) - count(t.sold) - count(t.buyers.filter(b => b.state !== 'leaving'))
+export const nightRoom = (s: GameState, t: NightStall) => stallRoom(s) - onStall(t) - count(t.sold) - count(t.buyers.filter(b => b.state !== 'leaving'))
 /** What can be carried over: whatever is in the storeroom or stands in crates. Shelves are left alone. */
 export const spare = (s: GameState, item: string) => Math.max(0, inStore(s, item)) + s.world!.crates.reduce((a, c) => a + (c.item === item ? c.qty : 0), 0)
 /** The share of its price each sale in a row adds. */
@@ -161,8 +163,8 @@ function fill(s: GameState, t: NightStall): number {
   const best = ITEMS.filter(i => i.id !== 'coal' && spare(s, i.id) > 0 && worth(i.id) > 0).sort((a, b) => worth(b.id) - worth(a.id))
   let brought = 0
   // Twice around: first a few of each, then more of whatever there is.
-  for (const each of [4, NIGHT.room]) for (const i of best) {
-    const n = Math.min(each, spare(s, i.id), nightRoom(t))
+  for (const each of [4, stallRoom(s)]) for (const i of best) {
+    const n = Math.min(each, spare(s, i.id), nightRoom(s, t))
     if (n > 0) { bring(s, t, i.id, n); brought += n }
   }
   return brought
@@ -288,7 +290,7 @@ export function applyNight(s: GameState, c: NightCommand): Result {
     sale(s, t, b, true)
     return OK
   }
-  if (c.type === 'fillNight') return nightRoom(t) <= 0 ? fail('The stall is full.') : fill(s, t) ? OK : fail('There is nothing in the storeroom worth bringing.')
+  if (c.type === 'fillNight') return nightRoom(s, t) <= 0 ? fail('The stall is full.') : fill(s, t) ? OK : fail('There is nothing in the storeroom worth bringing.')
   if (!isItem(c.item)) return fail('Unknown item.')
   if (c.type === 'unstockNight') {
     const p = t.goods.find(x => x.item === c.item)
@@ -297,9 +299,9 @@ export function applyNight(s: GameState, c: NightCommand): Result {
     t.goods = t.goods.filter(x => x !== p)
     return OK
   }
-  const qty = wholeNumber(c.qty, 1, NIGHT.room)
-  if (qty === null) return fail(`Quantity must be a whole number from 1 to ${NIGHT.room}.`)
-  if (qty > nightRoom(t)) return fail(`You may bring ${Math.max(0, nightRoom(t))} more tonight.`)
+  const qty = wholeNumber(c.qty, 1, stallRoom(s))
+  if (qty === null) return fail(`Quantity must be a whole number from 1 to ${stallRoom(s)}.`)
+  if (qty > nightRoom(s, t)) return fail(`You may bring ${Math.max(0, nightRoom(s, t))} more tonight.`)
   if (qty > spare(s, c.item)) return fail('There is not that much in the storeroom or the yard.')
   bring(s, t, c.item, qty)
   return OK

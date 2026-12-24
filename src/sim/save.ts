@@ -1,5 +1,5 @@
 import { newStand, standsFit } from './stands'
-import { isItem } from './catalog'
+import { CATEGORIES, isItem } from './catalog'
 import { setGoals } from './campaign'
 import { FIRST_GOALS } from './shop'
 import { newGame } from './engine'
@@ -54,6 +54,7 @@ function check(text: string): Loaded {
     if (!townFits(w.town) || !folkFit(w.folk)) return { ok: false, error: 'This save is damaged (town).' }
     if (!rivalFits(w.rival)) return { ok: false, error: 'This save is damaged (rival shop).' }
     if (!nightFits(w.night)) return { ok: false, error: 'This save is damaged (night market).' }
+    if (![w.hands, w.second].every(p => p === null || (isItem(p?.item) && Number.isInteger(p.qty) && p.qty > 0)) || (w.cry !== null && !CATEGORIES.includes(w.cry))) return { ok: false, error: 'This save is damaged (goods).' }
     for (const h of state.haggles) if (h.talk && !(Array.isArray(h.talk) && h.talk.every(t => typeof t?.text === 'string'))) delete h.talk
     if (untold) adopt(state)
     if (!cellarFits(w)) return { ok: false, error: 'This save is damaged (cellar).' }

@@ -5,6 +5,7 @@ import { RECIPES } from '../../sim/craft'
 import { GOLEM_COST, type Helper, helperStats, HIRE_FEE, type Job, jobLocked, JOBS, paceOf, QUIRKS, short } from '../../sim/helpers'
 import type { GameState } from '../../sim/types'
 import { NumberField } from '../fields'
+import { wageOf } from '../../sim/costs'
 import { Kinds } from '../Kinds'
 import { gold, name, sign, signed, tint } from '../format'
 import { send } from '../store'
@@ -43,7 +44,7 @@ export function Helpers({ s }: { s: GameState }) {
       <label class="check"><input type="checkbox" checked={w.leaveHaggles} onChange={e => send({ type: 'setLeaveHaggles', on: e.currentTarget.checked })} /> Leave hagglers for me until they are about to go</label></div>
     {w.helpers.length > 0 && <div class="crew"><Table label="Helpers" rows={w.helpers} columns={columns} id={h => h.id} /></div>}
     <div class="cards">
-      <section class="card"><h3>Looking for work</h3>{has('nook') ? <table aria-label="Looking for work"><tbody>{w.candidates.map(h => <tr key={h.id}><td class="text"><b>{h.name}</b>, {QUIRKS[h.quirk].name.toLowerCase()}<small>{QUIRKS[h.quirk].text}. Speed <Speed s={s} h={h} />, carries <Load h={h} />, <Mistakes h={h} /> mistakes</small></td><td>{h.wage} a night</td><td><button class="small" aria-label={`Hire ${h.name}`} disabled={full || s.gold < HIRE_FEE} onClick={() => send({ type: 'hire', id: h.id })}>Hire for {HIRE_FEE}</button></td></tr>)}</tbody></table> : <p>Goblins would work here if they had somewhere to sleep. Buy the Goblin nook on the Upgrades page.</p>}
+      <section class="card"><h3>Looking for work</h3>{has('nook') ? <table aria-label="Looking for work"><tbody>{w.candidates.map(h => <tr key={h.id}><td class="text"><b>{h.name}</b>, {QUIRKS[h.quirk].name.toLowerCase()}<small>{QUIRKS[h.quirk].text}. Speed <Speed s={s} h={h} />, carries <Load h={h} />, <Mistakes h={h} /> mistakes</small></td><td>{wageOf(s, h)} a night</td><td><button class="small" aria-label={`Hire ${h.name}`} disabled={full || s.gold < HIRE_FEE} onClick={() => send({ type: 'hire', id: h.id })}>Hire for {HIRE_FEE}</button></td></tr>)}</tbody></table> : <p>Goblins would work here if they had somewhere to sleep. Buy the Goblin nook on the Upgrades page.</p>}
         {has('nook') && <p class="hint">{full ? 'There is no room for more. More beds are on the Upgrades page.' : 'New goblins come by every other day.'}</p>}</section>
       <section class="card"><h3>Golems</h3>{has('golems') ? <><p>Slow, but strong and never wrong. No wage: they burn coal and wear down, and stop until someone mends them.</p><div class="row"><button disabled={full || s.gold < GOLEM_COST} onClick={() => send({ type: 'buildGolem' })}>Build a golem for {gold(GOLEM_COST)}</button></div></> : <p>You need Golem plans from the Upgrades page.</p>}</section>
       {has('overseer') && <section class="card"><h3>What matters most</h3><ol class="order">{w.priorities.map((j, i) => <li key={j}><span>{i + 1}. {TITLES[j]}</span><button class="small" aria-label={`${TITLES[j]} up`} disabled={!i} onClick={() => shift(j, -1)}>Up</button><button class="small" aria-label={`${TITLES[j]} down`} disabled={i === w.priorities.length - 1} onClick={() => shift(j, 1)}>Down</button></li>)}</ol><p class="hint">Helpers on Overseer's choice do the first of these that needs doing.</p></section>}

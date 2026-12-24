@@ -170,7 +170,7 @@ export function tickDeals(s: GameState): void {
     if (o.data.kind !== 'order') continue
     if (keptBack(s, o.data.item)) continue
     // Nothing is taken out of your hands, and finely made pieces are yours to sell.
-    const held = s.world!.hands?.item === o.data.item ? s.world!.hands.qty : 0, fine = s.world!.fine[o.data.item]?.length ?? 0
+    const { item } = o.data, held = [s.world!.hands, s.world!.second].reduce((a, p) => a + (p?.item === item ? p.qty : 0), 0), fine = s.world!.fine[o.data.item]?.length ?? 0
     if (available(s, o.data.item) - held - fine < o.data.qty) continue
     o.data.reward = Math.round(o.data.reward * (1 - RUNNER_CUT))
     applyOpportunity(s, { type: 'fillOrder', id: o.id })

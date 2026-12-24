@@ -5,7 +5,7 @@ import { championAt } from '../sim/champion'
 import { ANVIL, BENCH, BOARD, COUNTER, FORGE, HATCH, type Point, PRICE_BOARD, RACK, RIVAL_COUNTER, nightRect, stallRect, type Rect, rect, SHELVES, shelfRect } from '../sim/layout'
 import { nextBuyer, phase, waitingAt } from '../sim/night'
 import { RIVAL, rivalOpen, STALLS } from '../sim/rival'
-import { atCounter, type ShopCommand, whereIs } from '../sim/shop'
+import { atCounter, room, type ShopCommand, whereIs } from '../sim/shop'
 import { STANDS, takes } from '../sim/stands'
 import type { GameState } from '../sim/types'
 import { blocked, hasWorkshop } from '../sim/paths'
@@ -17,12 +17,12 @@ const REACH = 1.5
 
 /** Everything E could act on right now, given what is in your hands. */
 export function targets(s: GameState): Target[] {
-  const { hands, crates, shelves, stands, carry } = s.world!
+  const { hands, crates, shelves, stands } = s.world!
   const held = hands && byId(hands.item).name
   const out: Target[] = []
   const c = atCounter(s)
   if (c) out.push({ id: 'counter', behind: true, y: 1.5, box: COUNTER, ...(c.haggle ? { label: `Talk to ${c.name}`, act: { type: 'open', what: 'haggle' } } : { label: `${c.haggles ? 'Haggle with' : 'Serve'} ${c.name}, ${TRADES[classOf(s, c.name)].name.toLowerCase()}`, act: { type: 'serve' } }) })
-  for (const x of crates) if (!hands || (hands.item === x.item && hands.qty < carry)) out.push({ id: x.id, label: `Take ${byId(x.item).name} x${x.qty}`, y: 0.9, box: rect(x.x, x.z, 0.6, 0.6), act: { type: 'takeCrate', crate: x.id } })
+  for (const x of crates) if (room(s, x.item) > 0) out.push({ id: x.id, label: `Take ${byId(x.item).name} x${x.qty}`, y: 0.9, box: rect(x.x, x.z, 0.6, 0.6), act: { type: 'takeCrate', crate: x.id } })
   shelves.forEach((_, i) => {
     const st = stands[i], called = st.kind === 'plain' ? 'shelf' : STANDS[st.kind].name.toLowerCase()
     out.push({ id: `shelf${i}`, y: 2.3, box: shelfRect(SHELVES[i]), label: !hands ? `Look at the ${called}` : takes(st, hands.item) ? `Put ${held} ${st.kind === 'bins' || st.kind === 'case' || st.kind === 'potions' ? 'in' : 'on'} the ${called}` : `${STANDS[st.kind].name}: ${STANDS[st.kind].text.toLowerCase()}`, act: hands ? { type: 'shelve', shelf: i } : { type: 'open', what: 'shelf', shelf: i } })

@@ -1,5 +1,6 @@
+import { applyChoice, type ChoiceCommand } from './choices'
 import { applyCampaign, type CampaignCommand, checkBankruptcy, setGoals } from './campaign'
-import { byId, isItem, ITEMS } from './catalog'
+import { byId, CATEGORIES, type Category, isItem, ITEMS } from './catalog'
 import { classOf, keenness, suits, TRADES, zeal } from './classes'
 import { applyCellar, cellarDaily, type CellarCommand, effect, tickCellar } from './cellar'
 import { addChampion, applyChampion, type ChampionCommand, refreshMissions, tickChampions } from './champion'
@@ -15,7 +16,7 @@ import { ASIDE, browseSpot, DOOR, INSIDE, onGround, OUTSIDE, type Point, QUEUE_P
 import { post, rollUp } from './ledger'
 import { type Chat, CHATTER, fill, GOSSIP, TRADE_TALK, UNFIT } from './lines'
 import { log } from './log'
-import { marketPrice, recordTrade, tickMarket, wholesalePrice } from './market'
+import { DEAL, dealToday, marketPrice, orderPrice, recordTrade, tickMarket, wholesalePrice } from './market'
 import { newsDaily, newsFor, running } from './news'
 import { applyNight, type NightCommand, tickNight } from './night'
 import { applyOpportunity, type OpportunityCommand, tickDeals } from './opportunities'
@@ -43,12 +44,15 @@ export type WorldCommand =
   | { type: 'craft'; item: string; skill: number }
   | { type: 'beginCraft'; item: string }
   | { type: 'giveUp' }
+  | { type: 'swapHands' }
+  | { type: 'setCry'; category: Category | null }
   | { type: 'mend'; helper: string; skill: number }
   | { type: 'upgrade'; id: string }
   | { type: 'setAutoOrders'; on: boolean }
   | { type: 'setAutoSend'; chance: number }
 export type ShopCommand = WorldCommand | StandCommand | HaggleCommand | LoanCommand | HelperCommand | CellarCommand | ChampionCommand | OpportunityCommand | RivalCommand | NightCommand
   | Extract<RuleCommand, { type: 'setMarkup' | 'setPrice' | 'setMinMargin' | 'setRestock' }>
+  | ChoiceCommand
   | Extract<CampaignCommand, { type: 'payDebt' }>
 
 export const SOLO = {
@@ -94,8 +98,8 @@ export const HELP_UPGRADES: ShopUpgrade[] = [
   beds('beds', 'More straw beds', 1, 190, 'nook'),
   open('tools', 'Helper tools', 'Goblins craft and mend golems, golems craft', 420, 'workshop'),
   { ...beds('golems', 'Golem plans', 1, 480, 'workshop'), text: 'Build golems, with room for one. Coal can be ordered' },
-  open('shoes', 'Goblin shoes', 'Goblins walk 20% faster', 200, 'beds'),
-  open('plating', 'Golem plating', 'Golems wear down 40% slower', 360, 'golems'),
+  open('shoes', 'Goblin shoes', 'Goblins walk 20% faster, and run while anyone waits at the counter', 200, 'beds'),
+  open('plating', 'Golem plating', 'Golems wear down 40% slower, and a worn one no longer slows down', 360, 'golems'),
   beds('loft', 'Sleeping loft', 2, 600, 'beds'),
   open('scout', 'Goblin scout', "Reads the Crooked Coin's prices every morning, and can keep yours just below them", 360, 'nook'),
   open('overseer', "Overseer's bell", 'Helpers can pick their own jobs, in your order of importance', 950, 'training'),
@@ -104,14 +108,14 @@ export const SHOP_UPGRADES: ShopUpgrade[] = [
   { id: 'basket', name: 'Carrying basket', text: 'Carry 20 units instead of 10', cost: 70, effect: s => { s.world!.carry = 20 } },
   shelf('shelf2', 'Second shelf', 130),
   { id: 'supplier1', name: 'Town suppliers', text: `${TOWN_GOODS.length} more goods to order`, cost: 180, effect: s => { s.world!.suppliers = 1 } },
-  { id: 'boots', name: 'Good boots', text: 'Walk a quarter faster', cost: 150, effect: s => { s.world!.boots = 1 } },
+  { id: 'boots', name: 'Good boots', text: 'Walk a quarter faster, and carry a second crate from the yard', cost: 150, effect: s => { s.world!.boots = 1 } },
   { id: 'sign1', name: 'Painted sign', text: '25% more customers', cost: 240, effect: s => { s.world!.fame += 0.25 } },
   { id: 'rack', name: 'Taller storeroom rack', text: 'Storage +60, +5 rent a night', cost: 260, effect: s => { s.shop.capacity += 60 } },
   shelf('shelf3', 'Third shelf', 420, 'shelf2'),
   { id: 'supplier2', name: 'Caravan suppliers', text: 'Order costlier goods. Trade contacts open even more', cost: 700, after: 'supplier1', effect: s => { s.world!.suppliers = 2 } },
   { id: 'sign2', name: 'Lantern sign', text: '35% more customers', cost: 800, after: 'sign1', effect: s => { s.world!.fame += 0.35 } },
   shelf('shelf4', 'Fourth shelf', 900, 'shelf3'),
-  { id: 'crier', name: 'Town crier', text: '60% more customers', cost: 1600, after: 'sign2', effect: s => { s.world!.fame += 0.6 } },
+  { id: 'crier', name: 'Town crier', text: '60% more customers. Choose what he shouts about, and 80% more of them want it', cost: 1600, after: 'sign2', effect: s => { s.world!.fame += 0.6 } },
 ]
 
 const champion = (id: string, name: string, cost: number, after?: string): ShopUpgrade =>
@@ -128,15 +132,16 @@ export const LUCK_UPGRADES: ShopUpgrade[] = [
 const late = (milestone: number, u: ShopUpgrade): ShopUpgrade => ({ ...u, milestone })
 /** Each debt milestone opens the next steps up. */
 export const LATE_UPGRADES: ShopUpgrade[] = [
-  late(1, { id: 'lamps', name: 'Street lamps', text: '60% more customers', cost: 1100, effect: s => { s.world!.fame += 0.6 } }),
+  late(1, { id: 'lamps', name: 'Street lamps', text: '60% more customers, and strangers bring 20% more gold to the night market', cost: 1100, effect: s => { s.world!.fame += 0.6 } }),
   late(1, { id: 'vault', name: 'Stone storeroom', text: 'Storage +120, +10 rent a night', cost: 900, after: 'rack', effect: s => { s.shop.capacity += 120 } }),
   late(2, open('cases', 'Display cases', 'Customers pay 6% more', 2400)),
   late(2, beds('bunks', 'Bunkhouse', 2, 1900, 'loft')),
-  late(2, open('abacus', 'Counting frames', 'Helpers serve twice as fast', 1500, 'training')),
+  late(2, open('abacus', 'Counting frames', 'Helpers serve twice as fast, and one customer in four takes something more', 1500, 'training')),
   late(3, { id: 'coach', name: 'Coach stop', text: '130% more customers', cost: 4800, effect: s => { s.world!.fame += 1.3 } }),
   late(3, beds('hall', "Goblins' hall", 3, 4000, 'bunks')),
   late(4, open('charter', 'Guild charter', 'Customers pay 10% more', 8000)),
 ]
+export const owned = (s: GameState) => s.upgrades.filter(id => ALL_UPGRADES.some(u => u.id === id)).length
 export const ALL_UPGRADES = [...HELP_UPGRADES, ...SHOP_UPGRADES, ...LUCK_UPGRADES, ...LATE_UPGRADES]
 /** The debt before 2.2.0. A save from before the 3D shop had its own keeps to it, so nobody is asked for more. */
 export const FIRST_GOALS = [500, 1600, 6000, 14000, 28000]
@@ -436,6 +441,8 @@ function newDay(s: GameState): void {
   if (dayOf(s.tick) % 2 === 0) refreshGoblins(s)
   newsDaily(s, k => ITEMS.some(i => i.category === k && (sellsToYou(s, i.id) || (s.stock[i.id]?.qty ?? 0) > 0)))
   rivalDaily(s)
+  const cheap = dealToday(s)
+  if (cheap) log(s, 'good', `Your caravan partner sells ${cheap} ${Math.round(DEAL * 100)}% cheaper today`)
   checkBankruptcy(s)
   rollUp(s)
 }
@@ -465,15 +472,20 @@ const APART = 2
 /** Ticks an order placed now takes to reach the yard. */
 export const deliveryTime = (s: GameState) => Math.round(SOLO.delivery * newsFor(s, 'delivery'))
 
+/** With good boots a second crate goes under the first, if it is free or holds the same. */
+const canSwitch = (s: GameState, item: string) => { const { boots, second } = s.world!; return !!boots && (!second || second.item === item) }
 /** Room left in the player's hands for this item. */
-const room = (s: GameState, item: string) => {
+export const room = (s: GameState, item: string) => {
   const { hands, carry } = s.world!
-  return hands && hands.item !== item ? 0 : carry - (hands?.qty ?? 0)
+  if (!hands) return carry
+  return hands.item === item ? carry - hands.qty : canSwitch(s, item) ? carry - (s.world!.second?.qty ?? 0) : 0
 }
 function grab(s: GameState, from: Pile): Result {
   const n = Math.min(room(s, from.item), from.qty)
   if (n <= 0) return fail('Your hands are full.')
   const w = s.world!
+  // The other crate goes underneath, or comes back on top.
+  if (w.hands && w.hands.item !== from.item) [w.hands, w.second] = [w.second, w.hands]
   w.hands = { item: from.item, qty: (w.hands?.qty ?? 0) + n }
   from.qty -= n
   tidy(w)
@@ -491,15 +503,15 @@ function applyWorld(s: GameState, c: WorldCommand): Result {
       if (!sellsToYou(s, c.item)) return fail('No supplier sells this to you yet.')
       const free = freeSpace(s)
       if (qty > free) return fail(`Only ${free} spaces left in the shop.`)
-      const unit = wholesalePrice(s, c.item), name = byId(c.item).name
-      if (unit * qty > s.gold) return fail('Not enough gold.')
-      post(s, -unit * qty, { kind: 'restock', item: c.item, qty, note: `Ordered ${name}` })
+      const total = orderPrice(s, c.item, qty), unit = total / qty, name = byId(c.item).name
+      if (total > s.gold) return fail('Not enough gold.')
+      post(s, -total, { kind: 'restock', item: c.item, qty, note: `Ordered ${name}` })
       recordTrade(s, c.item, -qty)
       // The same goods ordered at one moment still arrive one order after the other.
       let at = s.tick + deliveryTime(s)
       while (w.deliveries.some(d => d.item === c.item && Math.abs(d.at - at) < APART)) at += APART
       w.deliveries.push({ item: c.item, qty, unit, at })
-      log(s, 'info', `Ordered ${name} x${qty}`, -unit * qty)
+      log(s, 'info', `Ordered ${name} x${qty}`, -total)
       return OK
     }
     case 'takeCrate': {
@@ -518,12 +530,23 @@ function applyWorld(s: GameState, c: WorldCommand): Result {
     case 'stow':
       if (!w.hands) return fail('Your hands are empty.')
       w.hands = null
+      tidy(w)
+      return OK
+    case 'swapHands':
+      if (!w.hands || !w.second) return fail('You carry only one crate.')
+      ;[w.hands, w.second] = [w.second, w.hands]
+      return OK
+    case 'setCry':
+      if (!s.upgrades.includes('crier')) return fail('Hire a town crier first.')
+      if (c.category !== null && !CATEGORIES.includes(c.category)) return fail('Unknown kind of goods.')
+      w.cry = c.category
       return OK
     case 'putDown': {
       if (!w.hands) return fail('Your hands are empty.')
       if (!onGround([c.x, c.z])) return fail('There is no room to put that here.')
       w.crates.push({ id: nextId(s, 'b'), ...w.hands, x: c.x, z: c.z })
       w.hands = null
+      tidy(w)
       return OK
     }
     case 'shelve': {
@@ -583,6 +606,7 @@ export function applyShop(s: GameState, c: ShopCommand): Result {
     case 'takeLoan': case 'repayLoan': return applyLoan(s, c)
     case 'setMarkup': case 'setPrice': case 'setMinMargin': case 'setRestock': return applyRule(s, c)
     case 'payDebt': return applyCampaign(s, c)
+    case 'choose': return applyChoice(s, c)
     case 'hire': case 'buildGolem': case 'dismiss': case 'setJob': case 'setPriorities': case 'setCraft': case 'setHidden': case 'setLeaveHaggles': return applyHelper(s, c)
     case 'refit': case 'widen': case 'setPlace': case 'planAsIs': case 'clearPlan': return applyStand(s, c)
     case 'feed': case 'setFeeding': return applyCellar(s, c)

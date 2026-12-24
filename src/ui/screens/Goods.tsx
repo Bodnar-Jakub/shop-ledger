@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import { CATEGORIES, type Category, type Item, ITEMS } from '../../sim/catalog'
 import { planned } from '../../sim/stands'
 import { Only } from '../Trades'
-import { marketPrice, WHOLESALE, wholesalePrice } from '../../sim/market'
+import { marketPrice, orderPrice, WHOLESALE, wholesalePrice } from '../../sim/market'
 import { profitBy } from '../../sim/reports'
 import { listPrice } from '../../sim/rules'
 import { deliveryTime, sellsToYou } from '../../sim/shop'
@@ -46,7 +46,7 @@ export function Goods({ s }: { s: GameState }) {
   const shown = only === 'low' ? short : only ? rows.filter(i => i.category === only) : rows
 
   const order = (i: Item) => buys(i) && <span class="lots">{LOTS.map(n => {
-    const price = cost(i) * n, why = n > space ? 'No room left in the shop' : price > s.gold ? 'Not enough gold' : ''
+    const price = orderPrice(s, i.id, n), why = n > space ? 'No room left in the shop' : price > s.gold ? 'Not enough gold' : ''
     return <button key={n} aria-label={`Order ${n} ${i.name}`} disabled={!!why} title={why || `Order ${n} for ${gold(price)} gold`} onClick={() => send({ type: 'order', item: i.id, qty: n })}><b>+{n}</b><small>{gold(price)}</small></button>
   })}</span>
   const columns: Column<Item>[] = [

@@ -1,9 +1,10 @@
 import { byId, isItem, ITEMS } from './catalog'
 import { effect } from './cellar'
-import { classOf } from './classes'
+import { classOf, suits } from './classes'
+import { hash } from './folk'
 import { applyWorldOrder, atCounter, letGo, sellsToYou, whereIs } from './shop'
-import { dailyBills } from './costs'
-import { craftSpot, make, missing, PARTS_COST, RECIPES, useMaterials } from './craft'
+import { dailyBills, wageOf } from './costs'
+import { craftSpot, make, MARK, missing, PARTS_COST, RECIPES, useMaterials } from './craft'
 import { sell } from './customers'
 import { browseSpot, type Point, RACK_SPOT, REST_SPOTS, TILL_SPOTS } from './layout'
 import { post } from './ledger'
@@ -11,13 +12,13 @@ import { log } from './log'
 import { marketPrice, wholesalePrice } from './market'
 import { hasWorkshop, route } from './paths'
 import { between, pick, rand, randInt } from './rng'
-import { floorPrice } from './rules'
+import { floorPrice, listPrice } from './rules'
 import { clamp, nextId } from './state'
 import { available, release, space, takeStock } from './stock'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
 import { fillPlan, fillShelf, freeFor, holds, misplaced, planned, planShelf, takes } from './stands'
-import { incoming, inStore, onShelves, type Pile, settle, tidy } from './world'
+import { type Customer, incoming, inStore, onShelves, type Pile, settle, tidy } from './world'
 
 export const JOBS = ['carry', 'counter', 'craft', 'repair'] as const
 export type Job = (typeof JOBS)[number]
@@ -60,6 +61,14 @@ export const HIRE_FEE = 40
 export const GOLEM_COST = 280
 /** Working ticks per piece of coal, and wear per working tick. */
 const COAL_TICKS = 260, WEAR = 0.05
+/** How fast golems wear down while they work, in points of 100 a tick. */
+export const wearOf = (s: GameState) => WEAR * (has(s, 'plating') ? 0.6 : 1) * (has(s, 'embers') ? 0.5 : 1)
+/** Golems take their time, unless their fire never goes out. */
+const slowness = (s: GameState, h: Helper) => (h.kind === 'golem' && !has(s, 'embers') ? 1.5 : 1)
+/** Ticks to serve someone. */
+export const serveTime = (s: GameState) => 9 * (has(s, 'abacus') ? 0.5 : 1)
+/** How often a customer takes a second thing along, once helpers have counting frames. */
+export const EXTRA = 0.25
 /** Coal that crafting helpers leave for each working golem. */
 const SPARE_COAL = 2
 /** Shelves are topped up when fewer than this many are left. */
@@ -110,7 +119,9 @@ export function jobLocked(s: GameState, job: Helper['job']): string {
   return ''
 }
 
-export const paceOf = (s: GameState, h: Helper) => h.speed * effect(s, 'pace') * (h.kind === 'goblin' && has(s, 'shoes') ? 1.2 : 1) * (1 - 0.4 * clamp((h.wear - 50) / 50, 0, 1))
+/** Goblins with shoes run while anyone waits at the counter. */
+const RUN = 1.6, busyShop = (s: GameState) => s.world!.customers.some(c => c.place >= 0)
+export const paceOf = (s: GameState, h: Helper) => h.speed * effect(s, 'pace') * (h.kind === 'goblin' && has(s, 'shoes') ? (busyShop(s) ? RUN : 1.2) : 1) * (has(s, 'plating') ? 1 : 1 - 0.4 * clamp((h.wear - 50) / 50, 0, 1))
 const at = (s: GameState, h: Helper): Point => { const p = whereIs(h, s.tick); return [p.x, p.z] }
 
 export function applyHelper(s: GameState, c: HelperCommand): Result {
@@ -219,7 +230,7 @@ function counter(s: GameState, h: Helper): Task | null {
 /** Whether helpers lack something to make this. They leave golems their coal, and each other what they are about to use. */
 export function short(s: GameState, id: string, busy: string[] = []): boolean {
   if (missing(s, id)) return true
-  const golems = s.world!.helpers.filter(h => h.kind === 'golem' && h.job !== 'rest').length
+  const golems = has(s, 'embers') ? 0 : s.world!.helpers.filter(h => h.kind === 'golem' && h.job !== 'rest').length
   return Object.entries(byId(id).recipe!).some(([m, n]) => inStore(s, m) - busy.reduce((a, b) => a + (byId(b).recipe![m] ?? 0), 0) - (m === 'coal' ? golems * SPARE_COAL : 0) < n)
 }
 function craft(s: GameState, h: Helper): Task | null {
@@ -263,8 +274,8 @@ function placeOf(s: GameState, h: Helper, t: Task): Point | null {
 }
 /** Ticks of work once there. Golems take their time. */
 function workOf(s: GameState, h: Helper, t: Task): number {
-  const slow = h.kind === 'golem' ? 1.5 : 1
-  if (t.do === 'serve') return Math.round(9 * slow * (has(s, 'abacus') ? 0.5 : 1))
+  const slow = slowness(s, h)
+  if (t.do === 'serve') return Math.round(serveTime(s) * slow)
   if (t.do === 'craft') return Math.round((24 + byId(t.item).basePrice * 0.25) * slow)
   if (t.do === 'repair') return 45
   return t.do === 'wait' ? 0 : 2
@@ -334,7 +345,7 @@ function finish(s: GameState, h: Helper, t: Task): void {
         log(s, 'bad', `${h.name} ruined ${byId(t.item).name}`, -Math.round(cogs))
       } else {
         const cost = Object.entries(byId(t.item).recipe!).reduce((a, [m, n]) => a + s.stock[m].avgCost * n, 0)
-        make(s, t.item, 0)
+        make(s, t.item, has(s, 'mark') ? MARK : 0)
         h.worth += marketPrice(s, t.item) * 0.7 - cost
         log(s, 'info', `${h.name} made ${byId(t.item).name}`)
       }
@@ -374,7 +385,23 @@ function sellFor(s: GameState, h: Helper, slip: boolean): void {
   h.worth += (total - cost) * 0.4
   s.reputation = clamp(s.reputation + 0.2, 0, 100)
   log(s, slip ? 'bad' : 'sale', slip ? `${h.name} gave too much change for ${name}` : `${c.name} bought ${name}${c.qty > 1 ? ` x${c.qty}` : ''}`, total)
+  if (has(s, 'abacus')) another(s, h, c, item, total)
   letGo(s, c, true)
+}
+/** Counting frames leave time to point at the shelves: now and then a customer takes one more thing, at your price. */
+function another(s: GameState, h: Helper, c: Customer, not: string, spent: number): void {
+  const key = hash(`${c.id} another`)
+  if ((key >>> 8) % 100 >= EXTRA * 100) return
+  const who = classOf(s, c.name), fair = (id: string) => listPrice(s, id) <= Math.min(marketPrice(s, id) * 1.2, Math.max(20, spent))
+  const p = s.world!.shelves.flat().filter((p): p is Pile => !!p && p.item !== not && suits(who, p.item) && fair(p.item)).sort((a, b) => listPrice(s, b.item) - listPrice(s, a.item) || (a.item < b.item ? -1 : 1))[0]
+  if (!p) return
+  const { item } = p, unit = Math.round(listPrice(s, item) * effect(s, 'pay')), cost = s.stock[item].avgCost
+  p.qty--
+  tidy(s.world!)
+  sell(s, item, 1, unit, { kind: 'sale', clerk: h.id, buyer: who, note: `${h.name} also sold ${byId(item).name}` })
+  settle(s, item)
+  h.worth += unit - cost
+  log(s, 'sale', `${c.name} also took ${byId(item).name}`, unit)
 }
 
 /** What a stopped golem holds would otherwise be out of everyone's reach. */
@@ -389,7 +416,7 @@ function power(s: GameState, h: Helper): boolean {
   if (h.kind !== 'golem') return true
   h.stopped = h.wear >= 100 ? 'worn' : ''
   if (h.stopped) { putLoadDown(s, h); return false }
-  if (h.fuel > 0 || (h.job === 'rest' && !h.hands)) return true
+  if (h.fuel > 0 || has(s, 'embers') || (h.job === 'rest' && !h.hands)) return true
   // From the storeroom or straight out of a crate, or one that stopped could never fetch its own.
   if (available(s, 'coal') < 1) { h.stopped = 'coal'; putLoadDown(s, h); return false }
   const cost = takeStock(s, 'coal', 1)
@@ -431,7 +458,7 @@ export function tickHelpers(s: GameState): void {
   if (s.tick % 60 === 0) orderBook(s)
   for (const h of [...s.world!.helpers]) {
     if (s.tick < h.until) {
-      if (h.kind === 'golem' && h.task?.do !== 'wait') { h.fuel--; h.wear = Math.min(100, h.wear + WEAR * (has(s, 'plating') ? 0.6 : 1)) }
+      if (h.kind === 'golem' && h.task?.do !== 'wait') { if (!has(s, 'embers')) h.fuel--; h.wear = Math.min(100, h.wear + wearOf(s)) }
       continue
     }
     if (h.task) { const t = h.task; h.task = null; finish(s, h, t) }
@@ -447,7 +474,7 @@ export function tickHelpers(s: GameState): void {
 /** Per day so far, for comparing helpers. */
 export function helperStats(s: GameState, h: Helper): { jobs: number; worth: number; cost: number } {
   const days = Math.max(0.25, (s.tick - h.since) / 720)
-  return { jobs: h.done / days, worth: h.worth / days, cost: h.wage + h.spent / days }
+  return { jobs: h.done / days, worth: h.worth / days, cost: wageOf(s, h) + h.spent / days }
 }
 
 const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x)

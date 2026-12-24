@@ -1,6 +1,6 @@
 # Shop Ledger
 
-A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 2.13.0.
+A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 2.14.0.
 
 - **Run the shop by hand.** Order goods, carry them in, fill the shelves, serve and haggle. There are 60 kinds of goods.
 - **Order from the ledger.** The Goods page shows a picture of everything, what you have, what it costs and what you would earn, with buttons to order 1, 5 or 10. It points out what is running low.
@@ -10,6 +10,7 @@ A dark little fantasy shop you run on foot, in third person. You inherit the sho
 - **Listen to the town.** News, heard a day ahead, moves prices and crowds.
 - **Beat the rival.** A shop down the street undercuts you and takes your regulars. Read their prices, answer them, or buy them out. Three market stalls sell a bargain each day.
 - **Sell at the night market.** Every seventh evening strangers fill the street. Rent a stall, choose 20 goods to bring and sell fast at higher prices, then try to beat your best night.
+- **Choose your way.** Each debt milestone lets you keep one of two gifts, such as bulk contracts or fewer, richer customers. The other is gone for that game.
 - **Try your luck.** Something in the cellar turns what you feed it into luck, a champion goes on missions with gear from your stock, and a notice board brings special orders, auctions and odd finds.
 - **Pay off the debt.** Five payments open the last upgrades. After that you can play for as long as you like.
 
@@ -33,6 +34,7 @@ It has been tested on Linux with software drawing only. The Windows version is b
 | Shift | Run |
 | E or click | Use what is marked, or strike while crafting |
 | Q | Put down what you carry |
+| X | Switch between two crates, once you have good boots |
 | Tab | Open or close the ledger. Closing it, or any window, starts time again |
 | 1 to 9, 0, -, = | Switch pages while the ledger is open |
 | Space | Stop or start time |

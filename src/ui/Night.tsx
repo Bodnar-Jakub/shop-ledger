@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { byId, ITEMS } from '../sim/catalog'
-import { buzz, isMarketDay, NIGHT, type NightResult, nextMarket, nightPrice, nightRent, nightRoom, nightTakers, onStall, phase, purses, sought, spare, waitingAt } from '../sim/night'
+import { buzz, isMarketDay, NIGHT, type NightResult, nextMarket, nightPrice, nightRent, nightRoom, nightTakers, onStall, phase, purses, sought, spare, stallRoom, waitingAt } from '../sim/night'
 import { avgCost } from '../sim/stock'
 import { DAY, dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
@@ -24,9 +24,9 @@ export function NightMenu({ s }: { s: GameState }) {
   const head = <><h3><Lantern /> Your stall at the night market <small>{now === 'open' ? `closes in ${ends(s)}` : `opens in ${starts(s)}`}</small></h3>
     <p>Most come for <b class="gold">{kinds(s)}</b>. Half of them carry between <b>{low}</b> and <b>{high}</b> gold. Anyone may buy goods made for one class.</p></>
   if (!t) return <div class="menu middle nightstall" role="dialog" aria-label="Night market stall">{head}
-    <p>You may bring {NIGHT.room} goods. Selling them yourself pays best: every sale in a row adds {percent(NIGHT.buzz)} to the next, up to {percent(NIGHT.most)}. A goblin comes with the stall and sells when you are slow or away, for {percent(NIGHT.cut)} of the price.</p>
+    <p>You may bring {stallRoom(s)} goods. Selling them yourself pays best: every sale in a row adds {percent(NIGHT.buzz)} to the next, up to {percent(NIGHT.most)}. A goblin comes with the stall and sells when you are slow or away, for {percent(NIGHT.cut)} of the price.</p>
     <div class="row"><button class="primary" disabled={s.gold < rent} onClick={() => send({ type: 'rentNight' })}>Rent the stall for {gold(rent)}</button><button onClick={close}>Leave</button></div><Auto s={s} /></div>
-  const room = Math.max(0, nightRoom(t)), of = (id: string) => hot.includes(byId(id).category)
+  const room = Math.max(0, nightRoom(s, t)), of = (id: string) => hot.includes(byId(id).category)
   const list = ITEMS.filter(i => spare(s, i.id) > 0).sort((a, b) => Number(of(b.id)) - Number(of(a.id)) || nightTakers(s, b.id) * nightPrice(s, b.id) - nightTakers(s, a.id) * nightPrice(s, a.id)), few = all ? list : list.slice(0, 8)
   const each = (id: string) => nightPrice(s, id) - avgCost(s, id)
   const figures = (id: string) => <><td>{gold(nightPrice(s, id))}</td><td class={tint(each(id), 1, -1)}>{signed(each(id))}</td><td><b class={pays(nightTakers(s, id))}>{percent(nightTakers(s, id))}</b></td></>
@@ -65,7 +65,7 @@ export function NightOver({ s }: { s: GameState }) {
 export function NightCard({ s }: { s: GameState }) {
   const n = s.world!.night, now = phase(s), next = nextMarket(s), away = next - dayOf(s.tick), t = n.stall, past = n.past
   return <section class="card" aria-label="Night market"><h3><Lantern /> Night market <small>{now === 'open' ? `open now, closes in ${ends(s)}` : away ? `in ${forDays(away)}, on day ${next}` : `tonight, opens in ${starts(s)}`}</small></h3>
-    <p>Most will come for <b class="gold">{kinds(s, next)}</b>. {t ? <>Your stall holds <b>{onStall(t)}</b> of {NIGHT.room}.</> : away ? `Keep some in the storeroom. A stall costs ${gold(nightRent(s))}.` : ''}</p>
+    <p>Most will come for <b class="gold">{kinds(s, next)}</b>. {t ? <>Your stall holds <b>{onStall(t)}</b> of {stallRoom(s)}.</> : away ? `Keep some in the storeroom. A stall costs ${gold(nightRent(s))}.` : ''}</p>
     {!away && <div class="row"><button class="primary" onClick={() => { close(); open({ kind: 'night' }) }}>{t ? 'Look after your stall' : `Rent a stall for ${gold(nightRent(s))}`}</button></div>}
     <Auto s={s} />
     {n.best && <p class="hint">{n.held === 1 ? 'One evening' : `${n.held} evenings`} so far. Your best made <b class={sign(n.best.profit)}>{gold(n.best.profit)}</b>, on day {n.best.day}.</p>}
@@ -80,7 +80,7 @@ export function NightCorner({ s }: { s: GameState }) {
   if (now === 'none') return <article class="soon market"><Lantern /><div><b>Tomorrow: night market</b><small>They come for {kinds(s)}</small></div></article>
   const wait = waitingAt(t).length
   return <article class="good market"><Lantern /><div><b>Night market</b>
-    {now === 'before' ? <small>They come for {kinds(s)}. Opens in {starts(s)}. {t ? `${onStall(t)} of ${NIGHT.room} on your stall` : 'You have no stall'}</small>
+    {now === 'before' ? <small>They come for {kinds(s)}. Opens in {starts(s)}. {t ? `${onStall(t)} of ${stallRoom(s)} on your stall` : 'You have no stall'}</small>
       : t ? <><ul class="effects"><li>{wait ? <b class="gold">{wait} waiting</b> : 'Nobody waiting'}, {onStall(t)} left</li>{t.rush > 0 && <li class="pos">{t.rush} in a row: +{percent(buzz(t))}</li>}</ul><small>Earned {gold(t.sold.reduce((a, r) => a + r.earned, 0))}. Closes in {ends(s)}</small></>
         : <small>You have no stall. Closes in {ends(s)}</small>}
   </div>{now === 'open' && <i style={{ width: `${(100 * (NIGHT.closes - (s.tick % DAY))) / (NIGHT.closes - NIGHT.opens)}%` }} />}</article>

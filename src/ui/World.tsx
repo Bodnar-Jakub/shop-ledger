@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks'
 import { GameView, type Keys } from '../three/view'
-import { choseQuality, capture, changed, close, open, putDown, pageFor, redraw, setSpeed, show, steering, togglePause, ui, useTarget, view } from './store'
+import { act, choseQuality, capture, changed, close, open, putDown, pageFor, redraw, setSpeed, show, steering, togglePause, ui, useTarget, view } from './store'
 
 const MOVES: Record<string, keyof Keys> = {
   KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run',
@@ -22,6 +22,7 @@ function onDown(e: KeyboardEvent): void {
   else if (MOVES[e.code]) { if (v) v.keys[MOVES[e.code]] = true }
   else if (e.code === 'KeyE') { if (!e.repeat) useTarget() }
   else if (e.code === 'KeyQ') { if (!e.repeat) putDown() }
+  else if (e.code === 'KeyX') { if (!e.repeat && ui.game?.world!.second) act({ type: 'swapHands' }) }
   else if (/^Digit[123]$/.test(e.code)) setSpeed(([1, 2, 4] as const)[Number(e.code[5]) - 1])
   else return
   e.preventDefault()

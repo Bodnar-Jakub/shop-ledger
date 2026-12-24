@@ -1,6 +1,7 @@
 import { byId, CATEGORIES, ITEMS } from '../sim/catalog'
 import { ONLY } from '../sim/classes'
 import { nextPayment } from '../sim/campaign'
+import { openChoices } from '../sim/choices'
 import { dailyBills } from '../sim/costs'
 import { HIRE_FEE } from '../sim/helpers'
 import { browseSpot, NIGHT_STALL, RACK, START, type Point } from '../sim/layout'
@@ -39,7 +40,7 @@ export function rich(s: GameState, slots: number): string[] {
 
 export interface SoloStats { worked: number; pay: boolean }
 /** Plays the solo shop by hand, walking between everything it does. */
-export function solo(seed: number, days: number, style: { haggles: boolean; /** Keeps a stall at the night market: by hand, or left to the goblin. */ nights?: 'hand' | 'goblin'; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Plays to the end: later upgrades and costlier goods. */ far?: boolean; /** Rebuilds two shelves as furniture and widens them all. */ stands?: boolean; /** Walks to the stalls each day for goods it sells anyway. */ stalls?: boolean; /** Keeps its prices just below the rival's. */ follows?: boolean; /** Buys the rival out once it can. */ buyout?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
+export function solo(seed: number, days: number, style: { haggles: boolean; /** Keeps a stall at the night market: by hand, or left to the goblin. */ nights?: 'hand' | 'goblin'; /** Which of the two it takes at each milestone, or none. */ picks?: 0 | 1 | -1; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Plays to the end: later upgrades and costlier goods. */ far?: boolean; /** Rebuilds two shelves as furniture and widens them all. */ stands?: boolean; /** Walks to the stalls each day for goods it sells anyway. */ stalls?: boolean; /** Keeps its prices just below the rival's. */ follows?: boolean; /** Buys the rival out once it can. */ buyout?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
   const s = newShop(seed), w = s.world!, plan = [...(style.hires ? CREW_PLAN : PLAN), ...(style.far ? ['lamps', 'vault', 'cases', 'bunks', 'abacus', 'coach', 'hall', 'charter'] : [])]
   if (style.follows) plan.splice(6, 0, 'scout')
   plan.splice(3, 0, ...(style.deals ? ['board'] : []), ...(style.hero ? ['champion'] : []))
@@ -92,7 +93,7 @@ export function solo(seed: number, days: number, style: { haggles: boolean; /** 
       if (qty > 0) applyShop(s, { type: 'order', item: i.id, qty })
     }
     // Put on the stall as it arrives, before the helpers shelve it.
-    if (t && now === 'before') for (const c of sought(s, day)) for (const i of ITEMS) if (i.category === c && i.basePrice > 10 && spare(s, i.id) > 0) applyShop(s, { type: 'stockNight', item: i.id, qty: Math.min(spare(s, i.id), 8, Math.max(1, nightRoom(t))) })
+    if (t && now === 'before') for (const c of sought(s, day)) for (const i of ITEMS) if (i.category === c && i.basePrice > 10 && spare(s, i.id) > 0) applyShop(s, { type: 'stockNight', item: i.id, qty: Math.min(spare(s, i.id), 8, Math.max(1, nightRoom(s, t))) })
     if (t && now === 'before' && s.tick % DAY >= 480) applyShop(s, { type: 'fillNight' })
   }
   /** Deals and missions are settled in the ledger, with time stopped. */
@@ -139,6 +140,8 @@ export function solo(seed: number, days: number, style: { haggles: boolean; /** 
   const manage = () => {
     adventures()
     const keep = dailyBills(s) + 20
+    const side = style.picks ?? 0
+    if (side !== -1) for (const c of openChoices(s)) applyShop(s, { type: 'choose', id: c.pair[side].id })
     const up = ALL_UPGRADES.find(u => u.id === plan.find(id => !s.upgrades.includes(id) && (ALL_UPGRADES.find(x => x.id === id)!.milestone ?? 0) <= s.campaign.milestone))
     if (up && s.gold > up.cost + keep + 120) applyShop(s, { type: 'upgrade', id: up.id })
     if (style.far && !s.campaign.milestone && s.upgrades.length >= 8 && s.gold > nextPayment(s) + keep + 100) applyShop(s, { type: 'payDebt', amount: nextPayment(s) })

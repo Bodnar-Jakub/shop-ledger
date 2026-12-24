@@ -4,7 +4,7 @@ import { CHAINS } from './missions'
 import { NIGHT } from './night'
 import { netByDay } from './reports'
 import { rivalOpen } from './rival'
-import { ALL_UPGRADES } from './shop'
+import { ALL_UPGRADES, owned } from './shop'
 import { dayOf } from './state'
 import type { GameState } from './types'
 
@@ -39,8 +39,8 @@ export const FEATS: Feat[] = [
   ...steps('day', 'Money', (_, t) => t.bestDay, [[100, 'A good day', 'Earn 100 profit in one day'], [500, 'A great day', 'Earn 500 profit in one day'], [2000, 'A day to remember', 'Earn 2,000 profit in one day']]),
   ...steps('debt', 'Money', s => s.campaign.milestone, [[1, 'A weight lifted', 'Reach the first debt milestone'], [3, 'Over the hill', 'Reach the third debt milestone'], [5, 'Free and clear', 'Pay off the whole debt']]),
 
-  ...steps('build', 'Shop', s => s.upgrades.length, [[5, 'Settling in', 'Buy 5 upgrades'], [20, 'A proper shop', 'Buy 20 upgrades']]),
-  { id: 'build3', group: 'Shop', name: 'Nothing left to buy', text: 'Buy every upgrade', get goal() { return ALL_UPGRADES.length }, at: s => s.upgrades.length },
+  ...steps('build', 'Shop', s => owned(s), [[5, 'Settling in', 'Buy 5 upgrades'], [20, 'A proper shop', 'Buy 20 upgrades']]),
+  { id: 'build3', group: 'Shop', name: 'Nothing left to buy', text: 'Buy every upgrade', get goal() { return ALL_UPGRADES.length }, at: s => owned(s) },
   ...steps('fame', 'Shop', s => Math.round(s.reputation), [[75, 'Well liked', 'Reach 75 reputation'], [100, 'Beloved', 'Reach 100 reputation']]),
   ...steps('age', 'Shop', s => dayOf(s.tick), [[10, 'Still open', 'Reach day 10'], [50, 'Part of the street', 'Reach day 50'], [100, 'An old name', 'Reach day 100']]),
 

@@ -84,7 +84,7 @@ test('an evening by hand: every number adds up, and the leftovers are yours agai
     if (!t) break
     for (const b of t.buyers.filter(x => x.state !== 'leaving')) expect(nightSpot(b.place)[1]).toBeLessThan(NIGHT_SPOTS[0][1])
     expect(new Set(t.buyers.filter(b => b.state !== 'leaving').map(b => b.place)).size).toBe(t.buyers.filter(b => b.state !== 'leaving').length)
-    expect(nightRoom(t)).toBe(0)
+    expect(nightRoom(s, t)).toBe(0)
     if (waitingAt(t).length) send(s, { type: 'sellNight' })
   }
   const r = s.world!.night.past[0], sold = r.sold.reduce((a, x) => a + x.qty, 0)

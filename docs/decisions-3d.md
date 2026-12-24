@@ -244,3 +244,14 @@ The owner asked for more crafting recipes. 25 were added, for goods that already
 - The windows list what can be made now first, then what is short of materials, then what nobody sells the materials for yet.
 - Whatever chosen goods are made of still stays off the shelves, unless it has a place in the shelf plan.
 - Automated games, eight of each kind: the debt was paid on day 74 on average without a stall or crafting, 72 with a stall by hand, 72 with the goblin, and 74 with a crafting helper.
+
+## Upgrades worth buying (2.14.0)
+
+The owner found the upgrades page lackluster, was given five ideas and chose three: make the weak upgrades do something new, a choice of one of two at every debt milestone, and a new page. The numbers were our choice.
+
+- **Weak upgrades.** Good boots also carry a second crate, which comes to hand when the first is gone (X switches). Goblins with shoes run while anyone waits at the counter. A plated golem no longer slows down when worn. With counting frames about one customer in four takes one more thing from a helper, at your price. The town crier shouts about a kind of goods you choose, and 80% more want it. Street lamps bring 20% more gold to the night market.
+- **Choices.** Five pairs, one at each milestone, free and for good: bulk contracts or a collector's name, goblin cousins or everburning coal, a master's mark or a caravan partner, adventurers' friend or keeper of the lanterns, talk of the realm or a royal warrant. They are stored by name in `upgrades`, next to what was bought. An older shop may still make the choices of milestones it has passed.
+- **The page.** Four branches as trees read from left to right, then the choices, then debt and loan. Each card counts what it changes in this very shop, now and after. A card that needs another first is counted as if that one were bought.
+- **"Pays for itself"** appears only where it can be told: for more customers and for higher prices. It takes the last seven days, and supposes you can stock and serve for all of them.
+- Six automated games each: the debt was paid on day 71 on average with the first of each pair and day 66 with the second, before the caravan partner was lowered from 25% to 20%. Without choices it was 74.
+- Idea left for later: upgrades you can see in the shop, and upgrades to buy again and again late in the game.

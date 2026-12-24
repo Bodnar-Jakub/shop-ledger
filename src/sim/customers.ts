@@ -16,8 +16,10 @@ const WANTS: [Category, number][] = [['food', 0.27], ['materials', 0.16], ['poti
 const QUEUE = 4
 
 /** What kind of goods someone comes in for. `habits` replaces the usual shares for one person. */
+/** How many more want what the town crier shouts about. */
+export const CRY = 1.8
 export function wantedCategory(s: GameState, habits?: Record<Category, number>): Category {
-  const wants = WANTS.map(([c, w]): [Category, number] => [c, (habits?.[c] ?? w) * newsOn(s, 'want', c)])
+  const wants = WANTS.map(([c, w]): [Category, number] => [c, (habits?.[c] ?? w) * newsOn(s, 'want', c) * (s.world?.cry === c ? CRY : 1)])
   let r = rand(s) * (s.world ? wants.reduce((a, [, w]) => a + w, 0) : 1)
   for (const [c, w] of wants) if ((r -= w) < 0) return c
   return 'food'

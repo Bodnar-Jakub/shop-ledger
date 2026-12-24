@@ -123,7 +123,7 @@ export function forecast(s: GameState, championId: string, missionId: string): F
   const m = s.missions.find(x => x.id === missionId) ?? (c?.mission?.id === missionId ? c.mission : undefined)
   if (!c || !m) return null
   const t = terms(m)
-  const chance = clamp(1 / (1 + Math.exp((t.difficulty - power(c)) / 7)), 0.05, 0.95)
+  const chance = clamp(1 / (1 + Math.exp((t.difficulty - power(c) - (s.upgrades.includes('renown') ? 6 : 0)) / 7)), 0.05, 0.95)
   const lossy = c.gear.filter(g => byId(g).gear)
   const drunk = c.gear.filter(g => !byId(g).gear)
   const lose = lossy.reduce((a, g) => a + marketPrice(s, g), 0) * LOSS * (1 - chance)

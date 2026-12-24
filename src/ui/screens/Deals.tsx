@@ -1,6 +1,6 @@
 import { Pic } from '../Pic'
 import { useEffect, useState } from 'preact/hooks'
-import { marketPrice, wholesalePrice } from '../../sim/market'
+import { marketPrice, orderPrice } from '../../sim/market'
 import { type Opportunity, RUNNER_CUT } from '../../sim/opportunities'
 import { sellsToYou, SOLO } from '../../sim/shop'
 import { available } from '../../sim/stock'
@@ -31,7 +31,7 @@ function Order({ s, id, d, ends }: { s: GameState; id: string; d: Of<'order'>; e
   return <>
     <dl class="facts"><dt>Wanted</dt><dd><Pic item={d.item} />{d.qty} x {name(d.item)}</dd><dt>In the shop</dt><dd class={have < d.qty ? 'neg' : 'pos'}>{have}{coming > 0 && `, and ${coming} on the way`}</dd><dt>Pays</dt><dd><b class={sign(d.reward - d.qty * marketPrice(s, d.item))}>{gold(d.reward)}</b>, against {gold(d.qty * marketPrice(s, d.item))} at market</dd></dl>
     <div class="row"><button class="primary" disabled={have < d.qty} onClick={() => send({ type: 'fillOrder', id })}>Hand it over</button>
-      {short > 0 && can && <button onClick={() => send({ type: 'order', item: d.item, qty: short })}>Order {short} more for {gold(short * wholesalePrice(s, d.item))}</button>}</div>
+      {short > 0 && can && <button onClick={() => send({ type: 'order', item: d.item, qty: short })}>Order {short} more for {gold(orderPrice(s, d.item, short))}</button>}</div>
     {short > 0 && <p class="hint">{!can ? 'No supplier sells you this yet.' : late ? 'A delivery ordered now would arrive too late.' : 'A delivery would arrive in time.'}</p>}
   </>
 }

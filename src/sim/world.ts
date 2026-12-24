@@ -49,6 +49,8 @@ export interface World {
   crates: Crate[]
   deliveries: (Pile & { at: number; unit: number })[]
   hands: Pile | null
+  /** Another crate under the first, once you have good boots. It comes to hand when the first is gone. */
+  second: Pile | null
   /** The most units you can carry at once. */
   carry: number
   /** Extra custom from signs, as a share. */
@@ -85,17 +87,19 @@ export interface World {
   folk: Record<string, Regular>
   /** The shop down the street, and the market stalls. */
   rival: Rival
+  /** What the town crier shouts about. */
+  cry: Category | null
   /** The market every seventh evening. */
   night: Night
   /** Which floor plan places in this save refer to. Missing before the shop grew. */
   plan: number
 }
 export const NEW_WORLD = (seed: number, day = 1): Omit<World, 'shelves' | 'crates' | 'deliveries' | 'hands' | 'carry' | 'fame' | 'suppliers' | 'boots' | 'customers'> =>
-  ({ helpers: [], candidates: [], slots: 0, crafts: {}, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {}, rival: newRival(day), night: newNight(), stands: [], plan: 2 })
+  ({ helpers: [], candidates: [], slots: 0, crafts: {}, second: null, cry: null, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {}, rival: newRival(day), night: newNight(), stands: [], plan: 2 })
 
 const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
 /** Units out of the storeroom but not in a customer's arms. Those are reserved. */
-const placed = (w: World, id: string) => sum(w.shelves.flat(), id) + sum(w.crates, id) + sum([w.hands], id) + sum(w.helpers.map(h => h.hands), id)
+const placed = (w: World, id: string) => sum(w.shelves.flat(), id) + sum(w.crates, id) + sum([w.hands, w.second], id) + sum(w.helpers.map(h => h.hands), id)
 export const inStore = (s: GameState, id: string) => available(s, id) - placed(s.world!, id)
 export const onShelves = (s: GameState, id: string) => sum(s.world!.shelves.flat(), id)
 export const incoming = (s: GameState) => s.world!.deliveries.reduce((a, d) => a + d.qty, 0)
@@ -116,11 +120,14 @@ export function settle(s: GameState, id: string): void {
   w.crates.forEach(take)
   for (const h of w.helpers) take(h.hands)
   take(w.hands)
+  take(w.second)
   tidy(w)
 }
 export function tidy(w: World): void {
   for (const shelf of w.shelves) shelf.forEach((p, i) => { if (p && p.qty <= 0) shelf[i] = null })
   w.crates = w.crates.filter(c => c.qty > 0)
+  if (w.second && w.second.qty <= 0) w.second = null
   if (w.hands && w.hands.qty <= 0) w.hands = null
+  if (!w.hands) { w.hands = w.second; w.second = null }
   for (const h of w.helpers) if (h.hands && h.hands.qty <= 0) h.hands = null
 }

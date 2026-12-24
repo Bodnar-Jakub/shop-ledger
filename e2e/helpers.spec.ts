@@ -43,6 +43,7 @@ test('hire a goblin in the ledger, and it empties the yard', async () => {
   await page.getByRole('button', { name: /^Continue/ }).click()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Digit4')
+  await page.getByRole('button', { name: /^Helpers \d/ }).click()
   await page.getByRole('button', { name: 'Buy Goblin nook' }).click()
   await page.getByRole('button', { name: 'Buy Order book' }).click()
   await page.keyboard.press('Digit3')

@@ -4,7 +4,7 @@ import { gold, title } from '../format'
 import { close, hear, leave, listSaves, load, type Options, save, setOption, setSpeed, ui, useUi } from '../store'
 
 const PAUSES: [keyof Options, string][] = [['pauseLedger', 'The ledger or a shelf is open'], ['pauseTalk', 'You are haggling'], ['pauseWarning', 'The shop is in the red'], ['pauseDay', 'A new day begins'], ['pauseNews', 'The town crier has news']]
-export const KEYS: [string, string][] = [['W A S D', 'Walk'], ['Mouse', 'Turn the camera'], ['Shift', 'Run'], ['E or click', 'Use what is marked'], ['Q', 'Put down what you carry'], ['Tab', 'Open or close the ledger'], ['1 to 9, 0, -', 'Switch ledger pages'], ['Space', 'Stop or start time'], ['1, 2, 3', 'Time at 1x, 2x or 4x while walking'], ['F11', 'Full screen'], ['Esc', 'Free the mouse, or close a window']]
+export const KEYS: [string, string][] = [['W A S D', 'Walk'], ['Mouse', 'Turn the camera'], ['Shift', 'Run'], ['E or click', 'Use what is marked'], ['X', 'Switch between two crates, once you have good boots'], ['Q', 'Put down what you carry'], ['Tab', 'Open or close the ledger'], ['1 to 9, 0, -', 'Switch ledger pages'], ['Space', 'Stop or start time'], ['1, 2, 3', 'Time at 1x, 2x or 4x while walking'], ['F11', 'Full screen'], ['Esc', 'Free the mouse, or close a window']]
 
 export function Slots({ playing }: { playing: boolean }) {
   useUi()

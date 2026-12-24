@@ -14,6 +14,8 @@ export const PARTS_COST = 8
 export const atForge = (id: string) => byId(id).category !== 'potions' && byId(id).category !== 'food'
 export const craftSpot = (id: string): Point => (atForge(id) ? FORGE_SPOT : BENCH_SPOT)
 
+/** What a master's mark adds to the work of helpers. */
+export const MARK = 0.15
 /** Extra worth of a hand-made piece. Clumsy timing makes a plain one, never a bad one. */
 export const quality = (skill: number) => (skill < 0.4 ? 0 : Math.round(skill * 50) / 100)
 export const qualityName = (bonus: number) => (bonus >= 0.45 ? 'Masterwork' : bonus >= 0.3 ? 'Fine' : bonus > 0 ? 'Good' : 'Plain')
@@ -71,7 +73,7 @@ export function craftByHand(s: GameState, id: string, skill: number): Result {
   if (s.world!.making === id) giveUp(s)
   const why = missing(s, id)
   if (why) return fail(why)
-  const bonus = quality(skill)
+  const plain = quality(skill), bonus = plain && s.upgrades.includes('mark') ? Math.round((plain + 0.1) * 100) / 100 : plain
   make(s, id, bonus)
   log(s, 'good', `You made ${byId(id).name}: ${qualityName(bonus)}${bonus ? `, worth ${Math.round(bonus * 100)}% more` : ''}`)
   return OK
