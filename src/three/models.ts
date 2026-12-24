@@ -56,7 +56,9 @@ export function build(parts: Part[]): BufferGeometry {
     g.deleteAttribute('uv')
     c.set(color)
     const n = g.getAttribute('position').count, a = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3)
+    // A shape may bring its own light and dark, such as strands of hair or a blush.
+    const own3 = g.getAttribute('color')
+    for (let i = 0; i < n; i++) a.set(own3 ? [c.r * own3.getX(i), c.g * own3.getY(i), c.b * own3.getZ(i)] : [c.r, c.g, c.b], i * 3)
     g.setAttribute('color', new BufferAttribute(a, 3))
     const metal = METALS.has(color) ? 1 : 0, surf = new Float32Array(n * 2)
     for (let i = 0; i < n; i++) surf.set([metal, own], i * 2)

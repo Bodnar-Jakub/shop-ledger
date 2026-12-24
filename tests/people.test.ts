@@ -1,0 +1,92 @@
+import { Mesh, SkinnedMesh, Vector3 } from 'three'
+import { expect, test } from 'vitest'
+import { CLASSES } from '../src/sim/classes'
+import { FOLK, softOf } from '../src/sim/folk'
+import type { Kind } from '../src/three/looks'
+import { Person } from '../src/three/people'
+import { BONES } from '../src/three/rig'
+
+const skin = (p: Person) => { let m: SkinnedMesh | null = null; p.root.traverse(o => { if (o instanceof SkinnedMesh) m = o }); return m! as SkinnedMesh }
+const place = (p: Person, bone: string) => { p.root.updateMatrixWorld(true); return p.root.getObjectByName(bone)!.getWorldPosition(new Vector3()) }
+const KINDS: [Kind, number][] = [['keeper', 0], ['goblin', 3], ['golem', 1], ['hero', 2], ['customer', 5]]
+
+test('everybody is one whole shape, without holes in the numbers', () => {
+  for (const [kind, look, trade] of [...KINDS.map(([k, l]) => [k, l, 'townsfolk'] as const), ...CLASSES.flatMap(c => [1, 2, 3, 4, 5, 6].map(l => ['customer', l * 7919, c] as const))]) {
+    const p = new Person(look, kind, trade, look % 2 === 1), g = skin(p).geometry, name = `${kind} ${look} ${trade}`
+    for (const a of ['position', 'normal', 'color', 'skinWeight']) expect((g.getAttribute(a).array as Float32Array).every(Number.isFinite), `${name} ${a}`).toBe(true)
+    const w = g.getAttribute('skinWeight'), i = g.getAttribute('skinIndex')
+    for (let n = 0; n < w.count; n += 13) { expect(w.getX(n) + w.getY(n) + w.getZ(n) + w.getW(n)).toBeCloseTo(1, 3); expect(i.getX(n)).toBeLessThan(BONES.length) }
+    expect(g.getAttribute('position').count / 3, name).toBeLessThan(18_000)
+    p.dispose()
+  }
+}, 30_000)
+test('a foot on the ground stays where it is while the body moves on', () => {
+  for (const [kind, look] of KINDS) for (const speed of kind === 'goblin' ? [1, 2] : [1, 1.6, 2.4, 3, 5.2]) {
+    const p = new Person(look, kind), dt = 1 / 120, last: Record<string, Vector3> = {}
+    let slid = 0, planted = 0, low = 9
+    for (let i = 0; i < 480; i++) {
+      p.root.position.z += speed * dt
+      p.animate(dt, speed)
+      if (i < 120) continue
+      for (const b of ['footL', 'footR']) {
+        const at = place(p, b), was = last[b]
+        low = Math.min(low, at.y)
+        // Down flat: the ankle is as low as it gets.
+        if (was && at.y < ankle(kind) + 0.006 && was.y < ankle(kind) + 0.006) { slid += Math.abs(at.z - was.z); planted += speed * dt }
+        last[b] = at
+      }
+    }
+    expect(planted, `${kind} at ${speed}`).toBeGreaterThan(0.1)
+    expect(slid / planted, `${kind} at ${speed} slides`).toBeLessThan(0.12)
+    expect(low, `${kind} at ${speed} sinks`).toBeGreaterThan(ankle(kind) * 0.9 - 0.012)
+  }
+})
+const ankle = (k: Kind) => ({ keeper: 0.09, goblin: 0.065, golem: 0.12, hero: 0.092, customer: 0.094 })[k]
+test('standing still, both feet stay put whatever the rest does', () => {
+  const p = new Person(4, 'customer'), poses = ['', 'browse', 'talk', 'wait', 'cross', 'glad'] as const
+  for (let i = 0; i < 60; i++) p.animate(0.03, 0)
+  const from = place(p, 'footL')
+  for (const pose of poses) for (let i = 0; i < 90; i++) { p.animate(0.03, 0, { pose }); expect(place(p, 'footL').distanceTo(from), pose).toBeLessThan(0.02) }
+})
+test('a hand reaches what it goes for, on every board of a shelf', () => {
+  for (const soft of [true, false]) for (const y of [0.4, 1.06, 1.72]) for (const x of [-0.4, 0, 0.4]) {
+    const p = new Person(9, 'customer', 'townsfolk', soft), to = new Vector3(x, y, 0.62)
+    for (let i = 0; i < 90; i++) p.animate(0.03, 0, { reach: to, far: 1 })
+    // Palm and fingers cover the last stretch.
+    expect(Math.min(place(p, 'handL').distanceTo(to), place(p, 'handR').distanceTo(to)), `${soft} ${x} ${y}`).toBeLessThan(0.27)
+  }
+})
+test('both hands hold what is carried, also on the move', () => {
+  for (const [kind, look] of KINDS) {
+    const half = kind === 'golem' ? 0.3 : kind === 'goblin' ? 0.18 : 0.24, p = new Person(look, kind)
+    for (let i = 0; i < 200; i++) {
+      p.animate(1 / 60, 2, { carry: half })
+      if (i < 90) continue
+      const l = place(p, 'handL'), r = place(p, 'handR'), box = p.load.getWorldPosition(new Vector3())
+      expect(l.x, kind).toBeGreaterThan(half * 0.85); expect(r.x, kind).toBeLessThan(-half * 0.85)
+      for (const h of [l, r]) { expect(Math.abs(h.y - box.y), kind).toBeLessThan(0.3); expect(Math.abs(h.z - box.z), kind).toBeLessThan(0.18) }
+    }
+  }
+})
+test('people let go of everything when they leave', () => {
+  const p = new Person(3), before = skin(p).skeleton
+  let gone = 0
+  p.root.traverse(o => { if (o instanceof Mesh) o.geometry.addEventListener('dispose', () => gone++) })
+  p.dispose()
+  expect(gone).toBeGreaterThan(1)
+  expect(before.boneTexture).toBeNull()
+})
+test('half the town has softer faces', () => { expect(FOLK.filter(softOf).length).toBe(40) })
+test('steps in a long dress are shorter, and still do not slide', () => {
+  const p = new Person(3, 'customer', 'mage', true), dt = 1 / 120
+  let slid = 0, planted = 0, was = place(p, 'footL')
+  for (let i = 0; i < 480; i++) {
+    p.root.position.z += 2.4 * dt
+    p.animate(dt, 2.4)
+    const at = place(p, 'footL')
+    if (i > 120 && at.y < 0.1 && was.y < 0.1) { slid += Math.abs(at.z - was.z); planted += 2.4 * dt }
+    was = at
+  }
+  expect(planted).toBeGreaterThan(0.3)
+  expect(slid / planted).toBeLessThan(0.12)
+})

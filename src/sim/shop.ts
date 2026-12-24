@@ -60,7 +60,7 @@ export const SOLO = {
   /** Ticks left when someone waiting speaks up. */
   warning: 45,
   /** Metres a customer walks per tick. */
-  pace: 1.25,
+  pace: 0.6,
   haggleShare: 0.3,
   /** Typical limit of a customer who does not haggle, as a share of market price. */
   willing: 1.15,
@@ -235,6 +235,8 @@ function leave(s: GameState, c: Customer, mood: Customer['mood']): void {
     x.place--
     x.state = 'toQueue'
     walk(s, x, QUEUE_PLACES[x.place])
+    // Closing up in the queue takes no longer than it did.
+    x.t1 = Math.min(x.t1, s.tick + Math.max(1, Math.ceil(length(x.path) / 1.25)))
   }
 }
 

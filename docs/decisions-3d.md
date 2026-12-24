@@ -130,3 +130,16 @@ The owner asked for four things: no sound when a customer appears, a more spacio
 - With twice the people, each comes half as often. You can now read someone's temper from the second haggle, not the third, which keeps that about where it was. Friendships take longer: in the first 20 days 27% of visitors are friends, against 53% before; after day 40 it is the same.
 - In an older save, people stand where they were going, and crates left in the shop or street move with it, out of any furniture.
 - The automated player's campaign is as long as before: 69.5 days against 70, over 8 games.
+
+## People that look and move better (2.6.0)
+
+The owner chose this from a list and was away while it was built.
+
+- Everybody was made anew: one smooth body in place of ten stiff parts, a face with eyelids, brows and a mouth that move, hands with fingers, and hair, beards, hoods and hats that fit. Classes, colours and names are as they were, but no face is the same as before.
+- Half of the eighty townspeople have softer faces: no beards, longer hair and more often a dress. It follows the name and changes nothing else.
+- Feet stay where they are put while the body moves on. Steps grow longer with speed and turn into a run. Those in long dresses take shorter ones.
+- Customers reach for something on the shelf, hold it up and look it over before they choose. They carry goods in both hands, lay them on the counter and talk with their hands. Tired of waiting, they fold their arms and tap a foot. People look at you when you come near.
+- Customers walk 2.4 metres a second, against 5 before, which was a sprint. Closing up in the queue takes no longer than it did, because that cost sales. The automated player's campaign takes 71 days in the middle of 16 games, against 69.5 over 8 games in 2.5.0, which is within luck.
+- A person has about 14,000 triangles, against 8,000, but is drawn in one go instead of ten.
+- Gold now rises from the counter again. Since the shop grew it rose from where the counter used to be.
+- Known limits: cloth is not simulated, so a long dress can show its inside in a wide step, and hands can touch clothing in some gestures.

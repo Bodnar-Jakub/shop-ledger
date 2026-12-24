@@ -1,6 +1,6 @@
 // Photographs the 3D shop without starting the game:
-//   npx tsx tools/photos.ts <folder> [low|medium|high|lineup] [comma list of spots]
-// Pictures go to shots/<folder>. "lineup" shows every character and all goods.
+//   npx tsx tools/photos.ts <folder> [low|medium|high|lineup|study|live] [comma list of spots]
+// Pictures go to shots/<folder>. "live" plays on and photographs customers close by. "study" shows faces, steps and gestures. "lineup" shows every character and all goods.
 import { build } from 'esbuild'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -26,12 +26,12 @@ const { outputFiles } = await build({ entryPoints: [join(root, 'tools/photo-page
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 mkdirSync(`${here}/${dir}`, { recursive: true })
 await Promise.all([0, 1, 2].map(async k => {
-  const mine = spots.filter((_, i) => i % 3 === k); if (!mine.length || (quality === 'lineup' && k)) return
+  const mine = spots.filter((_, i) => i % 3 === k); if (!mine.length || ((quality === 'lineup' || quality === 'study' || quality === 'live') && k)) return
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } })
   page.on('console', m => { if (m.type() !== 'log') console.log(m.text().slice(0, 600)) }); page.on('pageerror', e => console.log('ERR', e.message))
   await page.setContent('<body style="margin:0"><canvas style="width:100vw;height:100vh"></canvas>')
   await page.addScriptTag({ content: outputFiles[0].text })
-  const out = await page.evaluate(([s, m, q]) => q === 'lineup' ? (window as any).lineup() : (window as any).shoot(s, m, q), [s, mine, quality] as any) as Record<string, string>
+  const out = await page.evaluate(([s, m, q]) => q === 'lineup' || q === 'study' || q === 'live' ? (window as any)[q](s) : (window as any).shoot(s, m, q), [s, mine, quality] as any) as Record<string, string>
   for (const [n, d] of Object.entries(out)) if (n.startsWith('draws')) console.log(n, d); else writeFileSync(`${here}/${dir}/${n}.png`, Buffer.from(d.split(',')[1], 'base64'))
 }))
 await browser.close()

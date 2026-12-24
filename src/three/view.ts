@@ -1,5 +1,6 @@
-import { type ClassId, classOf } from '../sim/classes'
-import { AmbientLight, BackSide, CanvasTexture, BoxGeometry, BufferGeometry, ConeGeometry, Float32BufferAttribute, Group, HalfFloatType, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, Sprite, SRGBColorSpace, SpriteMaterial, type Texture, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three'
+import { type ClassId, classOf, suits } from '../sim/classes'
+import { byId } from '../sim/catalog'
+import { AmbientLight, BackSide, CanvasTexture, BoxGeometry, BufferGeometry, ConeGeometry, Float32BufferAttribute, Group, HalfFloatType, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, Sprite, SRGBColorSpace, SpriteMaterial, type Texture, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
@@ -8,8 +9,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { effect, APPETITE, type Outcome } from '../sim/cellar'
 import { championAt } from '../sim/champion'
 import { dayOf } from '../sim/state'
-import { BOARD, FLOOR, onGround, type Point, SHELVES, START, STOREROOM, WORKSHOP } from '../sim/layout'
+import { BOARD, COUNTER, FLOOR, onGround, type Point, SHELVES, START, STOREROOM, WORKSHOP } from '../sim/layout'
 import { hasWorkshop, wallsOf } from '../sim/paths'
+import { softOf } from '../sim/folk'
 import { whereIs } from '../sim/shop'
 import type { GameState } from '../sim/types'
 import type { SoundName } from '../ui/heard'
@@ -33,10 +35,18 @@ const LOOKS: Record<Quality, { scale: number; shadows: number; size: number; blo
 const WALK = 3, RUN = 5.2
 const crateShape = crate(), shelfShape = stand('plain', false)
 
-interface Crew { person: Person; load: Group; held: string; flag: Sprite }
-interface Walker { person: Person; bar: Sprite; back: Sprite; held: string; load: Group; bubble: Sprite | null; heard: number; age: number }
+interface Crew { person: Person; load: Group; held: string; flag: Sprite; grab: Grab }
+/** A hand going out to take or put down something, for a moment. */
+interface Grab { age: number; at: Vector3 }
+interface Walker { person: Person; bar: Sprite; back: Sprite; held: string; load: Group; /** What they hold up to look at. */ seen: string; bubble: Sprite | null; heard: number; age: number }
 /** Seconds a line stays up, and how far away it can be read. */
+const UP = new Vector3(0, 1, 0)
 const SPOKEN = 5, EARSHOT = 9
+/** The nearest thing people look round for: you, this many metres away. */
+const NOTICED = 3
+const GRAB = 0.42
+/** How far along a reach is, a moment after it began. */
+const grabbing = (g: Grab) => (g.age < GRAB ? Math.sin((Math.PI * g.age) / GRAB) ** 0.7 : 0)
 
 export class GameView {
   readonly keys: Keys = { forward: false, back: false, left: false, right: false, run: false }
@@ -55,7 +65,8 @@ export class GameView {
   private readonly camera = new PerspectiveCamera(62, 1, 0.08, 70)
   private readonly stage = buildStage()
   private readonly player = new Person(0, 'keeper')
-  private readonly load = new Group()
+  private readonly grab: Grab = { age: 9, at: new Vector3() }
+  private readonly eyes = new Vector3()
   private readonly fixed = new Group()
   private readonly walkers = new Map<string, Walker>()
   private readonly crew = new Map<string, Crew>()
@@ -89,8 +100,6 @@ export class GameView {
     this.board.position.set((BOARD.x0 + BOARD.x1) / 2, 0, BOARD.z0)
     this.board.rotation.y = Math.PI
     this.stage.scene.add(this.cellar.root, this.board)
-    this.load.position.set(0, 0.92, 0.5)
-    this.player.root.add(this.load)
     this.around = around(this.renderer)
     this.quality(quality)
   }
@@ -172,7 +181,13 @@ export class GameView {
       }
     }
     this.player.root.position.set(this.position[0], 0, this.position[1])
-    this.player.animate(dt, speed, !!s.world!.hands, crafting)
+    const talk = s.world!.customers.find(c => c.haggle && c.place === 0), mine = !!talk && Math.hypot(this.position[0] - 5.9, this.position[1] - 0.4) < 1.6
+    this.eyes.set(this.position[0], 1.6, this.position[1])
+    this.grab.age += dt
+    this.player.animate(dt, speed, {
+      carry: s.world!.hands ? 0.24 : undefined, work: crafting ? (this.position[1] < -6.5 ? 'hammer' : 'stir') : '', pose: mine ? 'talk' : '',
+      reach: this.grab.at, far: grabbing(this.grab), look: talk && mine ? this.walkers.get(talk.id)?.person.root.position.clone().setY(1.6) : null,
+    })
     this.stage.opened(hasWorkshop(s), s.world!.helpers.filter(h => h.kind === 'goblin').length)
     this.helpers(s, at, dt, running)
     this.champions(s, at, dt, running)
@@ -288,8 +303,11 @@ export class GameView {
     const held = w.hands ? `${w.hands.item}${w.hands.qty}` : ''
     if (held !== this.heldKey) {
       this.heldKey = held
-      this.empty(this.load)
-      if (w.hands) { const g = this.box(w.hands); g.scale.setScalar(0.8); this.load.add(g) }
+      this.empty(this.player.load)
+      if (w.hands) { const g = this.box(w.hands); g.scale.setScalar(0.8); this.player.load.add(g) }
+      const f = this.player.root.rotation.y
+      this.grab.age = 0
+      this.grab.at.set(this.position[0] + Math.sin(f) * 0.7, w.hands ? 0.45 : 1, this.position[1] + Math.cos(f) * 0.7)
     }
   }
 
@@ -301,15 +319,26 @@ export class GameView {
       const p = whereIs(c, at)
       if (!v) this.walkers.set(c.id, (v = this.welcome(c, classOf(s, c.name))))
       const { root } = v.person
-      const speed = running ? Math.hypot(p.x - root.position.x, p.z - root.position.z) / Math.max(dt, 0.001) : 0
-      root.position.set(p.x, 0, p.z)
-      if (p.walking) v.person.turn(p.dx, p.dz, dt)
+      // Closing up in the queue is over in a blink by the rules, so here they take their time over it:
+      // faster the further they are behind, so that nobody is left behind for good or has to jump.
+      const gap = Math.hypot(p.x - root.position.x, p.z - root.position.z), part = c.place >= 0 && gap < 4 && gap > 0.01 ? Math.min(1, (dt * Math.min(4.6, 1.7 + gap * 1.6) * Math.max(1, running)) / gap) : 1
+      const speed = running ? (gap * part) / Math.max(dt, 0.001) : 0, walking = p.walking || (part < 1 && gap > 0.05), [dx, dz] = part < 1 ? [(p.x - root.position.x) / gap, (p.z - root.position.z) / gap] : [p.dx, p.dz]
+      root.position.set(root.position.x + (p.x - root.position.x) * part, 0, root.position.z + (p.z - root.position.z) * part)
+      if (walking) v.person.turn(dx, dz, dt)
       else if (c.state === 'queue') v.person.turn(c.place ? 0 : 1, c.place ? -1 : 0, dt)
       else if (c.state === 'browsing') v.person.turn(-SHELVES[c.shelf].dx, -SHELVES[c.shelf].dz, dt)
       const carries = c.item && (c.place >= 0 || c.mood === 'happy') ? c.item : ''
       const left = (c.until - at) / 130
       const pose: Pose = c.state === 'browsing' ? 'browse' : c.haggle && c.state === 'queue' ? 'talk' : c.state === 'queue' && left < 0.35 ? 'wait' : c.state === 'leaving' && c.mood !== 'none' ? (c.mood === 'cross' ? 'cross' : 'glad') : ''
-      v.person.animate(dt, p.walking ? speed : 0, !!carries, false, false, pose)
+      // Before making up their mind they take something from the shelf and turn it in their hands.
+      const left2 = c.until - at, want = c.state === 'browsing' && left2 < 4.6 ? this.fancy(s, c) : null, holds = want && left2 < 3.3 ? want.item : ''
+      if (holds !== v.seen) { v.seen = holds; v.person.palm.clear(); if (holds) v.person.palm.add(this.unit(holds)) }
+      const near = Math.hypot(this.position[0] - p.x, this.position[1] - p.z), served = c.state === 'queue' && c.place === 0 && !walking
+      v.person.animate(dt, walking ? speed : 0, {
+        pose, carry: carries ? (c.qty > 1 ? 0.12 : 0.05) : undefined, put: served ? [0.68, 1.045] : null, inspect: !!holds,
+        reach: want?.at, far: want && !holds ? Math.min(1, (4.6 - left2) * 1.6) : 0, speaking: !!v.bubble && v.age < 2.2,
+        look: holds ? null : near < NOTICED && c.state !== 'browsing' ? this.eyes : null,
+      })
       this.speech(s, c, v, at, running ? dt : 0)
       if (carries !== v.held) { v.held = carries; v.load.clear(); if (carries) for (let i = 0; i < c.qty; i++) { const u = this.unit(carries); u.position.set((i % 2) * 0.13 - (c.qty > 1 ? 0.065 : 0), Math.floor(i / 2) * 0.12, 0); v.load.add(u) } }
       v.bar.visible = v.back.visible = c.state === 'queue'
@@ -317,6 +346,14 @@ export class GameView {
       v.bar.material.color.set(c.haggles ? '#ffc861' : left < 0.3 ? '#ff6b52' : '#9ad08f')
     }
     for (const [id, v] of this.walkers) if (!here.has(id)) { this.hush(v); v.person.dispose(); this.walkers.delete(id) }
+  }
+
+  /** What a customer picks up to look at, and where it stands: something of the kind they came for, made for people like them. */
+  private fancy(s: GameState, c: Customer): { item: string; at: Vector3 } | null {
+    const slots = s.world!.shelves[c.shelf], who = classOf(s, c.name), k = slots?.findIndex(p => p && byId(p.item).category === c.want && suits(who, p.item)) ?? -1
+    if (k < 0) return null
+    const p = SHELVES[c.shelf], q = spotOf(k, slots.length > 6), turn = Math.atan2(p.dx, p.dz)
+    return { item: slots[k]!.item, at: new Vector3(q.x, BOARDS[q.row] + 0.08, 0.2).applyAxisAngle(UP, turn).add(new Vector3(p.x, 0, p.z)) }
   }
 
   /** Puts what someone just said over their head, for as long as it takes to read. */
@@ -350,14 +387,13 @@ export class GameView {
       let v = this.crew.get(h.id)
       const p = whereIs(h, at)
       if (!v) {
-        const person = new Person(h.look, h.kind), load = new Group(), flag = new Sprite(new SpriteMaterial({ color: '#ff6b52', depthTest: false, transparent: true, fog: false }))
-        load.position.set(0, h.kind === 'golem' ? 0.95 : 0.45, h.kind === 'golem' ? 0.55 : 0.4)
+        const person = new Person(h.look, h.kind), load = person.load, flag = new Sprite(new SpriteMaterial({ color: '#ff6b52', depthTest: false, transparent: true, fog: false }))
         flag.position.y = person.height
         flag.scale.set(0.13, 0.13, 1)
         flag.renderOrder = 6
-        person.root.add(load, flag)
+        person.root.add(flag)
         this.stage.scene.add(person.root)
-        this.crew.set(h.id, (v = { person, load, held: '', flag }))
+        this.crew.set(h.id, (v = { person, load, held: '', flag, grab: { age: 9, at: new Vector3() } }))
       }
       const { root } = v.person, speed = running ? Math.hypot(p.x - root.position.x, p.z - root.position.z) / Math.max(dt, 0.001) : 0
       root.position.set(p.x, 0, p.z)
@@ -365,10 +401,15 @@ export class GameView {
       if (p.walking) v.person.turn(p.dx, p.dz, dt)
       else if (h.task?.do === 'serve' || (h.job === 'counter' && !h.hands && p.x > 3)) v.person.turn(-1, 0, dt)
       else if (h.task?.do === 'craft') v.person.turn(p.z < -6.5 ? 0.6 : 0, p.z < -6.5 ? -0.8 : 1, dt)
-      v.person.animate(dt, p.walking ? speed : 0, !!h.hands, busy)
+      const scale = h.kind === 'golem' ? 1 : 0.6
+      v.grab.age += dt
+      v.person.animate(dt, p.walking ? speed : 0, {
+        carry: h.hands ? 0.3 * scale : undefined, work: busy && h.task?.do !== 'serve' ? (h.task?.do === 'craft' && p.z > -6.5 ? 'stir' : 'hammer') : '', pose: busy && h.task?.do === 'serve' ? 'serve' : '',
+        reach: v.grab.at, far: grabbing(v.grab), look: !p.walking && !busy && Math.hypot(this.position[0] - p.x, this.position[1] - p.z) < NOTICED ? this.eyes : null,
+      })
       v.flag.visible = !!h.stopped
       const held = h.hands ? `${h.hands.item}${h.hands.qty}` : ''
-      if (held !== v.held) { v.held = held; this.empty(v.load); if (h.hands) { const g = this.box(h.hands); g.scale.setScalar(h.kind === 'golem' ? 1 : 0.6); v.load.add(g) } }
+      if (held !== v.held) { v.held = held; this.empty(v.load); if (h.hands) { const g = this.box(h.hands); g.scale.setScalar(scale); v.load.add(g) } const f = root.rotation.y; v.grab.age = 0; v.grab.at.set(p.x + Math.sin(f) * 0.6, h.hands ? 0.4 : 0.98, p.z + Math.cos(f) * 0.6) }
     }
     for (const [id, v] of this.crew) if (!here.has(id)) { this.empty(v.load); v.person.dispose(); this.crew.delete(id) }
   }
@@ -385,7 +426,7 @@ export class GameView {
     const map = new CanvasTexture(c)
     map.colorSpace = SRGBColorSpace
     const s = new Sprite(new SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false }))
-    s.position.set(2.2, 1.75, 0.4)
+    s.position.set((COUNTER.x0 + COUNTER.x1) / 2 - 0.4, 1.75, 0.4)
     // A new number pushes the older ones up, so that they never overlap.
     let floor = 1.75
     for (const r of [...this.rising].reverse()) { floor += 0.2; if (r.sprite.position.y >= floor) break; r.sprite.position.y = floor }
@@ -436,19 +477,18 @@ export class GameView {
       p.root.position.set(w.x, 0, w.z)
       if (w.walking) p.turn(w.dx, w.dz, dt)
       else p.turn(0.6, -1, dt)
-      p.animate(dt, speed, false, false, seen.limp)
+      p.animate(dt, speed, { limp: seen.limp, look: !w.walking && Math.hypot(this.position[0] - w.x, this.position[1] - w.z) < NOTICED ? this.eyes : null })
     })
     for (const [id, p] of this.heroes) if (!here.has(id)) { p.dispose(); this.heroes.delete(id) }
   }
 
   private welcome(c: Customer, trade: ClassId): Walker {
-    const person = new Person(c.look, 'customer', trade), load = new Group()
-    load.position.set(0, 1.02, 0.5)
+    const person = new Person(c.look, 'customer', trade, softOf(c.name)), load = person.load
     const sprite = (color: string, h: number, order: number) => { const m = new Sprite(new SpriteMaterial({ color, depthWrite: false, transparent: true, fog: false })); m.position.y = 2.15; m.scale.set(0.43, h, 1); m.renderOrder = order; return m }
     const back = sprite('#14110d', 0.062, 5), bar = sprite('#9ad08f', 0.034, 6)
-    person.root.add(back, bar, load)
+    person.root.add(back, bar)
     this.stage.scene.add(person.root)
-    return { person, bar, back, held: '', load, bubble: null, heard: -1, age: 0 }
+    return { person, bar, back, held: '', seen: '', load, bubble: null, heard: -1, age: 0 }
   }
 
   /** Clears everything tied to one game, before another is shown. */
@@ -465,7 +505,7 @@ export class GameView {
     this.shelves.length = 0
     this.crates.clear()
     this.noises.length = 0
-    this.empty(this.load)
+    this.empty(this.player.load)
     this.empty(this.fixed)
     this.position = [...START]
     this.yaw = Math.PI / 2

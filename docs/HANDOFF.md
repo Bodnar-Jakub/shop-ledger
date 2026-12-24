@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.5.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.5.0 | The same as `main` |
+| `rename` | 2.6.0 | New people. Not on `main`: the owner has not said so yet |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -48,11 +48,13 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.3.0**: seven customer classes with their own outfits, shopping habits and favourites, and fifteen high-end goods that sell only to certain classes. The owner asked for the classes; which goods and how many people was our choice.
 - **2.4.0**: shelves reworked. The owner chose: different furniture, a small bonus (5 to 10%), upgrading each shelf in its fixed spot, and helpers that follow the player's plan. They did not choose placement by position, so where a shelf stands changes nothing.
 - **2.5.0**: a larger shop, 80 townspeople instead of 40, no sound when a customer arrives, and new sounds for opening the ledger and for turning its pages. All four asked for by the owner; how large and which sounds was our choice.
+- **2.6.0**: people that look and move better, chosen by the owner from five ideas. They were away while it was built, so every detail was our choice.
 
 ### Tested
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
 - 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.6.0: 240 of 240 and 23 of 23, in the same way. Twelve saves from 2.5.0 opened and played on.
 - 2.5.0: 232 of 232 and 23 of 23, in the same way. Twelve saves from 2.4.0 opened and played on.
 - 2.4.0: 227 of 227 and 23 of 23, in the same way. Twelve saves from 2.3.0 opened and played on.
 - 2.3.0: 217 of 217 and 22 of 22, in the same way. Twelve saves from 2.2.0 opened and played on.
@@ -72,7 +74,9 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **Town news** (`src/sim/news.ts`) and **what people say** (`src/sim/lines.ts`, `src/sim/folk.ts`) never touch the main dice. News comes from the seed and the day, lines from who speaks and when. Keep it so. A new piece of news also needs gossip in `lines.ts`; a test checks.
 - **Classes** (`src/sim/classes.ts`) come from the seed and the name, so nothing is saved for them and old saves have them at once. The shares in `wants` must add up, over all townspeople, to `WANTS` in `customers.ts`; a test checks. Anything added to `ONLY` lowers the average sale, because fewer people can buy the dearest goods, so measure the campaign again.
 - **Shelves** (`src/sim/stands.ts`): `world.stands` runs beside `world.shelves`, one entry each, and both must grow together. Always fill through `fillShelf` or `fillPlan`, which know what furniture takes and what the plan keeps free. A shop that never touches any of it plays exactly as 2.3.0 did.
-- **New townspeople** go at the end of `FOLK`. Classes are dealt to the first forty and to the newcomers apart, so nobody in an older game changes class or face. A test holds one game's classes as 2.4.0 dealt them.
+- **People** (`src/three/rig.ts`, `looks.ts`, `heads.ts`, `people.ts`): each person is one shape over 27 bones, drawn in one go. They face +z, so their left is +x and the right hand, with the hammer, is at -x. Feet and hands are given a place and the joints follow. The length of a step comes from the speed, so a foot on the ground does not slide; change one and `tests/people.test.ts` will tell. Every part of a person needs `weigh` or `stiff`, or it cannot be joined to the rest. `dispose` must also free the skeleton.
+- **Closing up in the queue** takes a tick or two by the rules, and the view follows more slowly. The follow speed must grow with the distance, or people fall behind and then jump.
+- **New townspeople** go at the end of `FOLK`, and in `SOFT` if they should have softer faces. Classes are dealt to the first forty and to the newcomers apart, so nobody in an older game changes class or face. A test holds one game's classes as 2.4.0 dealt them.
 - **The floor plan** is all in `src/sim/layout.ts`, but the turning points in `src/sim/paths.ts` and the coordinates in `e2e/` must be moved with it. Places in a save belong to the plan in `world.plan`; moving walls or furniture again needs a new number and a step like `spread` in `paths.ts`.
 - **The 2D rules still use `src/sim/events.ts`**, and its balance tests depend on it. The 3D shop never does, except to turn an older save's event into news.
 - **Achievements give no gold**, so they never change the balance. An older save is quietly given what it had already done, dated the day it is first opened.
@@ -127,13 +131,14 @@ Look at the game after any change to drawing:
 npx tsx tools/photos.ts after high counter,street
 ```
 
-The form is `tools/photos.ts <folder> [low|medium|high|lineup] [comma list of spots]`, and pictures go to `shots/`. Spots: counter, shop, shelves, store, faces, queue, gobs, hatch, work, yard, street, door, till, title. `lineup` shows the characters and every kind of goods on a plain background. Take pictures before and after, and check Low and Medium as well as High.
+The form is `tools/photos.ts <folder> [low|medium|high|lineup|study|live] [comma list of spots]`, and pictures go to `shots/`. Spots: counter, shop, shelves, store, faces, queue, gobs, hatch, work, yard, street, door, till, title. `lineup` shows the characters and every kind of goods on a plain background, `study` faces, steps and gestures. `live` plays on from a saved shop, photographs customers from close by and counts anyone who jumps. Take pictures before and after, and check Low and Medium as well as High.
 
 ## Open
 
 - **Waiting on the owner**: how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.
 - **Waiting on the owner**: whether news and talk come at the right rate, and whether the split of class goods feels right.
 - **Waiting on the owner**: whether the shop is now large enough, and whether they like the new ledger sounds. We cannot hear them.
+- **Waiting on the owner**: whether the new people please them, and whether customers walk at the right pace.
 - **2D game**: loading a save from the bankruptcy screen can replace the good backup with the failing shop. Fixed in the 3D game only. Until then, load Backup and not Autosave after going bankrupt there. A fixed 2D version was offered and never answered.
 - Known limits of the 3D game are listed in [decisions-3d.md](decisions-3d.md): fine quality does not help a champion, helpers can clip furniture in tight corners, and reloading an older save lets you feed the cellar something else for the same roll.
 - Mac builds are configured but have never been tried, as far as these notes know (unsure).

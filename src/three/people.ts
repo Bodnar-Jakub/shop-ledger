@@ -1,292 +1,283 @@
+import { Euler, Group, Matrix4, Mesh, Quaternion, type SkinnedMesh, Sprite, Vector3 } from 'three'
 import type { ClassId } from '../sim/classes'
-import { NEWCOMER } from '../sim/folk'
-import { Group, Mesh, SphereGeometry, Sprite } from 'three'
-import { ball, box, build, cone, oval, type Part, rock, surfaces, tube, turned } from './models'
+import { type Kind, type Look, lookOfKind } from './looks'
+import { build, box, surfaces, tube } from './models'
+import { clamp01, level, lerp, ramp, reach, Rig } from './rig'
 
-const SKIN = ['#d9a67e', '#b97f57', '#7d5036', '#e2bb96', '#99664a', '#7ea06a']
-const CLOTH = ['#54384a', '#3a4e5a', '#634630', '#435235', '#693d37', '#3c3c55', '#6d5f3a', '#4d4a53']
-const HAIR = ['#2a1d17', '#5d3b20', '#a0733a', '#807c77', '#6b2a1c']
-/** What the newcomers wear, and their hair. */
-const NEW_CLOTH = ['#7a4a2e', '#2f5550', '#5c3f63', '#81683a', '#394a72', '#73323f', '#56613f', '#5b5148'], NEW_HAIR = ['#c9a25a', '#141012', '#8a4524', '#cfc8ba', '#46302a', '#96572f']
-const LEATHER = '#3a291d', BOOT = '#241a13', EYE = '#e9e2d4', INK = '#17110d', GOLD = '#d9a441', STEEL = '#9aa4ab'
-const material = surfaces(0.13)
-const mesh = (parts: Part[]) => { const m = new Mesh(build(parts), material); m.castShadow = true; m.receiveShadow = true; return m }
-/** The same piece on both sides. */
-const pair = (make: (i: number) => Part[]): Part[] => [-1, 1].flatMap(make)
-const dome = (r: number, down: number) => new SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, down)
+const material = surfaces(0.08)
 
-/** Hair that follows the head closely. */
-const mop = (down: number) => dome(1, down).scale(0.163, 0.193, 0.175)
-
-/** A face looking towards +z, around the middle of the head. */
-const face = (skin: string, hair: string, old = false): Part[] => [
-  [oval(0.15, 0.178, 0.158, 18), skin, [0, 0, 0]], [oval(0.1, 0.07, 0.1), skin, [0, -0.115, 0.04]],
-  [oval(0.023, 0.036, 0.032), skin, [0, -0.018, 0.158]], [box(0.058, 0.009, 0.01), '#6e3b32', [0, -0.088, 0.142]],
-  ...pair(i => [
-    [oval(0.03, 0.043, 0.02), skin, [i * 0.15, -0.005, 0]], [oval(0.024, 0.0165, 0.013), EYE, [i * 0.057, 0.028, 0.138]], [oval(0.0135, 0.015, 0.009), INK, [i * 0.055, 0.028, 0.1475]], [oval(0.03, 0.012, 0.016), skin, [i * 0.057, 0.046, 0.139]],
-    [box(0.058, 0.013, 0.02), old ? '#a8a39c' : hair, [i * 0.058, 0.068, 0.142], [0, i * 0.3, i * -0.1]],
-  ]),
-]
-const HAIRCUT: ((c: string) => Part[])[] = [
-  c => [[mop(1.72), c, [0, 0.012, -0.012], [-0.62, 0, 0]], [oval(0.135, 0.115, 0.075), c, [0, -0.045, -0.105]], [oval(0.1, 0.035, 0.05), c, [0.035, 0.145, 0.085], [0.5, 0, -0.25]], ...pair(i => [[oval(0.022, 0.06, 0.04), c, [i * 0.142, 0.03, 0.035]]])],
-  c => [[mop(1.8), c, [0, 0.012, -0.014], [-0.62, 0, 0]], [oval(0.15, 0.2, 0.08), c, [0, -0.1, -0.1]], ...pair(i => [[oval(0.035, 0.15, 0.06), c, [i * 0.143, -0.07, -0.02], [0, 0, i * 0.08]], [oval(0.075, 0.03, 0.05), c, [i * 0.06, 0.145, 0.085], [0.5, 0, i * -0.4]]])],
-  c => [[mop(1.6), c, [0, 0.008, -0.012], [-0.6, 0, 0]], [oval(0.125, 0.09, 0.07), c, [0, -0.03, -0.1]], [oval(0.062, 0.055, 0.06), c, [0, 0.15, -0.12]]],
-]
-/** Styles only newcomers have: a braid over the shoulder, two buns, a tall crop, a bald crown. The last one goes under any hat. */
-const NEW_HAIRCUT: ((c: string) => Part[])[] = [
-  c => [[mop(1.72), c, [0, 0.012, -0.012], [-0.62, 0, 0]], [oval(0.13, 0.12, 0.075), c, [0, -0.05, -0.105]], [oval(0.11, 0.035, 0.05), c, [-0.03, 0.145, 0.085], [0.5, 0, 0.25]], ...[0, 1, 2, 3].map((i): Part => [ball(0.042 - i * 0.004, 8), c, [0.13 + i * 0.004, -0.13 - i * 0.062, -0.01 + i * 0.034]]), [tube(0.022, 0.022, 0.025, 8), '#9c3a2c', [0.146, -0.36, 0.11]]],
-  c => [[mop(1.65), c, [0, 0.01, -0.012], [-0.6, 0, 0]], [oval(0.13, 0.1, 0.07), c, [0, -0.04, -0.1]], ...pair(i => [[ball(0.062, 10), c, [i * 0.13, 0.13, -0.07]], [oval(0.07, 0.03, 0.05), c, [i * 0.055, 0.145, 0.085], [0.5, 0, i * -0.35]]])],
-  c => [[mop(1.45), c, [0, 0.02, -0.012], [-0.5, 0, 0]], [oval(0.062, 0.075, 0.13), c, [0, 0.185, 0.005], [-0.15, 0, 0]], [oval(0.055, 0.05, 0.06), c, [0, 0.19, 0.095], [0.3, 0, 0]]],
-  c => [[oval(0.158, 0.085, 0.09), c, [0, -0.02, -0.085]], ...pair(i => [[oval(0.03, 0.07, 0.07), c, [i * 0.142, 0.0, -0.03]]])],
-]
-const BEARD = (c: string): Part[] => [[oval(0.112, 0.1, 0.078), c, [0, -0.13, 0.075]], [oval(0.06, 0.018, 0.02), c, [0, -0.066, 0.152]]]
-
-const DRESS: Record<ClassId, string[]> = {
-  townsfolk: CLOTH, fighter: ['#5a2f2a', '#3f4753', '#5b4a34'], ranger: ['#3c4f30', '#4a5230', '#4f4129'], mage: ['#3b3470', '#5a2f66', '#26506a'],
-  artisan: ['#6b5a42', '#5a5f58', '#74543a'], noble: ['#7a1f3a', '#1f4d6b', '#5b2a70'], rogue: ['#26262e', '#2f2a26', '#2b3130'],
+/** What someone does while standing: search a shelf, talk with their hands, grow tired of waiting, or leave in a mood. */
+export type Pose = '' | 'browse' | 'talk' | 'wait' | 'cross' | 'glad' | 'serve'
+export interface Act {
+  pose?: Pose
+  /** Half the width of what they carry, or nothing. */
+  carry?: number
+  /** Where they put it down in front of them: how far away and how high. */
+  put?: [far: number, high: number] | null
+  work?: 'hammer' | 'stir' | ''
+  limp?: boolean
+  /** Something in the world worth looking at. */
+  look?: Vector3 | null
+  /** A spot in the world a hand goes to, and how far along it is, from 0 to 1. */
+  reach?: Vector3 | null
+  far?: number
+  /** Holding something up to have a look at it. */
+  inspect?: boolean
+  speaking?: boolean
 }
-const cowl = (c: string): Part[] => [[turned([[0.18, -0.12], [0.2, 0.02], [0.17, 0.16], [0.09, 0.27], [0.02, 0.38], [0.001, 0.4]], 16), c, [0, 0.045, -0.075], [-0.52, 0, 0]], [oval(0.15, 0.16, 0.09), c, [0, -0.06, -0.1]]]
-const mantle = (c: string): Part => [turned([[0.24, 1.31], [0.255, 1.35], [0.17, 1.44], [0.1, 1.48]], 16, 0.85), c, [0, 0, 0]]
-/** What shows someone's trade at a glance: a shape against the lamplight first, small things after. */
-const OUTFIT: Record<Exclude<ClassId, 'townsfolk'>, (look: number, cloth: string, hair: string, cuts: typeof HAIRCUT) => { torso: Part[]; head: Part[] }> = {
-  fighter: (look, _, hair, cuts) => ({
-    torso: [
-      [turned([[0.205, 0.98], [0.225, 1.02], [0.252, 1.18], [0.24, 1.32], [0.17, 1.41]], 18, 0.82), STEEL, [0, 0, 0]],
-      ...pair(i => [[oval(0.105, 0.075, 0.11), STEEL, [i * 0.25, 1.37, 0]]]),
-      [box(0.05, 0.62, 0.02), '#c9d2d8', [-0.27, 0.62, -0.06], [0.35, 0, 0]], [box(0.05, 0.035, 0.18), GOLD, [-0.27, 0.92, -0.17], [0.35, 0, 0]], [tube(0.017, 0.017, 0.15, 8), LEATHER, [-0.27, 1.0, -0.2], [0.35, 0, 0]],
-    ],
-    head: look % 2 ? cuts[look % cuts.length](hair) : [[dome(0.187, 1.6), STEEL, [0, 0.025, -0.012]], [turned([[0.186, -0.01], [0.194, 0], [0.188, 0.035]], 18), '#6f787f', [0, 0.02, -0.012]], [oval(0.13, 0.12, 0.07), hair, [0, -0.05, -0.1]]],
-  }),
-  ranger: (_, cloth, hair) => ({
-    torso: [
-      mantle(cloth), [tube(0.055, 0.045, 0.46, 10), LEATHER, [0.1, 1.2, -0.24], [0, 0, -0.35]],
-      ...[-0.025, 0.005, 0.035].map((x): Part => [box(0.012, 0.12, 0.03), '#d8cfb8', [0.19 + x, 1.46, -0.24], [0, 0, -0.35]]),
-      // The bow lies across the back, as two bent halves.
-      ...pair(i => [[tube(0.014, 0.018, 0.55, 7), '#7a5a34', [-0.12 - i * 0.06, 1.13 + i * 0.25, -0.3], [i * 0.18, 0, 0.25]]]),
-    ],
-    head: [...cowl(cloth), [oval(0.13, 0.05, 0.06), hair, [0, 0.12, 0.085], [0.5, 0, 0]]],
-  }),
-  mage: (look, cloth, hair) => ({
-    torso: [
-      [turned([[0.33, 0.14], [0.34, 0.17], [0.28, 0.5], [0.235, 0.88], [0.22, 0.9]], 18, 0.85), cloth, [0, 0, 0]], [turned([[0.336, 0.14], [0.35, 0.155], [0.335, 0.2]], 18, 0.85), GOLD, [0, 0, 0]],
-      [ball(0.032, 8), '#8fd8e8', [0, 1.33, 0.185]], [box(0.13, 0.17, 0.05), '#6b2a2a', [0.25, 0.84, 0.02], [0, 0.2, 0]], [box(0.115, 0.15, 0.056), '#e2d6b4', [0.255, 0.84, 0.02], [0, 0.2, 0]],
-    ],
-    head: [...HAIRCUT[1 + look % 2](hair), [turned([[0.15, 0.075], [0.31, 0.06], [0.315, 0.072], [0.165, 0.1], [0.12, 0.27], [0.06, 0.45], [0.001, 0.6]], 18), cloth, [0, 0.025, -0.03], [-0.14, 0, 0]], [turned([[0.166, 0.1], [0.171, 0.115], [0.158, 0.15]], 18), GOLD, [0, 0.025, -0.03], [-0.14, 0, 0]]],
-  }),
-  artisan: (look, _, hair, cuts) => ({
-    torso: [
-      [box(0.32, 0.5, 0.02), '#4d3320', [0, 0.77, 0.205], [-0.13, 0, 0]], [box(0.26, 0.26, 0.02), '#4d3320', [0, 1.12, 0.187]], [box(0.2, 0.1, 0.022), '#61432b', [0, 0.74, 0.224], [-0.13, 0, 0]],
-      ...pair(i => [[box(0.024, 0.34, 0.012), '#61432b', [i * 0.115, 1.33, 0.14], [-0.5, 0, i * 0.14]]]),
-      [tube(0.014, 0.014, 0.28, 7), '#8a6a42', [0.25, 0.8, 0.04]], [box(0.05, 0.055, 0.13), '#7d858b', [0.25, 0.94, 0.04]],
-    ],
-    head: [...cuts[look % 3 < 2 ? look % 3 : cuts.length - 1](hair), [dome(0.2, 1.4), '#6e5231', [0, 0.035, -0.015], [-0.1, 0, 0]], [box(0.2, 0.014, 0.1), '#5a4227', [0, 0.075, 0.17], [0.15, 0, 0]]],
-  }),
-  noble: (look, cloth, hair, cuts) => ({
-    torso: [
-      [turned([[0.2, 1.33], [0.262, 1.36], [0.235, 1.43], [0.12, 1.47]], 18, 0.85), '#e6dcc8', [0, 0, 0]], [turned([[0.262, 0.6], [0.284, 0.61], [0.276, 0.67]], 18, 0.79), '#e6dcc8', [0, 0, 0]],
-      ...pair(i => [[box(0.016, 0.24, 0.014), GOLD, [i * 0.055, 1.24, 0.196], [0, 0, i * -0.42]]]), [ball(0.036, 8), '#b8324a', [0, 1.12, 0.2]],
-    ],
-    head: [...cuts[look % 3 < 2 ? look % 3 : cuts.length - 1](hair), [turned([[0.13, 0.07], [0.235, 0.075], [0.24, 0.09], [0.2, 0.15], [0.15, 0.18], [0.001, 0.19]], 18), cloth, [0, 0.03, -0.02], [-0.1, 0, 0.12]], [oval(0.025, 0.16, 0.05), '#efe8d8', [0.17, 0.24, -0.07], [-0.6, 0, -0.3]], [ball(0.024, 7), GOLD, [0.16, 0.13, 0.08]]],
-  }),
-  rogue: (_, cloth) => ({
-    torso: [
-      mantle(cloth), [box(0.055, 0.52, 0.014), LEATHER, [0, 1.17, 0.19], [0, 0, 0.6]],
-      ...pair(i => [[box(0.03, 0.2, 0.016), '#aab3b8', [i * 0.235, 0.8, 0.07], [0.2, 0, i * 0.12]], [box(0.075, 0.018, 0.03), GOLD, [i * 0.225, 0.905, 0.09]], [tube(0.012, 0.012, 0.08, 6), INK, [i * 0.222, 0.95, 0.1]]]),
-    ],
-    head: [...cowl(cloth), [oval(0.125, 0.075, 0.085), '#4a2226', [0, -0.092, 0.085]]],
-  }),
-}
-
-interface Limb { root: Group; lower: Mesh }
-
-/** What someone does while standing: search a shelf, talk with a hand, or grow tired of waiting. */
-export type Pose = '' | 'browse' | 'talk' | 'wait' | 'cross' | 'glad'
+/** Where a hand is going: from the shoulder, outward, up and forward, for an arm of half a metre. Then its turn (1 is palm up), bend, how closed it is, and how far the elbow sticks out. */
+type Hand = [out: number, up: number, fore: number, roll: number, bend: number, curl: number, elbow: number]
+const HANG: Hand = [0.045, -0.505, 0.035, 0, 0.05, 0.35, 0.3]
+const TALK: ((t: number) => [right: Hand, left: Hand | null])[] = [
+  // An open palm, making the point.
+  t => [[0.03, -0.2 + Math.sin(t * 5) * 0.03, 0.34, 0.8, -0.15, 0.1, 0.4], null],
+  // Counting it out on the other hand.
+  t => [[-0.12, -0.14 + Math.abs(Math.sin(t * 5.5)) * 0.045, 0.27, -0.35, 0.3, 0.55, 0.9], [-0.1, -0.21, 0.29, 0.95, 0, 0.12, 0.5]],
+  // Both hands out: what can you do.
+  t => [[0.16, -0.23 + Math.sin(t * 3) * 0.015, 0.24, 0.95, -0.25, 0.05, 0.3], [0.16, -0.23 + Math.sin(t * 3) * 0.015, 0.24, 0.95, -0.25, 0.05, 0.3]],
+  // A hand on the chin, thinking it over.
+  () => [[-0.145, 0.03, 0.17, 0.4, 0.35, 0.9, 0.35], [-0.2, -0.27, 0.17, -0.3, 0.1, 0.4, 0.5]],
+  // Chopping the price in half.
+  t => [[-0.02, -0.13 + Math.max(0, Math.sin(t * 6)) * 0.1, 0.32, 0, 0, 0.05, 0.4], null],
+  // A hand on the heart.
+  () => [[-0.12, -0.13, 0.14, -0.2, 0.35, 0.15, 0.8], null],
+]
+const E = new Euler(), Q = new Quaternion(), M = new Matrix4(), N = new Matrix4(), ONE = new Vector3(1, 1, 1), P = new Vector3(), R = new Vector3(), POLE = new Vector3()
 
 /** A figure facing +z, about 1.75 metres tall. */
 export class Person {
   readonly root = new Group()
-  private readonly body = new Group()
-  private readonly head = new Group()
-  private readonly legs: Limb[] = []
-  private readonly arms: Limb[] = []
-  private stride = 0
-  private pace = 0
-  private hold = 0
-  /** How far into each pose they are, so that nobody snaps from one to the next. */
-  private readonly posed = { browse: 0, talk: 0, wait: 0, cross: 0, glad: 0 }
-  private clock: number
-
-  private readonly work: number
+  /** What they carry in both arms, and what they hold up in one hand. */
+  readonly load = new Group()
+  readonly palm = new Group()
   /** How tall they stand, for what floats above them. */
   readonly height: number
+  private readonly body = new Group()
+  private readonly rig: Rig
+  private readonly made: Look
+  private readonly skin: SkinnedMesh
+  private readonly tool: Mesh
+  private readonly arm: number
+  private readonly leg: number
+  private readonly stone: boolean
+  private readonly hands: [left: Hand, right: Hand] = [[...HANG], [...HANG]]
+  /** How far each hand follows a spot in the world rather than the chest. */
+  private readonly fixed = [0, 0]
+  /** Slowly changing measures, so that nobody snaps from one pose to the next. */
+  private readonly now = { go: 0, speed: 0, turn: 0, lean: 0, stoop: 0, twist: 0, yaw: 0, pitch: 0, roll: 0, smile: 0, brow: 0, frown: 0, jaw: 0, put: 0, limp: 0, tap: 0 }
+  private stride = 0
+  private clock: number
+  private facing = 0
+  private blink = 1
+  private readonly seed: number
 
-  constructor(look: number, kind: 'customer' | 'keeper' | 'goblin' | 'golem' | 'hero' = 'customer', trade: ClassId = 'townsfolk') {
-    this.work = look
-    this.clock = look % 50
-    this.height = kind === 'goblin' ? 1.4 : kind === 'golem' ? 2.35 : trade === 'mage' ? 2.4 : 2.15
+  constructor(look: number, kind: Kind = 'customer', trade: ClassId = 'townsfolk', soft = false) {
+    this.seed = (look * 0.618) % 1 * 40
+    this.clock = this.seed
+    this.stride = this.seed % 1
+    this.made = lookOfKind(look, kind, trade, soft)
+    const f = this.made.frame
+    this.stone = kind === 'golem'
+    this.height = kind === 'goblin' ? 1.5 : kind === 'golem' ? 2.35 : trade === 'mage' ? 2.4 : 2.15
+    this.arm = (f.upper + f.fore) / 0.52
+    this.leg = (f.thigh + f.shin) / 0.81
+    this.rig = new Rig(f)
+    this.skin = this.rig.skin(this.made.parts, material)
+    this.body.scale.setScalar(this.made.scale)
+    this.body.add(this.skin, this.load, this.palm)
     this.root.add(this.body)
-    this.body.add(this.head)
-    if (kind === 'goblin') this.goblin(look)
-    else if (kind === 'golem') this.golem(look)
-    else this.human(look, kind, trade)
-  }
-
-  private human(look: number, kind: 'customer' | 'keeper' | 'hero', trade: ClassId): void {
-    const keeper = kind === 'keeper', hero = kind === 'hero', fresh = kind === 'customer' && look >= NEWCOMER, cuts = fresh ? NEW_HAIRCUT : HAIRCUT, at = (list: string[], n: number) => list[Math.floor(look / n) % list.length]
-    const skin = keeper ? '#d19c74' : at(SKIN, 1), cloth = keeper ? '#6b2b27' : hero ? '#4a4640' : at(fresh && trade === 'townsfolk' ? NEW_CLOTH : DRESS[trade], 7), under = keeper ? '#cfc3a6' : at(fresh ? NEW_CLOTH : CLOTH, 53), hair = keeper ? '#43281a' : at(fresh ? NEW_HAIR : HAIR, 61), extra = Math.floor(look / 311) % 5
-    const torso: Part[] = [
-      // A coat with a skirt, drawn in by a belt.
-      [turned([[0.001, 0.6], [0.262, 0.6], [0.268, 0.63], [0.232, 0.8], [0.196, 0.93], [0.212, 1.05], [0.236, 1.2], [0.228, 1.31], [0.17, 1.4], [0.085, 1.445], [0.001, 1.45]], 18, 0.78), cloth, [0, 0, 0]],
-      [turned([[0.21, 0.885], [0.218, 0.9], [0.216, 0.95], [0.206, 0.96]], 18, 0.8), LEATHER, [0, 0, 0]], [box(0.07, 0.065, 0.025), GOLD, [0, 0.922, 0.17]],
-      [tube(0.062, 0.075, 0.12, 12), skin, [0, 1.46, 0.005]], [turned([[0.115, 1.38], [0.128, 1.4], [0.1, 1.47], [0.082, 1.475]], 14, 0.9), under, [0, 0, 0.004]],
-      ...[1.04, 1.13, 1.22, 1.31].map((y, i): Part => [ball(0.012, 6), GOLD, [0, y, [0.166, 0.176, 0.181, 0.172][i]]]),
-    ]
-    const head = face(skin, hair, hair === HAIR[3] || hair === NEW_HAIR[3])
-    if (keeper) {
-      torso.push([box(0.3, 0.5, 0.02), '#b8a988', [0, 0.77, 0.205], [-0.13, 0, 0]], [box(0.25, 0.24, 0.02), '#b8a988', [0, 1.13, 0.187]], [box(0.13, 0.09, 0.02), '#a39372', [0.03, 0.72, 0.226], [-0.13, 0, 0]], ...pair(i => [[box(0.022, 0.34, 0.012), '#a39372', [i * 0.115, 1.33, 0.14], [-0.5, 0, i * 0.14]]]))
-      torso.push([box(0.34, 0.02, 0.015), '#a39372', [0, 1.0, -0.165]], [box(0.05, 0.18, 0.012), '#a39372', [0.03, 0.9, -0.178], [0.1, 0, 0.15]])
-      head.push(...HAIRCUT[0](hair), ...BEARD(hair))
-    } else if (hero) {
-      const cape = ['#6d2626', '#28425f', '#385637'][look % 3]
-      torso.push(
-        [turned([[0.205, 0.98], [0.225, 1.02], [0.252, 1.18], [0.24, 1.32], [0.17, 1.41]], 18, 0.82), STEEL, [0, 0, 0]], [box(0.02, 0.3, 0.03), GOLD, [0, 1.18, 0.198]],
-        [turned([[0.09, 1.44], [0.2, 1.38], [0.25, 1.1], [0.32, 0.5], [0.3, 0.5], [0.23, 1.1], [0.18, 1.36]], 14, 0.45), cape, [0, 0, -0.16]],
-        ...pair(i => [[oval(0.105, 0.075, 0.11), STEEL, [i * 0.25, 1.37, 0]], [turned([[0.11, -0.02], [0.118, 0], [0.108, 0.012]], 12), GOLD, [i * 0.25, 1.35, 0], [0, 0, i * -0.35]], [turned([[0.1, 0.92], [0.14, 0.72], [0.12, 0.7]], 8, 0.6), STEEL, [i * 0.12, 0, 0.03]]]),
-        [box(0.055, 0.9, 0.02), '#c9d2d8', [0.05, 1.12, -0.36], [0, 0, 0.6]], [box(0.24, 0.04, 0.04), GOLD, [-0.2, 1.49, -0.36], [0, 0, 0.6]], [tube(0.018, 0.018, 0.18, 8), LEATHER, [-0.26, 1.58, -0.36], [0, 0, 0.6]], [ball(0.03, 8), GOLD, [-0.32, 1.66, -0.36]])
-      head.push([dome(0.187, 1.6), STEEL, [0, 0.025, -0.012]], [turned([[0.186, -0.01], [0.194, 0], [0.188, 0.035]], 18), GOLD, [0, 0.02, -0.012]], [box(0.026, 0.13, 0.018), STEEL, [0, 0.0, 0.18]], [box(0.028, 0.12, 0.3), cape, [0, 0.215, -0.03]], [box(0.028, 0.1, 0.12), cape, [0, 0.15, -0.19], [0.5, 0, 0]], [turned([[0.175, -0.13], [0.185, 0.02]], 18), STEEL, [0, 0, -0.03]])
-      head.splice(1, 1)
-    } else if (trade !== 'townsfolk') {
-      const own = OUTFIT[trade](look, cloth, hair, cuts)
-      torso.push(...own.torso)
-      head.push(...own.head)
-      if (trade !== 'rogue' && (extra === 3 || look % 7 === 0)) head.push(...BEARD(hair))
-    } else {
-      if (extra === 0) { head.push([turned([[0.18, -0.12], [0.2, 0.02], [0.17, 0.16], [0.09, 0.27], [0.02, 0.38], [0.001, 0.4]].map(([a, b]): [number, number] => [a, b]), 16), cloth, [0, 0.045, -0.075], [-0.52, 0, 0]], [oval(0.15, 0.16, 0.09), cloth, [0, -0.06, -0.1]], [oval(0.13, 0.05, 0.06), hair, [0, 0.12, 0.085], [0.5, 0, 0]]); torso.push([turned([[0.24, 1.31], [0.255, 1.35], [0.17, 1.44], [0.1, 1.48]], 16, 0.85), cloth, [0, 0, 0]]) }
-      else if (extra === 1) head.push(...HAIRCUT[look % 3](hair), [turned([[0.15, 0.075], [0.3, 0.07], [0.305, 0.082], [0.16, 0.1], [0.145, 0.2], [0.09, 0.31], [0.03, 0.4], [0.001, 0.41]], 20), '#33251a', [0, 0.025, -0.02], [-0.1, 0, 0]], [turned([[0.158, 0.1], [0.162, 0.115], [0.153, 0.145]], 18), '#7a3b2a', [0, 0.025, -0.02], [-0.1, 0, 0]])
-      else head.push(...cuts[Math.floor(look / 17) % cuts.length](hair))
-      if (extra === 3 || look % 7 === 0) head.push(...BEARD(hair))
-      if (extra === 4) torso.push([box(0.3, 0.34, 0.15), '#5e4629', [0, 1.14, -0.25]], [box(0.31, 0.12, 0.17), '#6e5231', [0, 1.27, -0.25]], [tube(0.06, 0.06, 0.36, 10), '#6b5f45', [0, 1.4, -0.25], [0, 0, 1.57]], ...pair(i => [[box(0.03, 0.36, 0.015), LEATHER, [i * 0.12, 1.21, 0.165]]]))
-      if (look % 5 === 1) torso.push([oval(0.055, 0.07, 0.04), '#6e5231', [0.17, 0.85, 0.11]])
-      if (look % 4 === 2) torso.push([turned([[0.245, 0.62], [0.266, 0.606], [0.272, 0.64], [0.262, 0.66]], 18, 0.79), GOLD === under ? cloth : under, [0, 0, 0]])
-    }
-    this.body.add(mesh(torso))
-    this.head.position.set(0, 1.615, 0.012)
-    this.head.add(mesh(head))
-    const sleeve = hero ? STEEL : cloth
-    this.limbs('legs', 0.095, 0.74, 0.34, () => [[[turned([[0.05, -0.36], [0.066, -0.34], [0.09, 0], [0.001, 0.02]], 10), '#372c25', [0, 0, 0]]], [[turned([[0.05, -0.27], [0.074, -0.24], [0.072, -0.03], [0.055, 0.02]], 10), BOOT, [0, 0, 0]], [turned([[0.074, -0.06], [0.086, -0.05], [0.082, -0.005], [0.07, 0]], 10), LEATHER, [0, 0, 0]], [oval(0.062, 0.05, 0.12), BOOT, [0, -0.33, 0.045]], [box(0.115, 0.03, 0.225), '#17100b', [0, -0.363, 0.043]]]])
-    this.limbs('arms', 0.245, 1.355, 0.27, () => [
-      [[turned([[0.05, -0.29], [0.06, -0.26], [0.08, -0.05], [0.065, 0.04], [0.001, 0.07]], 12), cloth, [0, 0, 0]]],
-      [[turned([[0.052, -0.2], [0.056, -0.19], [0.058, -0.02], [0.03, 0.03]], 10), sleeve, [0, 0, 0]], [turned([[0.05, -0.215], [0.068, -0.21], [0.07, -0.165], [0.056, -0.155]], 10), hero ? GOLD : under, [0, 0, 0]], [oval(0.036, 0.055, 0.045), skin, [0, -0.25, 0.004]], [oval(0.014, 0.034, 0.016), skin, [0, -0.24, 0.045], [-0.4, 0, 0]]],
-    ])
-    if (!keeper) this.body.scale.setScalar(0.94 + (look % 17) / 140)
-  }
-
-  /** Two jointed limbs: `make` gives the upper and lower parts for each side. */
-  private limbs(which: 'legs' | 'arms', across: number, up: number, long: number, make: (i: number) => [Part[], Part[]]): void {
-    for (const i of [-1, 1]) {
-      const root = new Group(), [upper, lower] = make(i).map(mesh)
-      root.position.set(i * across, up, 0)
-      lower.position.y = -long
-      root.add(upper, lower)
-      this[which].push({ root, lower })
-      this.body.add(root)
-    }
-  }
-  private goblin(look: number): void {
-    const skin = ['#67883f', '#768f48', '#567a4c', '#7f8a42'][look % 4], dark = ['#4f6b30', '#5a7037', '#41603b', '#636c33'][look % 4], cloth = ['#5e432b', '#523547', '#37494f', '#673a34', '#5d5630'][Math.floor(look / 5) % 5], patch = ['#7a6a3f', '#54504a', '#6b4a2c'][Math.floor(look / 3) % 3]
-    this.body.add(mesh([
-      [turned([[0.001, 0.32], [0.225, 0.32], [0.23, 0.35], [0.2, 0.45], [0.205, 0.55], [0.18, 0.68], [0.12, 0.76], [0.001, 0.78]], 14, 0.88), cloth, [0, 0, 0]],
-      [turned([[0.206, 0.43], [0.216, 0.44], [0.214, 0.485], [0.204, 0.49]], 14, 0.9), LEATHER, [0, 0, 0]], [box(0.055, 0.055, 0.02), GOLD, [0, 0.462, 0.19]], [box(0.1, 0.09, 0.012), patch, [0.09, 0.57, 0.165], [0, 0.4, 0.15]],
-      [oval(0.05, 0.06, 0.035), patch, [-0.18, 0.41, 0.08]], [turned([[0.15, 0.68], [0.17, 0.7], [0.1, 0.79]], 12), patch, [0, 0, 0]],
-    ]))
-    this.head.position.set(0, 0.93, 0.02)
-    this.head.add(mesh([
-      [oval(0.192, 0.16, 0.168, 16), skin, [0, 0, 0]], [oval(0.12, 0.075, 0.1), skin, [0, -0.1, 0.06]], [cone(0.036, 0.2, 9), dark, [0, -0.022, 0.24], [1.85, 0, 0]], [ball(0.034, 8), skin, [0, -0.004, 0.165]],
-      [box(0.13, 0.009, 0.012), '#2c1a16', [0, -0.092, 0.157]], ...pair((i): Part[] => [
-        [cone(0.075, 0.33, 7), skin, [i * 0.29, 0.05, -0.02], [0, 0, i * -1.2]], [cone(0.045, 0.24, 6), '#8f6a55', [i * 0.27, 0.045, 0.018], [0, 0, i * -1.2]],
-        [ball(0.042, 10), '#ffe07a', [i * 0.075, 0.035, 0.133]], [ball(0.018, 8), INK, [i * 0.073, 0.033, 0.165]], [box(0.085, 0.022, 0.03), dark, [i * 0.076, 0.079, 0.142], [0, i * 0.3, i * 0.24]], [cone(0.012, 0.035, 5), '#efe6cc', [i * 0.045, -0.077, 0.163]],
-      ]),
-      ...(look % 3 ? [[turned([[0.17, 0.08], [0.182, 0.09], [0.165, 0.15], [0.09, 0.26], [0.025, 0.36], [0.001, 0.37]], 12), cloth, [0, -0.005, -0.015], [-0.22, 0, 0.1]], [turned([[0.176, 0.082], [0.192, 0.09], [0.186, 0.12], [0.17, 0.125]], 12), patch, [0, -0.005, -0.015], [-0.22, 0, 0.1]]] as Part[] : [[cone(0.03, 0.14, 5), '#2a1d17', [0, 0.19, -0.02], [-0.3, 0, 0]], [cone(0.025, 0.11, 5), '#2a1d17', [0.03, 0.18, -0.05], [-0.5, 0, -0.4]]] as Part[]),
-    ]))
-    this.limbs('legs', 0.09, 0.38, 0.16, () => [[[tube(0.06, 0.045, 0.18, 9), '#4a3a2a', [0, -0.08, 0]]], [[tube(0.045, 0.036, 0.16, 9), skin, [0, -0.07, 0]], [oval(0.055, 0.04, 0.105), '#3d2b1d', [0, -0.185, 0.04]], [cone(0.025, 0.07, 6), '#3d2b1d', [0, -0.165, 0.15], [1, 0, 0]]]])
-    this.limbs('arms', 0.195, 0.7, 0.17, () => [[[turned([[0.04, -0.18], [0.045, -0.17], [0.06, -0.02], [0.001, 0.045]], 10), cloth, [0, 0, 0]]], [[tube(0.034, 0.03, 0.17, 8), skin, [0, -0.07, 0]], [turned([[0.034, -0.14], [0.046, -0.13], [0.044, -0.1], [0.032, -0.09]], 9), LEATHER, [0, 0, 0]], [oval(0.034, 0.045, 0.036), skin, [0, -0.185, 0]], ...[-1, 0, 1].map((k): Part => [cone(0.011, 0.055, 5), dark, [k * 0.019, -0.235, 0.006], [3.14, 0, 0]])]])
-  }
-  private golem(look: number): void {
-    const stone = ['#6d6962', '#62656d', '#726353'][look % 3], dark = '#474441', ember = '#ffb347', moss = '#4b5a33'
-    this.body.add(mesh([
-      [box(0.8, 0.68, 0.52), stone, [0, 1.3, 0]], [box(0.68, 0.2, 0.46), dark, [0, 0.99, 0]], [box(0.52, 0.26, 0.4), stone, [0, 0.82, 0]], [box(0.62, 0.16, 0.44), dark, [0, 1.65, -0.02]],
-      ...pair(i => [[rock(0.2), dark, [i * 0.4, 1.6, -0.03], [0.4, i, 0]], [oval(0.13, 0.05, 0.12), moss, [i * 0.38, 1.755, -0.04]], [box(0.022, 0.3, 0.02), ember, [i * 0.17, 1.27, 0.255], [0, 0, i * 0.5]]]),
-      [rock(0.115), ember, [0, 1.37, 0.23]], [tube(0.15, 0.15, 0.05, 8), '#7d858b', [0, 1.37, 0.255], [1.57, 0, 0]], [rock(0.095), ember, [0, 1.37, 0.27]],
-      [tube(0.07, 0.09, 0.42, 9), '#7d858b', [0.22, 1.82, -0.25]], [tube(0.088, 0.088, 0.05, 9), '#7d858b', [0.22, 2, -0.25]], [oval(0.2, 0.05, 0.12), moss, [-0.14, 1.64, 0.13]], [box(0.5, 0.3, 0.12), dark, [0, 1.35, -0.29]],
-    ]))
-    this.head.position.set(0, 1.86, 0.05)
-    this.head.add(mesh([
-      [box(0.4, 0.3, 0.36), stone, [0, 0, 0]], [box(0.46, 0.1, 0.42), dark, [0, 0.13, 0]], [box(0.3, 0.1, 0.32), dark, [0, -0.15, 0.03]], [oval(0.17, 0.035, 0.14), moss, [0.05, 0.185, -0.03]],
-      ...pair(i => [[box(0.09, 0.045, 0.03), ember, [i * 0.095, 0.035, 0.178]], [box(0.13, 0.04, 0.05), dark, [i * 0.095, 0.08, 0.185], [0, 0, i * 0.18]]]), [box(0.2, 0.02, 0.02), INK, [0, -0.085, 0.178]],
-    ]))
-    this.limbs('legs', 0.19, 0.7, 0.32, () => [[[box(0.26, 0.36, 0.3), stone, [0, -0.14, 0]]], [[box(0.24, 0.3, 0.27), dark, [0, -0.13, 0]], [box(0.32, 0.12, 0.42), stone, [0, -0.32, 0.04]]]])
-    this.limbs('arms', 0.52, 1.56, 0.4, i => [[[box(0.22, 0.42, 0.25), stone, [0, -0.18, 0]]], [[rock(0.12), dark, [0, 0, 0]], [box(0.27, 0.32, 0.29), stone, [0, -0.2, 0]], [box(0.03, 0.18, 0.02), ember, [i * 0.05, -0.2, 0.147]], [box(0.29, 0.14, 0.31), dark, [0, -0.41, 0]]]])
+    this.tool = new Mesh(build([[tube(0.012, 0.014, 0.3, 7), '#8a6a42', [0, 0, 0.06], [1.57, 0, 0]], [box(0.05, 0.12, 0.05), '#7d858b', [0, 0, 0.2]]]), material)
+    this.tool.position.y = -0.085
+    this.tool.scale.setScalar(this.stone ? 1.8 : this.arm)
+    this.tool.visible = false
+    this.rig.bone.handR.add(this.tool)
+    this.animate(0.5, 0)
   }
 
   /** speed in metres per second of real time. */
-  animate(dt: number, speed: number, carrying: boolean, working = false, limp = false, pose: Pose = ''): void {
+  animate(dt: number, speed: number, act: Act = {}): void {
     this.clock += dt
-    this.pace += (Math.min(1, speed / 2.2) - this.pace) * Math.min(1, dt * 10)
-    this.hold += ((carrying ? 1 : 0) - this.hold) * Math.min(1, dt * 12)
-    this.stride += dt * Math.min(speed, 8) * 3.1
-    const { pace, hold, clock } = this, still = 1 - pace
-    this.legs.forEach(({ root, lower }, i) => {
-      const at = this.stride + (i ? 0 : Math.PI)
-      root.rotation.x = -Math.sin(at) * 0.62 * pace
-      // The knee folds as the foot swings forward, and only then.
-      lower.rotation.x = (0.12 + Math.max(0, Math.cos(at)) * 0.95) * pace
-    })
-    this.arms.forEach(({ root, lower }, i) => {
-      const swing = Math.sin(this.stride + (i ? Math.PI : 0)) * -0.6 * pace
-      root.rotation.x = (swing + Math.sin(clock * 1.3 + i) * 0.03 * still) * (1 - hold) - 0.55 * hold
-      root.rotation.z = (i ? 1 : -1) * (0.13 - 0.06 * hold)
-      lower.rotation.x = (-0.22 - 0.45 * pace) * (1 - hold) - 0.95 * hold
-    })
-    if (working) { const hit = Math.sin(performance.now() * 0.011 + this.work); this.arms[1].root.rotation.x = -0.75 + hit * 0.5; this.arms[1].lower.rotation.x = -0.75 + hit * 0.35 }
-    // A bad leg: one hip drops with every other step, and they lean on it standing still.
-    this.body.rotation.z = limp ? 0.07 + Math.max(0, Math.sin(this.stride)) * 0.16 * pace : Math.sin(this.stride) * 0.022 * pace
-    if (limp) this.legs[0].root.rotation.x *= 0.35
-    this.body.rotation.x = 0.05 * pace
-    // Standing still they breathe and look about.
-    this.body.position.y = Math.abs(Math.cos(this.stride)) * 0.04 * pace + Math.sin(clock * 1.7) * 0.004 * still
-    this.head.rotation.y = (Math.sin(clock * 0.37) * 0.3 + Math.sin(clock * 0.91 + this.work) * 0.16) * still
-    this.head.rotation.x = Math.sin(clock * 0.53) * 0.05 + (working ? 0.25 : 0)
-    this.head.rotation.z = 0
-    this.act(dt, pose)
+    const { now, clock, made, rig: { bone: b }, arm, leg } = this, f = made.frame, s = made.scale, k = (rate: number) => 1 - Math.exp(-dt * rate), t = clock + this.seed
+    // Turning on the spot takes small steps too.
+    let turned = this.root.rotation.y - this.facing
+    turned = Math.atan2(Math.sin(turned), Math.cos(turned))
+    this.facing = this.root.rotation.y
+    now.turn += ((dt > 0 ? Math.max(-6, Math.min(6, turned / dt)) : 0) - now.turn) * k(9)
+    const moving = Math.max(speed / s, speed < 0.1 ? Math.min(0.5, Math.abs(now.turn) * 0.2) : 0)
+    now.go += (clamp01(moving / 0.45) - now.go) * k(11)
+    now.speed += (moving - now.speed) * k(10)
+    now.limp += (Number(!!act.limp) - now.limp) * k(5)
+    this.pose(act, k, t)
+
+    // Legs. A foot on the ground moves back exactly as fast as the body moves forward, so it never slides.
+    const v = now.speed / leg, cycle = Math.min(3.1, v < 1.2 ? 0.25 + v * 0.81 : 0.72 + 0.42 * v) * leg * (made.long ? 0.66 : 1), duty = lerp(0.62, 0.38, ramp(1.7, 4.6, v)), run = ramp(1.9, 4.4, v), go = now.go
+    this.stride = (this.stride + dt * Math.min(now.speed / Math.max(cycle, 0.05), this.leg < 0.7 ? 3.4 : made.long ? 3 : 2.4)) % 1
+    const at = this.stride, wave = Math.PI * 2, low = lerp(0, duty / 2, run), drop = (0.014 + 0.007 * Math.min(v, 5)) * go + 0.006
+    const shift = Math.sin(t * 0.31) + 0.5 * Math.sin(t * 0.83), stand = (1 - go) * (this.stone ? 0.3 : 1), ease = Math.max(-1, Math.min(1, shift * 1.4)) * stand
+    const over = Math.sin(wave * (at + 0.08)) * go
+    b.hips.position.set((ease * 0.024 + over * 0.02 * (1 - run * 0.6)) * leg, f.hipY - (drop + (0.018 + 0.012 * run) * go * Math.cos(wave * 2 * (at - low)) + now.stoop * 0.24 + Math.abs(ease) * 0.004) * leg - now.limp * go * 0.05 * Math.max(0, Math.sin(wave * at)), -now.stoop * 0.09)
+    b.hips.rotation.set(0.05 * run * go + now.stoop * 0.32, Math.cos(wave * at) * 0.11 * go, -(ease * 0.045 + over * 0.035) - now.limp * 0.06)
+    M.compose(b.hips.position, b.hips.quaternion, ONE).invert()
+    for (const [n, side] of [[0, 'L'], [1, 'R']] as const) {
+      const i = n ? -1 : 1, p = (at + n * 0.5) % 1, step = cycle * duty * (n === 0 ? 1 - now.limp * 0.3 : 1)
+      let z: number, up: number, tip: number
+      if (p < duty) {
+        const u = p / duty
+        z = step * (0.5 - u)
+        tip = -0.3 * (1 - run * 0.6) * ramp(0.16, 0, u) + 0.72 * ramp(0.62, 1, u)
+        up = Math.max(0, tip) * 0.13 * leg
+      } else {
+        const u = (p - duty) / (1 - duty)
+        z = step * (-0.5 + lerp(u, ramp(0, 1, u), 0.7))
+        tip = lerp(0.72, -0.3 * (1 - run * 0.6), ramp(0.05, 0.8, u))
+        up = (0.094 * (1 - u) ** 2 + Math.sin(Math.PI * u) * (0.045 + 0.055 * v * (0.4 + run * 0.6))) * leg
+      }
+      const tap = n ? now.tap * Math.max(0, Math.sin(clock * 9)) * 0.3 * (1 - go) : 0
+      P.set(i * lerp(f.hipX * (this.stone ? 1 : 1.12), f.hipX * lerp(0.75, 0.45, run), this.stone ? 0 : go), f.ankle + up * go, lerp((n ? 0.02 : -0.02) * leg, z, go))
+      E.set(tip * go - tap, i * lerp(0.2, 0.06, go), 0)
+      P.applyMatrix4(M)
+      POLE.set(i * lerp(0.16, 0.04, go), 0, 1)
+      reach(b[`thigh${side}`], b[`shin${side}`], f.thigh, f.shin, P.x, P.y, P.z, POLE, 1)
+      level(b[`foot${side}`], Q.setFromEuler(E), b.hips, b[`thigh${side}`], b[`shin${side}`])
+    }
+
+    // The back: shoulders turn against the hips, and lean into the way ahead.
+    const breath = Math.sin(clock * 1.7), sway = Math.cos(wave * at) * go, fast = Math.min(v, 5)
+    const lean = now.lean + (0.02 + 0.035 * fast) * go
+    b.spine.rotation.set(lean * 0.5 + now.stoop * 0.35, -sway * 0.08 + now.twist * 0.4, ease * 0.04 + over * 0.02 + now.limp * 0.05)
+    b.chest.rotation.set(lean * 0.5 + now.stoop * 0.35 + breath * 0.012 * (this.stone ? 0.3 : 1), -sway * (0.13 + 0.05 * run) + now.twist * 0.6, ease * 0.045 + over * 0.015 + now.limp * 0.04)
+    b.cape.rotation.x = 0.03 + Math.min(0.75, fast * 0.12) * go + Math.sin(wave * 2 * at) * 0.03 * go + Math.sin(clock * 1.1) * 0.01 + now.stoop * -0.4
+    b.cape.rotation.z = Math.sin(wave * at) * 0.03 * go
+    // From the body to the chest, for hands that must stay where they are put.
+    M.compose(b.hips.position, b.hips.quaternion, ONE)
+    for (const n of [b.spine, b.chest]) M.multiply(N.compose(n.position, n.quaternion, ONE))
+    N.copy(M).invert()
+    for (const [n, side] of [[0, 'L'], [1, 'R']] as const) {
+      const i = n ? -1 : 1, h = this.hands[n], hold = this.fixed[n], swing = -i * sway * (1 - hold) * (1 - 0.8 * clamp01((h[1] + 0.45) * 5)), jog = run * go * (1 - hold)
+      const up = lerp(h[1], -0.3, jog) + swing * swing * 0.03 + Math.max(0, swing) * 0.06 * (1 + jog), fore = lerp(h[2], 0.12, jog) + swing * (0.13 + 0.03 * fast) + 0.03 * go * (1 - hold)
+      P.set(i * (f.shX + h[0] * arm - Math.max(0, swing) * 0.05), f.shY + up * arm, fore * arm)
+      R.copy(P).applyMatrix4(N)
+      P.y -= f.chestY
+      P.lerp(R, hold)
+      const high = clamp01((h[1] + 0.12) * 3)
+      POLE.set(i * lerp(h[6], 0.7, high), lerp(-0.15, -1, high), lerp(-1, -0.25, high))
+      reach(b[`upper${side}`], b[`fore${side}`], f.upper, f.fore, P.x, P.y, P.z, POLE, -1)
+      b[`hand${side}`].rotation.set(0, i * h[3] * 1.5, -i * h[4])
+      b[`fingers${side}`].rotation.z = -i * h[5] * (this.stone ? 0.5 : 1)
+      if (n) { P.applyMatrix4(M); this.palm.position.set(P.x, P.y - 0.02 * arm, P.z + 0.075 * arm) }
+    }
+
+    // The head stays level while the back moves under it.
+    const nod = lean + now.stoop * 0.9, yaw = now.yaw + Math.max(-0.5, Math.min(0.5, now.turn * 0.09)) + sway * 0.08 - now.twist
+    b.neck.rotation.set((now.pitch - nod * 0.8) * 0.4, yaw * 0.4, now.roll * 0.4 - ease * 0.03)
+    b.head.rotation.set((now.pitch - nod * 0.8) * 0.6 + Math.cos(wave * 2 * at) * 0.012 * go, yaw * 0.6, now.roll * 0.6 - ease * 0.02)
+    this.express(dt, t)
   }
-  private act(dt: number, pose: Pose): void {
-    const { posed: p, clock, head, arms, legs } = this, [left, right] = arms
-    for (const k of Object.keys(p) as (keyof typeof p)[]) p[k] += ((k === pose ? 1 : 0) - p[k]) * Math.min(1, dt * 5)
-    const mix = (o: { rotation: { x: number; y: number; z: number } }, axis: 'x' | 'y' | 'z', to: number, by: number) => { if (by > 0.01) o.rotation[axis] += (to - o.rotation[axis]) * by }
-    // Eyes go along the boards, and now and then a hand reaches for something.
-    mix(head, 'y', Math.sin(clock * 0.9 + this.work) * 0.5, p.browse)
-    mix(head, 'x', 0.12 + Math.sin(clock * 0.6 + this.work) * 0.28, p.browse)
-    const reach = p.browse * Math.max(0, Math.sin(clock * 0.8 + this.work)) ** 3
-    mix(right.root, 'x', -1.35, reach); mix(right.lower, 'x', -0.25, reach)
-    // Talking: they look at you, nod, and one hand makes the point.
-    mix(head, 'y', 0, p.talk)
-    mix(head, 'x', Math.sin(clock * 2.6) * 0.07, p.talk)
-    mix(right.root, 'x', -0.55 + Math.sin(clock * 3.1) * 0.16, p.talk); mix(right.lower, 'x', -1.05 + Math.sin(clock * 4.3) * 0.3, p.talk)
-    // Waiting too long: folded arms if they are free, a tapping foot and a hard look.
-    const fold = p.wait * (1 - this.hold)
-    for (const [arm, side] of [[left, 1], [right, -1]] as const) { mix(arm.root, 'x', -0.62, fold); mix(arm.root, 'z', side * 0.12, fold); mix(arm.lower, 'x', -1.55, fold); mix(arm.lower, 'z', side * 0.95, fold) }
-    if (fold < 0.01) for (const arm of arms) arm.lower.rotation.z = 0
-    mix(legs[1].lower, 'x', Math.max(0, Math.sin(clock * 9)) * 0.22, p.wait)
-    mix(head, 'x', 0.1, p.wait)
-    // Leaving: shaking the head, or holding it high.
-    mix(head, 'y', Math.sin(clock * 7) * 0.32, p.cross); mix(head, 'x', 0.22, p.cross)
-    mix(head, 'x', -0.1, p.glad); mix(head, 'z', Math.sin(clock * 4) * 0.08, p.glad)
+
+  /** Works out where the hands and eyes should be, and moves them part of the way there. */
+  private pose(act: Act, k: (rate: number) => number, t: number): void {
+    const { now, clock, made, arm, hands, fixed } = this, f = made.frame, s = made.scale, pose = act.pose ?? '', holding = act.carry !== undefined, w = act.carry ?? 0
+    const want: [Hand, Hand] = [[...HANG], [...HANG]], [left, right] = want, fix = [0, 0]
+    let yaw = (Math.sin(clock * 0.37 + this.seed) * 0.24 + Math.sin(clock * 0.91) * 0.12) * (1 - now.go), pitch = Math.sin(clock * 0.53) * 0.04, roll = 0, lean = 0, twist = 0, stoop = 0, smile = 0.35, brow = 0, frown = 0, tap = 0, jaw = 0
+    const set = (h: Hand, to: Hand) => { for (let i = 0; i < 7; i++) h[i] = to[i] }
+    // Idle hands find something to do now and then.
+    const idle = Math.floor((clock + this.seed) / 6.5), habit = (idle * 7 + Math.floor(this.seed)) % 6
+    if (!this.stone && now.go < 0.3) {
+      if (habit === 1) { set(right, [0.075, -0.36, 0.02, -0.4, 0.5, 0.5, 1.4]) }
+      if (habit === 2) { set(left, [-0.17, -0.42, 0.13, 0.2, 0.2, 0.6, 0.5]); set(right, [-0.17, -0.415, 0.165, 0.2, 0.2, 0.6, 0.5]) }
+      if (habit === 4) { set(left, [0.075, -0.36, 0.02, -0.4, 0.5, 0.5, 1.4]); set(right, [0.075, -0.36, 0.02, -0.4, 0.5, 0.5, 1.4]) }
+    }
+    if (act.look) {
+      P.copy(act.look)
+      this.root.worldToLocal(P)
+      const to = Math.atan2(P.x, P.z), flat = Math.hypot(P.x, P.z)
+      if (Math.abs(to) < 1.5) { yaw = Math.max(-1.1, Math.min(1.1, to)) + Math.sin(clock * 0.7) * 0.03; pitch = Math.max(-0.5, Math.min(0.6, Math.atan2(f.faceY * s - P.y, Math.max(flat, 0.2)))); twist = yaw * 0.12 }
+    }
+    if (pose === 'browse') {
+      if (!act.look) { yaw = Math.sin(clock * 1.1 + this.seed) * 0.5; pitch = 0.1 + Math.sin(clock * 0.7 + this.seed) * 0.25 }
+      if (Math.floor(clock / 3 + this.seed) % 2) { set(right, TALK[3](t)[0]); set(left, TALK[3](t)[1]!) }
+    } else if (pose === 'talk' || pose === 'serve') {
+      const beat = Math.floor(t / 2.3), pick = (beat * 5 + Math.floor(this.seed)) % TALK.length, [a, o] = TALK[pose === 'serve' && pick === 3 ? 0 : pick](t)
+      // Between points they rest their hands.
+      if (t % 2.3 < 1.75) { set(right, a); if (o) set(left, o) }
+      pitch += Math.sin(clock * 2.6) * 0.05
+      roll = Math.sin(clock * 0.9 + this.seed) * 0.08 + (pick === 2 ? 0.12 : 0)
+      brow = pick === 2 || pick === 0 ? 0.7 : pick === 3 ? -0.4 : 0.1
+      lean = pose === 'serve' ? 0.06 : 0.04
+    } else if (pose === 'wait') {
+      // Folded arms, a tapping foot and a hard look.
+      set(left, [-0.22, -0.2, 0.235, 0, 0.9, 0.9, 0.9]); set(right, [-0.24, -0.235, 0.18, 0, 0.9, 0.9, 0.9])
+      brow = -0.5; frown = 0.8; smile = -0.7; tap = 1; pitch += 0.05
+    } else if (pose === 'cross') {
+      yaw = Math.sin(clock * 7) * 0.3; pitch = 0.16; frown = 1; smile = -1; brow = -0.6
+      set(right, [0.1, -0.24 + Math.sin(clock * 5) * 0.05, 0.27, 0.5, 0, 0.2, 0.5])
+    } else if (pose === 'glad') {
+      smile = 1; brow = 0.5; pitch -= 0.05; roll = Math.sin(clock * 3) * 0.06
+      if (Math.floor(this.seed) % 2 && !holding) set(right, [0.13 + Math.sin(clock * 9) * 0.05, 0.17, 0.2, -0.9, 0, 0, 0.6])
+    }
+    if (act.work === 'hammer') {
+      // Up slowly, down fast, and a look at the work.
+      const u = (clock * 1.7) % 1, blow = u < 0.62 ? ramp(0, 0.62, u) : 1 - ramp(0.62, 0.78, u)
+      set(right, [-0.02, lerp(-0.27, 0.12, blow), lerp(0.37, 0.24, blow), 0.1, lerp(0.05, -0.1, blow), 1.35, 0.6]); set(left, [-0.08, -0.31, 0.33, -0.7, 0, 0.8, 0.5])
+      lean = 0.17 - blow * 0.1; pitch = 0.42; yaw = -0.08; brow = -0.25; twist = blow * -0.12
+    } else if (act.work === 'stir') {
+      const a = clock * 4.4
+      set(right, [-0.08 + Math.cos(a) * 0.055, -0.2, 0.33 + Math.sin(a) * 0.055, -0.8, 0.15, 1.2, 0.7]); set(left, [0.0, -0.3, 0.3, -0.6, 0, 0.7, 0.5])
+      lean = 0.09; pitch = 0.42; yaw = 0.05
+    }
+    this.tool.visible = act.work === 'hammer'
+    if (act.inspect) { set(right, [-0.1, -0.13, 0.27, 0.7, 0, 0.65, 0.4]); pitch = 0.3; yaw = -0.12; roll = Math.sin(clock * 2.2) * 0.07; brow = 0.25 }
+    // Things carried rest against the front, or go down on the counter.
+    now.put += (Number(!!act.put && holding) - now.put) * k(7)
+    const [far, high] = act.put ?? [0.6, 1.05], big = w > 0.15, restY = f.shY - (big ? 0.5 : 0.4) * arm, restZ = made.front + 0.02 + Math.max(w, 0.08)
+    this.load.position.set(0, lerp(restY, high / s, now.put) + (this.rig.bone.hips.position.y - f.hipY) * (1 - now.put), lerp(restZ, far / s, now.put))
+    this.load.scale.setScalar(1 / s)
+    if (holding && now.put < 0.6) {
+      want.forEach((h, n) => { set(h, [(w + made.palm - f.shX) / arm, (this.load.position.y + (big ? 0.1 : 0.03) - f.shY) / arm, (this.load.position.z - 0.02) / arm, big ? 0 : 0.35, 0, 0.35, 0.5]); fix[n] = 1 })
+      lean -= 0.03
+    }
+    if (act.reach && act.far) {
+      const i = P.copy(act.reach) && this.root.worldToLocal(P).divideScalar(s).x > 0 && !act.inspect ? 0 : 1, side = i ? -1 : 1, y = P.y
+      stoop = act.far * clamp01((f.shY * 0.66 - y) / (f.shY * 0.36)) * 1.3
+      lean += act.far * 0.14
+      // An arm's length is as far as it goes.
+      const h: Hand = [(P.x * side - f.shX) / arm, (y - f.shY) / arm, Math.min(0.5, P.z / arm), 0, 0, 0.2, 0.4]
+      for (let n = 0; n < 7; n++) want[i][n] = lerp(want[i][n], h[n], act.far)
+      fix[i] = act.far
+      pitch = lerp(pitch, Math.atan2(f.faceY - y, 0.6) * 0.7, act.far); yaw = lerp(yaw, Math.atan2(P.x, 0.6) * 0.8, act.far)
+    }
+    if (act.speaking) jaw = Math.max(0, Math.sin(clock * 13) * Math.sin(clock * 7.3 + 1)) * 0.17 + 0.015
+    const quick = k(act.work ? 26 : act.reach || holding ? 13 : 7.5)
+    for (const n of [0, 1] as const) { for (let i = 0; i < 7; i++) hands[n][i] += (want[n][i] - hands[n][i]) * quick; fixed[n] += (fix[n] - fixed[n]) * quick }
+    const to = { lean, twist, stoop, yaw, pitch, roll, smile, brow, frown, jaw, tap }
+    for (const n of Object.keys(to) as (keyof typeof to)[]) now[n] += (to[n] - now[n]) * k(n === 'jaw' ? 30 : n === 'yaw' && pose === 'cross' ? 14 : 6)
   }
+
+  /** Eyes, brows and mouth. */
+  private express(dt: number, t: number): void {
+    const { rig: { bone: b }, now, made: { frame: f } } = this, { face: q } = f, by = f.shY / 1.395
+    this.blink -= dt
+    if (this.blink < 0) this.blink = 1.6 + ((t * 7.7) % 1) * 3.6
+    const shut = this.stone ? 0 : ramp(0.16, 0.08, this.blink) * ramp(0, 0.05, this.blink)
+    b.lids.rotation.x = shut * 0.95 + now.frown * 0.16 - now.brow * 0.08
+    b.gaze.position.set(Math.max(-0.0035, Math.min(0.0035, now.yaw * 0.004 + Math.sin(Math.floor(t * 0.9) * 12.9) * 0.0016)), q.eyeY - f.headY - now.pitch * 0.003, q.eyeZ)
+    for (const [side, i] of [['L', 1], ['R', -1]] as const) {
+      b[`brow${side}`].position.y = q.browY - f.headY + (now.brow * 0.006 - now.frown * 0.003) * by
+      b[`brow${side}`].rotation.z = i * (now.frown * 0.36 - now.brow * 0.08)
+      b[`corner${side}`].position.set(i * (0.02 + now.smile * 0.0025), q.mouthY - f.headY + now.smile * 0.0062 * by, q.mouthZ - Math.max(0, now.smile) * 0.001)
+    }
+    b.jaw.rotation.x = now.jaw
+  }
+
   turn(dx: number, dz: number, dt: number): void {
     if (!dx && !dz) return
     let d = Math.atan2(dx, dz) - this.root.rotation.y
     d = Math.atan2(Math.sin(d), Math.cos(d))
-    this.root.rotation.y += d * Math.min(1, dt * 11)
+    this.root.rotation.y += d * Math.min(1, dt * 9)
   }
-  dispose(): void { this.root.removeFromParent(); this.root.traverse(o => { if (o instanceof Mesh) o.geometry.dispose(); else if (o instanceof Sprite) o.material.dispose() }) }
+  dispose(): void {
+    this.root.removeFromParent()
+    this.skin.skeleton.dispose()
+    this.root.traverse(o => { if (o instanceof Mesh) o.geometry.dispose(); else if (o instanceof Sprite) o.material.dispose() })
+  }
 }

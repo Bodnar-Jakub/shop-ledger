@@ -10,6 +10,10 @@ export const FOLK = [
   'Ada', 'Ulric', 'Fiora', 'Gunnar', 'Hester', 'Ambrose', 'Katla', 'Leofric', 'Marguerite', 'Nils', 'Orla', 'Percival', 'Quilla', 'Roland', 'Sigrid', 'Torben', 'Una', 'Viggo', 'Willa', 'Yorick',
   'Zelda', 'Alaric', 'Beatrix', 'Cedric', 'Delphine', 'Edmund', 'Freya', 'Godwin', 'Helga', 'Ingmar', 'Jocasta', 'Kester', 'Lorcan', 'Mabel', 'Norbert', 'Ottilie', 'Phineas', 'Rhoswen', 'Stellan', 'Verity',
 ]
+/** Those with softer faces: no beards, and more often a dress. It changes nothing but how they look. */
+const SOFT = new Set(['Mira', 'Elsbeth', 'Hanne', 'Petra', 'Sunniva', 'Odile', 'Greta', 'Isolde', 'Wren', 'Yara', 'Agnes', 'Tilda', 'Maud', 'Sable', 'Birgit', 'Nell', 'Rosalind', 'Ysolt', 'Linnea', 'Dagny',
+  'Ada', 'Fiora', 'Hester', 'Katla', 'Marguerite', 'Orla', 'Quilla', 'Sigrid', 'Una', 'Willa', 'Zelda', 'Beatrix', 'Delphine', 'Freya', 'Helga', 'Jocasta', 'Mabel', 'Ottilie', 'Rhoswen', 'Verity'])
+export const softOf = (name: string) => SOFT.has(name)
 /** The first townspeople, from before there were twice as many. */
 export const FIRST_FOLK = 40
 export interface Regular { visits: number; bought: number; /** Haggles you have had with them yourself. */ talks: number; /** From -5, a grudge, to 5, a friend. */ regard: number; /** The day they last came by. */ last: number }
