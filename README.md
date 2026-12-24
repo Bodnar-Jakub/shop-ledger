@@ -1,4 +1,4 @@
-# Shop Ledger 3D
+# Shop Ledger
 
 A dark little fantasy shop you run on foot, in third person. You inherited the shop and its debt, and nobody to help you: order goods, carry them in, fill the shelf, serve and haggle. Later, goblins and golems take over the jobs you hand them, and a workshop lets you craft fine goods yourself. Something in the cellar turns whatever you feed it into luck, a champion goes on missions with gear from your stock, and a notice board brings special orders, auctions and odd finds. Paying off the debt in five steps opens the last upgrades, and after that you can play for as long as you like. Sound effects have a volume setting; there is no music.
 
@@ -6,7 +6,7 @@ The original 2D game is on the `build-game` branch. The two keep separate saves.
 
 ## Install
 
-- **Windows:** unzip the file and run `Shop Ledger 3D.exe`. The app is not signed, so Windows may show a SmartScreen warning. Choose "More info", then "Run anyway".
+- **Windows:** unzip the file and run `Shop Ledger.exe`. The app is not signed, so Windows may show a SmartScreen warning. Choose "More info", then "Run anyway".
 - **Linux:** make the AppImage executable and run it. If it reports a sandbox error, start it with `--no-sandbox`.
 
 It has been tested on Linux with software drawing only. The Windows version is built from the same code but has not been run.

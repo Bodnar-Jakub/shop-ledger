@@ -1,4 +1,4 @@
-# Shop Ledger 3D: design
+# Shop Ledger: design
 
 Status: approved 2026-12-24.
 "(proposal)" marks a choice the player has not explicitly made.

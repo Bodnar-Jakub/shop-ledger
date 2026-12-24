@@ -1,12 +1,12 @@
 appId: com.shopledger.game3d
-productName: Shop Ledger 3D
-extraMetadata: { name: shop-ledger-3d }
+productName: Shop Ledger
+extraMetadata: { name: shop-ledger }
 copyright: Shop Ledger
 directories: { output: release, buildResources: build }
 files: [dist/**, dist-electron/**, package.json]
 asar: true
 electronLanguages: [en-US]
-artifactName: ShopLedger3D-${version}-${os}-${arch}.${ext}
+artifactName: ShopLedger-${version}-${os}-${arch}.${ext}
 npmRebuild: false
 publish: []
 linux: { target: [{ target: AppImage, arch: [x64] }], category: Game }

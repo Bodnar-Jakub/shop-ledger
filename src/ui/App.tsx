@@ -36,8 +36,8 @@ function Title() {
   const { noGraphics } = useUi()
   const auto = listSaves().find(x => x.slot === 'auto')
   const begin = () => (/^\d{1,9}$/.test(seed.trim()) ? start(Number(seed)) : notify('The seed must be a whole number of up to 9 digits.', 'bad'))
-  if (noGraphics) return <main class="title"><h1>Shop Ledger 3D</h1><section class="card"><h3>3D graphics could not start</h3><p>Update your graphics driver, restart the computer, and try again. If your PC has two graphics chips, choose the faster one for this game in Windows graphics settings.</p></section></main>
-  return <main class="title"><h1>Shop Ledger 3D</h1><p>A dark little shop, a pile of debt, and nobody to help you. Yet.</p>
+  if (noGraphics) return <main class="title"><h1>Shop Ledger</h1><section class="card"><h3>3D graphics could not start</h3><p>Update your graphics driver, restart the computer, and try again. If your PC has two graphics chips, choose the faster one for this game in Windows graphics settings.</p></section></main>
+  return <main class="title"><h1>Shop Ledger</h1><p>A dark little shop, a pile of debt, and nobody to help you. Yet.</p>
     {auto && !auto.damaged && <button class="primary big" onClick={() => load('auto')}>Continue, day {auto.day}</button>}
     <div class="row"><button class={auto && !auto.damaged ? 'big' : 'primary big'} onClick={begin}>New game</button><label>Seed <Draft label="Seed" width={96} value={seed} set={setSeed} enter={begin} /></label></div>
     {slowGraphics() && <p class="hint">This game is being drawn without a graphics card, so it will be slow. Update your graphics driver, or choose the faster chip for this game in Windows graphics settings.</p>}

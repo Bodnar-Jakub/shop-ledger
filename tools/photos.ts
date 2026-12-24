@@ -1,0 +1,37 @@
+// Photographs the 3D shop without starting the game:
+//   npx tsx tools/photos.ts <folder> [low|medium|high|lineup] [comma list of spots]
+// Pictures go to shots/<folder>. "lineup" shows every character and all goods.
+import { build } from 'esbuild'
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { chromium } from 'playwright'
+import { solo } from '../src/bots/solo'
+import { applyShop, tickShop } from '../src/sim/shop'
+const [dir, quality = 'high', only = ''] = process.argv.slice(2)
+const root = join(import.meta.dirname, '..'), here = join(root, 'shots')
+mkdirSync(here, { recursive: true })
+if (!existsSync(here + '/state.json')) {
+  const { s } = solo(3, 80, { haggles: true, slow: 5, hires: true, feeds: true, deals: true, hero: true, far: true })
+  for (const id of ['training', 'orderbook', 'tools', 'beds', 'loft', 'bunks', 'hall', 'golems']) applyShop(s, { type: 'upgrade', id })
+  applyShop(s, { type: 'buildGolem' }); applyShop(s, { type: 'buildGolem' })
+  while (s.world!.helpers.length < s.world!.slots && s.world!.candidates.length) if (!applyShop(s, { type: 'hire', id: s.world!.candidates[0].id }).ok) break
+  s.world!.helpers.forEach((h, i) => applyShop(s, { type: 'setJob', helper: h.id, job: (['craft', 'carry', 'counter', 'carry'] as const)[i % 4] }))
+  for (let i = 0; i < 130; i++) tickShop(s)
+  writeFileSync(here + '/state.json', JSON.stringify(s))
+}
+const s = JSON.parse(readFileSync(here + '/state.json', 'utf8'))
+const P = Math.PI
+const spots = [['counter', 4.3, 0.9, P / 2, 0.2], ['shop', -1, 3.6, 0.35, 0.15], ['shelves', -3.6, -0.6, -P * 0.75 + P, 0.1], ['store', -1.2, -5, 0.6 - P / 2 + P, 0.25], ['faces', -2.2, -2.1, 2.9, 0.05], ['queue', 0.2, 3.2, -0.9, 0.05], ['gobs', -3, -7.3, 3.0, 0.1], ['hatch', -0.9, -6.6, P * 0.1, 0.75], ['work', -7.6, -5.6, -P / 2 + P, 0.15], ['yard', 3, -5.2, 0.4, 0.2], ['street', 1, 7.6, P + 0.4 - P, 0.1], ['door', -2, 6.8, P + 0.3, 0.12]].filter(x => !only || only.split(',').includes(x[0] as string))
+const { outputFiles } = await build({ entryPoints: [join(root, 'tools/photo-page.ts')], bundle: true, format: 'iife', write: false, nodePaths: [join(root, 'node_modules')] })
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+mkdirSync(`${here}/${dir}`, { recursive: true })
+await Promise.all([0, 1, 2].map(async k => {
+  const mine = spots.filter((_, i) => i % 3 === k); if (!mine.length || (quality === 'lineup' && k)) return
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } })
+  page.on('console', m => { if (m.type() !== 'log') console.log(m.text().slice(0, 600)) }); page.on('pageerror', e => console.log('ERR', e.message))
+  await page.setContent('<body style="margin:0"><canvas style="width:100vw;height:100vh"></canvas>')
+  await page.addScriptTag({ content: outputFiles[0].text })
+  const out = await page.evaluate(([s, m, q]) => q === 'lineup' ? (window as any).lineup() : (window as any).shoot(s, m, q), [s, mine, quality] as any) as Record<string, string>
+  for (const [n, d] of Object.entries(out)) if (n.startsWith('draws')) console.log(n, d); else writeFileSync(`${here}/${dir}/${n}.png`, Buffer.from(d.split(',')[1], 'base64'))
+}))
+await browser.close()
