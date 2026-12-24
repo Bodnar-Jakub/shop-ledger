@@ -1,6 +1,7 @@
 import { CATEGORIES, ITEMS } from './catalog'
 import { log } from './log'
 import { CHAINS } from './missions'
+import { NIGHT } from './night'
 import { netByDay } from './reports'
 import { rivalOpen } from './rival'
 import { ALL_UPGRADES } from './shop'
@@ -11,7 +12,7 @@ import type { GameState } from './types'
 interface Tally { count(kind: string): number; kinds: number; bestDay: number }
 export interface Feat { id: string; group: string; name: string; text: string; readonly goal: number; at(s: GameState, t: Tally): number }
 
-const TRADES = ['sale', 'haggle', 'order', 'swing']
+const TRADES = ['sale', 'haggle', 'order', 'swing', 'night']
 function tally(s: GameState): Tally {
   const n = new Map<string, number>(), sold = new Set<string>()
   const add = (kind: string, item: string | undefined, count: number) => { n.set(kind, (n.get(kind) ?? 0) + count); if (item && TRADES.includes(kind)) sold.add(item) }
@@ -47,6 +48,10 @@ export const FEATS: Feat[] = [
   ...steps('haul', 'Down the street', s => s.world!.rival.haul, [[1, 'A good eye', 'Buy a bargain at the market'], [100, 'First at the stalls', 'Buy 100 things at the market']]),
   one('faithful', 'Down the street', 'They like it here', 'Twenty days after the rival opens, lose no more than 4 townspeople to it', s => rivalOpen(s) && dayOf(s.tick) >= s.world!.rival.opens + 20 && s.world!.rival.won.length <= 4),
   one('buyout', 'Down the street', 'Both ends of the street', 'Buy out the rival shop', s => s.world!.rival.bought !== null),
+
+  ...steps('nights', 'Down the street', s => s.world!.night.held, [[1, 'Under the lanterns', 'Keep a stall at a night market'], [8, 'A face they know', 'Keep a stall at 8 night markets']]),
+  one('nightout', 'Down the street', 'Nothing to carry home', 'Sell 20 goods in one night market', s => s.world!.night.past.some(n => n.sold.reduce((a, r) => a + r.qty, 0) >= NIGHT.room)),
+  one('nightrush', 'Down the street', 'Next, please', 'Make 15 sales in a row yourself at a night market', s => s.world!.night.past.some(n => n.top >= 15)),
 
   ...steps('help', 'Helpers and craft', s => s.world!.helpers.length, [[1, 'Extra hands', 'Have a helper'], [5, 'A small crew', 'Have 5 helpers at once'], [10, 'A full house', 'Have 10 helpers at once']]),
   one('golem', 'Helpers and craft', 'It moves', 'Build a golem', s => s.world!.helpers.some(h => h.kind === 'golem')),

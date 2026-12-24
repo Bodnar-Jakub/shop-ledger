@@ -159,3 +159,6 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 .ask { display: flex; align-items: center; gap: 6px; } .ask > button { width: 36px; height: 38px; padding: 0; font-size: 20px; } .ask input.num { font-size: 21px; font-weight: 650; text-align: center; height: 38px; } .ask p { margin-left: 10px; font-size: 15px; } .ask p b { font-size: 18px; }
 .moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .moves button { font-size: 17px; font-weight: 650; padding: 8px 12px; line-height: 1.25; } .moves small { display: block; } .moves .primary small { color: inherit; } .moves .bid:not(:disabled) { border-color: var(--gold); }
 .also { min-height: 32px; } .also .refuse { margin-left: auto; } .also .added { display: flex; align-items: center; color: var(--dim); } .haggle .warn { color: #ffb27a; }
+
+/* The stall at the night market, and its results. */
+.nightstall > * { flex: none; } .nightstall h4 { margin-top: 2px; } .nightstall .markup .space { margin-left: auto; } .nightstall .icon { color: var(--gold); } .nightstall .versus td:last-child { white-space: nowrap; width: 1%; } .nightstall .bring button { margin-left: 4px; } .nightstall .verdict { display: flex; align-items: baseline; gap: 14px; } .nightstall .verdict > b { font-family: var(--title); font-size: 34px; line-height: 1.1; }

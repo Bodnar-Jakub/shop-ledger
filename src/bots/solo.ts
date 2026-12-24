@@ -3,13 +3,14 @@ import { ONLY } from '../sim/classes'
 import { nextPayment } from '../sim/campaign'
 import { dailyBills } from '../sim/costs'
 import { HIRE_FEE } from '../sim/helpers'
-import { browseSpot, RACK, START, type Point } from '../sim/layout'
+import { browseSpot, NIGHT_STALL, RACK, START, type Point } from '../sim/layout'
 import { wholesalePrice } from '../sim/market'
 import { applyShop, atCounter, newShop, sellsToYou, ALL_UPGRADES, type ShopCommand, tickShop } from '../sim/shop'
 import { DAY, dayOf } from '../sim/state'
 import { netByDay } from '../sim/reports'
 import { freeFor, holds, takes } from '../sim/stands'
 import { buyoutPrice, rivalOpen } from '../sim/rival'
+import { nightPrice, nightRent, nightRoom, phase, sought, spare } from '../sim/night'
 import { APPETITE, cellarOpen } from '../sim/cellar'
 import { bestMission, gearPower, SLOTS } from '../sim/champion'
 import { available } from '../sim/stock'
@@ -38,7 +39,7 @@ export function rich(s: GameState, slots: number): string[] {
 
 export interface SoloStats { worked: number; pay: boolean }
 /** Plays the solo shop by hand, walking between everything it does. */
-export function solo(seed: number, days: number, style: { haggles: boolean; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Plays to the end: later upgrades and costlier goods. */ far?: boolean; /** Rebuilds two shelves as furniture and widens them all. */ stands?: boolean; /** Walks to the stalls each day for goods it sells anyway. */ stalls?: boolean; /** Keeps its prices just below the rival's. */ follows?: boolean; /** Buys the rival out once it can. */ buyout?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
+export function solo(seed: number, days: number, style: { haggles: boolean; /** Keeps a stall at the night market: by hand, or left to the goblin. */ nights?: 'hand' | 'goblin'; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Plays to the end: later upgrades and costlier goods. */ far?: boolean; /** Rebuilds two shelves as furniture and widens them all. */ stands?: boolean; /** Walks to the stalls each day for goods it sells anyway. */ stalls?: boolean; /** Keeps its prices just below the rival's. */ follows?: boolean; /** Buys the rival out once it can. */ buyout?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
   const s = newShop(seed), w = s.world!, plan = [...(style.hires ? CREW_PLAN : PLAN), ...(style.far ? ['lamps', 'vault', 'cases', 'bunks', 'abacus', 'coach', 'hall', 'charter'] : [])]
   if (style.follows) plan.splice(6, 0, 'scout')
   plan.splice(3, 0, ...(style.deals ? ['board'] : []), ...(style.hero ? ['champion'] : []))
@@ -55,6 +56,7 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
     return same >= 0 ? same : onShelves(s, item) ? -1 : w.shelves.findIndex((_, i) => freeFor(w, i, item))
   }
   const decide = () => {
+    if (style.nights === 'hand' && phase(s) === 'open' && w.night.stall) { at = NIGHT_STALL; return go(NIGHT_STALL, { type: 'sellNight' }, 1) }
     if (style.feeds && cellarOpen(s) && w.cellar.eaten < APPETITE && !atCounter(s)) {
       if (w.hands && byId(w.hands.item).category === w.cellar.craving) return go([-0.3, -7.2], { type: 'feed' }, 3)
       const snack = !w.hands && Object.keys(s.stock).filter(i => inStore(s, i) > 0 && byId(i).category === w.cellar.craving).sort((a, b) => byId(b).basePrice - byId(a).basePrice)[0]
@@ -79,10 +81,25 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
     }
     if (w.crates.length) return go([w.crates[0].x, w.crates[0].z], { type: 'takeCrate', crate: w.crates[0].id })
   }
+  /** Buys for the night market in the morning, fills the stall, and stands there itself once it opens or leaves it to the goblin. */
+  const market = (keep: number) => {
+    const day = dayOf(s.tick), t = w.night.stall, now = phase(s)
+    if (now === 'before' && !t && s.gold > nightRent(s) + keep + 60) applyShop(s, { type: 'rentNight' })
+    if (now === 'before' && t && s.tick % DAY < 30) for (const c of sought(s, day)) {
+      const typical = [45, 75, 130, 190, 250, 320][s.campaign.milestone]
+      const i = ITEMS.filter(i => i.category === c && sellsToYou(s, i.id) && nightPrice(s, i.id) < typical).sort((a, b) => b.basePrice - a.basePrice)[0]
+      const qty = i ? Math.min(10 - spare(s, i.id), freeSpace(s), Math.floor((s.gold - keep) / wholesalePrice(s, i.id))) : 0
+      if (qty > 0) applyShop(s, { type: 'order', item: i.id, qty })
+    }
+    // Put on the stall as it arrives, before the helpers shelve it.
+    if (t && now === 'before') for (const c of sought(s, day)) for (const i of ITEMS) if (i.category === c && i.basePrice > 10 && spare(s, i.id) > 0) applyShop(s, { type: 'stockNight', item: i.id, qty: Math.min(spare(s, i.id), 8, Math.max(1, nightRoom(t))) })
+    if (t && now === 'before' && s.tick % DAY >= 480) applyShop(s, { type: 'fillNight' })
+  }
   /** Deals and missions are settled in the ledger, with time stopped. */
   let shopped = 0
   const adventures = () => {
     const keep = dailyBills(s) + 60
+    if (style.nights) market(keep)
     if (style.stalls && shopped < dayOf(s.tick) && !w.customers.some(c => c.place >= 0)) {
       shopped = dayOf(s.tick)
       w.rival.stalls.forEach((b, stall) => {

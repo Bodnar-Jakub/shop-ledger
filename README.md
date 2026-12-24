@@ -1,6 +1,6 @@
 # Shop Ledger
 
-A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 2.12.0.
+A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 2.13.0.
 
 - **Run the shop by hand.** Order goods, carry them in, fill the shelves, serve and haggle. There are 60 kinds of goods.
 - **Order from the ledger.** The Goods page shows a picture of everything, what you have, what it costs and what you would earn, with buttons to order 1, 5 or 10. It points out what is running low.
@@ -9,10 +9,11 @@ A dark little fantasy shop you run on foot, in third person. You inherit the sho
 - **Know your customers.** Eighty townspeople of seven classes shop for their own things and remember how you treat them. The finest goods sell only to those who can use them.
 - **Listen to the town.** News, heard a day ahead, moves prices and crowds.
 - **Beat the rival.** A shop down the street undercuts you and takes your regulars. Read their prices, answer them, or buy them out. Three market stalls sell a bargain each day.
+- **Sell at the night market.** Every seventh evening strangers fill the street. Rent a stall, choose 20 goods to bring and sell fast at higher prices, then try to beat your best night.
 - **Try your luck.** Something in the cellar turns what you feed it into luck, a champion goes on missions with gear from your stock, and a notice board brings special orders, auctions and odd finds.
 - **Pay off the debt.** Five payments open the last upgrades. After that you can play for as long as you like.
 
-Sound effects have a volume setting. There is no music.
+Sound effects have a volume setting. The only music is a lute player outside the shop, who can be turned off.
 
 The original 2D game is on the `build-game` branch. The two keep separate saves.
 

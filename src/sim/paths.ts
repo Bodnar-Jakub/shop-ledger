@@ -1,4 +1,6 @@
-import { BARRELS, browseSpot, rect, COUNTER, COOP, FENCES, FIRESIDE, HATCH, MARKET_FENCES, RIVAL_COUNTER, RIVAL_WALLS, STALL_SPOTS, stallRect, OUTSIDE, type Point, QUEUE_PLACES, RACK, type Rect, SHELVES, shelfRect, WALLS, WORKSHOP_DOOR, WORKSHOP_THINGS } from './layout'
+import { BARRELS, browseSpot, rect, COUNTER, COOP, FENCES, FIRESIDE, HATCH, MARKET_FENCES, NIGHT_SPOTS, nightRect, RIVAL_COUNTER, RIVAL_WALLS, STALL_SPOTS, stallRect, OUTSIDE, type Point, QUEUE_PLACES, RACK, type Rect, SHELVES, shelfRect, WALLS, WORKSHOP_DOOR, WORKSHOP_THINGS } from './layout'
+import { isMarketDay } from './night'
+import { dayOf } from './state'
 import type { GameState } from './types'
 
 export const hasWorkshop = (s: GameState) => s.upgrades.includes('workshop')
@@ -7,7 +9,9 @@ const OPENED = [...WALLS, ...RIVAL_WALLS], CLOSED = [...OPENED, WORKSHOP_DOOR]
 const STREET_THINGS = [...FENCES, ...MARKET_FENCES, RIVAL_COUNTER, FIRESIDE, COOP, ...STALL_SPOTS.map((_, i) => stallRect(i))]
 /** Full-height walls. Until the workshop is opened its doorway is one. */
 export const wallsOf = (s: GameState): Rect[] => (hasWorkshop(s) ? OPENED : CLOSED)
-export const colliders = (s: GameState): Rect[] => [...wallsOf(s), ...STREET_THINGS, COUNTER, RACK, HATCH, ...KEGS, ...(hasWorkshop(s) ? WORKSHOP_THINGS : []), ...s.world!.shelves.map((_, i) => shelfRect(SHELVES[i]))]
+const NIGHT_THINGS = NIGHT_SPOTS.map((_, i) => nightRect(i))
+/** On market days the night stalls stand there from the morning. Helpers never go that far, so `net` need not know. */
+export const colliders = (s: GameState): Rect[] => [...(isMarketDay(dayOf(s.tick)) ? NIGHT_THINGS : []), ...wallsOf(s), ...STREET_THINGS, COUNTER, RACK, HATCH, ...KEGS, ...(hasWorkshop(s) ? WORKSHOP_THINGS : []), ...s.world!.shelves.map((_, i) => shelfRect(SHELVES[i]))]
 
 /** Whether something stands between two points, with some room to spare on each side. */
 export function blocked([ax, az]: Point, [bx, bz]: Point, all: Rect[] = CLOSED, pad = 0): boolean {

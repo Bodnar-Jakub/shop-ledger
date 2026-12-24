@@ -19,6 +19,7 @@ import type { SoundName } from '../ui/heard'
 import type { Customer, Pile } from '../sim/world'
 import { CellarView } from './cellar'
 import { MarketView } from './market'
+import { NightView } from './night'
 import { GRADE, ScenePass } from './finish'
 import { board, BOARDS, corners, crate, plain, spotOf, stand } from './models'
 import { cameraRoom, cameraSide, cameraSpot, colliders, move } from './move'
@@ -79,6 +80,7 @@ export class GameView {
   private readonly heroes = new Map<string, Person>()
   private readonly cellar = new CellarView(solid)
   private readonly market = new MarketView(solid)
+  private readonly night = new NightView(solid)
   private readonly street = new StreetView(solid, this.stage.chimneys)
   private readonly board = new Mesh(board(0), solid)
   private papers = 0
@@ -107,7 +109,7 @@ export class GameView {
     this.stage.scene.add(this.player.root, this.fixed, this.marker, this.frame)
     this.board.position.set((BOARD.x0 + BOARD.x1) / 2, 0, BOARD.z0)
     this.board.rotation.y = Math.PI
-    this.stage.scene.add(this.cellar.root, this.board, this.market.root, this.street.root)
+    this.stage.scene.add(this.cellar.root, this.board, this.market.root, this.night.root, this.street.root)
     this.around = around(this.renderer)
     this.quality(quality)
   }
@@ -120,12 +122,14 @@ export class GameView {
     this.fixed.traverse(o => { if (o instanceof Mesh && o.material === unseen) o.visible = look.shadows > 0 })
     this.stage.rich(look.rich)
     this.street.quality(look.rich)
+    this.night.quality(look.rich)
     plain(!look.rich)
     if (rougher(!look.rich)) {
       for (const x of this.shelves) if (x) x.key = ''
       for (const x of this.crates.values()) x.key = ''
       this.heldKey = '-'
       this.market.restock()
+      this.night.restock()
     }
     this.stage.scene.environment = look.rich ? this.around : null
     this.stage.scene.environmentIntensity = 0.5
@@ -214,6 +218,7 @@ export class GameView {
     this.stage.stroll((this.position[1] > FRONT + 0.3 && this.position[0] > 3) || this.position[0] > EAST + 0.2, dt, this.position[0])
     this.stage.market.visible = this.position[1] > 5 || this.position[0] > EAST + 0.2
     this.market.update(s, running ? dt : 0, this.position, this.eyes, this.chatter, this.bloom, text => { this.canvas.dataset.said = text })
+    this.night.update(s, at, running ? dt : 0, this.position, this.eyes, this.camera.position)
     this.street.update(s, running ? dt : 0, this.position, this.eyes, this.camera.position, this.chatter, this.bloom, text => { this.canvas.dataset.said = text }, (name, near) => { if (near > 0) this.noises.push([name, near]) })
     this.goods(s)
     this.customers(s, at, dt, running)
@@ -245,7 +250,7 @@ export class GameView {
     const t = this.retarget(s)
     this.marker.visible = this.frame.visible = !!t
     if (!t) return
-    const { box: b } = t, top = t.id === 'counter' ? 1.08 : t.y - 0.02, h = t.id === 'hatch' ? 0.1 : t.id === 'board' || t.id === 'prices' ? 2.1 : t.id === 'rival' || t.id.startsWith('stall') ? 1.05 : t.id.startsWith('b') ? 0.42 : t.id === 'potions' || t.id === 'forge' ? 1 : top
+    const { box: b } = t, top = t.id === 'counter' ? 1.08 : t.y - 0.02, h = t.id === 'hatch' ? 0.1 : t.id === 'board' || t.id === 'prices' ? 2.1 : t.id === 'rival' || t.id === 'night' || t.id.startsWith('stall') ? 1.05 : t.id.startsWith('b') ? 0.42 : t.id === 'potions' || t.id === 'forge' ? 1 : top
     this.marker.position.set((b.x0 + b.x1) / 2, t.y + 0.25 + Math.sin(this.time * 4) * 0.05, (b.z0 + b.z1) / 2)
     this.marker.rotation.y = this.time * 1.5
     this.frame.position.set((b.x0 + b.x1) / 2, h / 2, (b.z0 + b.z1) / 2)
@@ -442,7 +447,7 @@ export class GameView {
   }
 
   /** Gold earned or lost, rising over the counter for a moment. */
-  earned(gold: number): void {
+  earned(gold: number, [x, z]: Point = [(COUNTER.x0 + COUNTER.x1) / 2 - 0.4, 0.4]): void {
     const c = document.createElement('canvas')
     c.width = 256; c.height = 80
     const g = c.getContext('2d')!, text = `${gold < 0 ? '−' : '+'}${Math.abs(gold).toLocaleString('en-US')}`
@@ -453,7 +458,7 @@ export class GameView {
     const map = new CanvasTexture(c)
     map.colorSpace = SRGBColorSpace
     const s = new Sprite(new SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false }))
-    s.position.set((COUNTER.x0 + COUNTER.x1) / 2 - 0.4, 1.75, 0.4)
+    s.position.set(x, 1.75, z)
     // A new number pushes the older ones up, so that they never overlap.
     let floor = 1.75
     for (const r of [...this.rising].reverse()) { floor += 0.2; if (r.sprite.position.y >= floor) break; r.sprite.position.y = floor }
@@ -474,7 +479,7 @@ export class GameView {
     this.time += dt
     const t = this.time * 0.05
     this.stage.stroll(false, 1, 0)
-    this.stage.market.visible = this.market.root.visible = this.street.root.visible = false
+    this.stage.market.visible = this.market.root.visible = this.night.root.visible = this.street.root.visible = false
     for (const o of [this.player.root, this.marker, this.frame, this.board]) o.visible = false
     this.stage.opened(false, 0)
     this.cellar.update(dt, this.time, 1, false, [9, 9])
@@ -529,6 +534,7 @@ export class GameView {
     for (const p of this.heroes.values()) p.dispose()
     this.heroes.clear()
     this.market.reset()
+    this.night.reset()
     this.street.reset()
     this.bare = false
     for (const r of this.rising.splice(0)) this.gone(r.sprite)

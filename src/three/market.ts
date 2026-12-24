@@ -13,9 +13,9 @@ import { BOARDS, box, build, crate, type Part, spotOf, stand, tube } from './mod
 import { Person } from './people'
 import { bubble } from './speech'
 
-const TOP = 0.92
+export const TOP = 0.92
 /** A table under a striped awning, facing -z. Each stall has its own colour. */
-const stall = (cloth: string): BufferGeometry => build([
+export const stall = (cloth: string): BufferGeometry => build([
   [box(2.3, 0.06, 0.86), '#7c5330', [0, TOP - 0.03, 0]], [box(2.2, 0.62, 0.05), '#4b301b', [0, 0.56, -0.36]], [box(2.24, 0.3, 0.02), cloth, [0, 0.74, -0.42]],
   ...[-1.1, 1.1].flatMap((x): Part[] => [[tube(0.035, 0.045, 2.2, 8), '#4a3020', [x, 1.1, -0.38]], [tube(0.035, 0.045, 2.5, 8), '#4a3020', [x, 1.25, 0.75]]]),
   ...Array.from({ length: 10 }, (_, i): Part[] => [[box(0.252, 0.025, 1.5), i % 2 ? '#cdbd98' : cloth, [-1.134 + i * 0.252, 2.36, 0.12], [-0.24, 0, 0]], [box(0.246, 0.15, 0.02), i % 2 ? '#cdbd98' : cloth, [-1.134 + i * 0.252, 2.11, -0.62]]]).flat(),

@@ -32,6 +32,10 @@ export const SETBACK = FRONT - 2
 export const MARKET_FENCES: Rect[] = [along('x', SETBACK, EAST + 0.15, RIVAL_SHOP.x0), along('x', SETBACK, RIVAL_SHOP.x1, MARKET.x1 + 0.15), along('z', MARKET.x1, SETBACK, FRONT + 4.65)]
 /** The market stalls, across the street but never in front of the rival. */
 export const STALL_SPOTS: Point[] = [[11.9, 10.15], [24.4, 10.15], [27.5, 10.15]]
+/** Set up on the day of a night market: yours first, a step closer to the street so there is room behind it, then two more. */
+export const NIGHT_SPOTS: Point[] = [[15.3, 9.75], [18.3, 10.15], [21.3, 10.15]]
+export const NIGHT_STALL = NIGHT_SPOTS[0]
+export const nightRect = (i: number): Rect => rect(NIGHT_SPOTS[i][0], NIGHT_SPOTS[i][1], 2.3, 0.8)
 export const stallRect = (i: number): Rect => rect(STALL_SPOTS[i][0], STALL_SPOTS[i][1], 2.3, 0.8)
 
 /** Full-height walls of the building. */

@@ -8,6 +8,8 @@ import type { GameState } from '../sim/types'
 import type { Act } from '../three/targets'
 import type { GameView, Quality } from '../three/view'
 import { morning } from '../sim/news'
+import { NIGHT_STALL } from '../sim/layout'
+import { nightNews, phase } from '../sim/night'
 import { rivalNews } from '../sim/rival'
 import { type Speed, ticksDue } from './clock'
 import { type Ears, heard, listen, OUTDOORS, type SoundName } from './heard'
@@ -37,7 +39,7 @@ export const PAGE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-',
 const PAGE_CODES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `Digit${n}`).concat('Minus', 'Equal')
 export const pageFor = (code: string): Screen | undefined => SCREENS[PAGE_CODES.indexOf(code)]
 export type Screen = (typeof SCREENS)[number]
-export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string } | { kind: 'rival' } | { kind: 'stall'; stall: number }
+export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string } | { kind: 'rival' } | { kind: 'stall'; stall: number } | { kind: 'night' } | { kind: 'nightover' }
 export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; /** Shows frames per second. */ fps: boolean; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean; pauseNews: boolean; /** Speech over customers' heads. */ chatter: boolean; /** Music, hooves and animals outside. */ outdoors: boolean; /** Every figure in the ledger, and the shop log beside it. */ advanced: boolean }
 const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, fps: false, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false, pauseNews: false, chatter: true, outdoors: true, advanced: false }
 export const choseQuality = () => /"quality"/.test(localStorage.getItem('options') ?? '')
@@ -67,6 +69,8 @@ export const ui = {
   strike: null as (() => void) | null,
   /** How time stood before the timing began. */
   before: null as { speed: Speed; held: Speed } | null,
+  /** The results of a night market have not been shown yet. */
+  tally: false,
   /** Until then, a last press meant for the timing does nothing else. */
   calm: 0,
   /** Until then, losing the mouse is the game's own doing and not the player pressing Esc. */
@@ -99,13 +103,23 @@ function hearGame(s: GameState): void {
   if (ears && paidUpTo <= s.ledger.length) {
     const made = s.ledger.slice(paidUpTo).reduce((a, e) => a + (SALES.has(e.cause.kind) ? e.amount : 0), 0)
     if (made) view.current?.earned(made)
+    const sold = s.ledger.slice(paidUpTo).reduce((a, e) => a + (e.cause.kind === 'night' ? e.amount : 0), 0)
+    if (sold) view.current?.earned(sold, [NIGHT_STALL[0] - 0.4, NIGHT_STALL[1]])
   }
   paidUpTo = s.ledger.length
+  if (ears && s.world!.night.held > nights) ui.tally = true
+  nights = s.world!.night.held
+  showTally()
   if (ears && now.day > ears.day && news(s)) tellNews(now.day)
   ears = now
 }
 
-const news = (s: GameState) => { const { over, begun, soon } = morning(s); return over.length + begun.length + soon.length > 0 || !!rivalNews(s) }
+/** Night markets you have had a stall at. */
+let nights = 0
+/** The results wait until no other window is open. */
+function showTally(): void { if (ui.tally && !ui.panel && !ui.strike) { ui.tally = false; open({ kind: 'nightover' }) } }
+
+const news = (s: GameState) => { const { over, begun, soon } = morning(s); return over.length + begun.length + soon.length > 0 || !!rivalNews(s) || !!nightNews(s) }
 let crierTimer = 0
 /** Long enough to read, then it folds itself away. The corner of the screen keeps the short version. */
 function tellNews(day: number): void {
@@ -192,24 +206,29 @@ export function close(): void {
   if (!ui.speed && ui.game?.campaign.mode !== 'bankrupt') ui.speed = ui.held || ui.resume
   ui.held = 0
   capture()
+  showTally()
   changed()
 }
 /** The conversation is over once the haggle is. */
-function closeStale(): void { if (ui.panel?.kind === 'haggle' && !ui.game?.haggles.length) close() }
+function closeStale(): void { if (ui.panel?.kind === 'night' && ui.game && ['none', 'over'].includes(phase(ui.game))) close(); if (ui.panel?.kind === 'haggle' && !ui.game?.haggles.length) close() }
 
 /** Carrying takes time, so it waits while time is stopped. In a window it does not have to: time starts when that closes. */
-const HANDS = new Set(['takeCrate', 'takeStore', 'stow', 'shelve', 'unshelve', 'putDown', 'feed'])
+const HANDS = new Set(['takeCrate', 'takeStore', 'stow', 'shelve', 'unshelve', 'putDown', 'feed', 'sellNight'])
 const PAGES: Partial<Record<string, Screen>> = { deals: 'Deals', champion: 'Champion', cellar: 'Cellar' }
 const FED = { nothing: 'nothing', coins: 'spit', item: 'spit', rare: 'gift', blessing: 'bless', curse: 'curse', jackpot: 'hoard' } as const
+let rushed = 0
 export function act(a: Act): void {
   if (HANDS.has(a.type) && !ui.speed && !ui.panel) return notify('Time is stopped. Press Space to go on.')
   if (a.type === 'open') {
     const page = PAGES[a.what]
     if (page) { ui.screen = page; if (a.champion) ui.hero = a.champion; return open({ kind: 'ledger' }) }
+    // A press too many while selling fast must not open a window.
+    if (a.what === 'night' && performance.now() < rushed) return
     if (a.what === 'rival') send({ type: 'readPrices' })
     return openMenu(a)
   }
   if (!send(a)) return
+  if (a.type === 'sellNight') rushed = performance.now() + 1500
   if (a.type === 'serve' && ui.game!.haggles.length) open({ kind: 'haggle' })
   if (a.type === 'feed') {
     const f = ui.game!.world!.cellar.history.at(-1)!
@@ -231,9 +250,10 @@ export function putDown(): void {
 
 function begin(s: GameState): void {
   if (s.world!.making) applyShop(s, { type: 'giveUp' })
-  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, before: null, notice: null, crier: 0, wonSeen: s.campaign.mode === 'endless' && s.campaign.finishedAt !== s.tick, screen: 'Goods', hero: '' })
+  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, before: null, notice: null, crier: 0, tally: false, wonSeen: s.campaign.mode === 'endless' && s.campaign.finishedAt !== s.tick, screen: 'Goods', hero: '' })
   view.current?.reset()
   earned = Object.keys(s.world!.feats).length
+  nights = s.world!.night.held
   ears = listen(s)
   paidUpTo = s.ledger.length
 }

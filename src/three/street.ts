@@ -3,6 +3,7 @@ import { classOf } from '../sim/classes'
 import { FOLK, hash, lookOf, softOf } from '../sim/folk'
 import { FIRESIDE, FRONT, type Point } from '../sim/layout'
 import { fill, GOSSIP, STREET_TALK } from '../sim/lines'
+import { phase } from '../sim/night'
 import { running as newsNow } from '../sim/news'
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
@@ -163,6 +164,8 @@ export class StreetView {
     }
     // Indoors only what passes the open door is drawn, and on low graphics not even that.
     const lively = out || (indoors && this.rich)
+    // On a market evening the passers-by are at the market, and no cart gets through.
+    const quiet = phase(s) === 'open'
     for (const o of [this.smoke, this.cart, this.pony.root, this.hound.root, this.dog.root, this.cat.root]) o.visible = lively
     this.smoke.visible = out && this.rich
     if (!lively) { for (const p of this.everyone()) p.root.visible = false; return }
@@ -180,8 +183,9 @@ export class StreetView {
     this.burn()
     this.wash.rotation.x = Math.sin(this.time * 1.1) * 0.09 + Math.sin(this.time * 2.7) * 0.03
     if (this.smoke.visible) this.drift()
-    this.stroll(s, dt, seen, near, eyes, out && chatter, bright, said)
-    this.pass(dt, seen, near, heard)
+    if (quiet) { for (const v of this.strollers) { this.hush(v); v.person.root.visible = false } for (const o of [this.cart, this.pony.root, this.hound.root, ...this.racers.map(p => p.root), ...(this.driver ? [this.driver.root] : [])]) o.visible = false }
+    else { this.stroll(s, dt, seen, near, eyes, out && chatter, bright, said)
+    this.pass(dt, seen, near, heard) }
 
     // Round the fire.
     for (const f of this.fireside) {

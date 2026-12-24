@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.11.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.12.0 | `main` plus the livelier street. Waiting for the owner's yes |
+| `rename` | 2.13.0 | `main` plus the livelier street (2.12.0) and the night market. Waiting for the owner's yes |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -55,6 +55,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.9.0**: every item remodelled, small pictures of them all over the ledger, and the Goods page rebuilt around ordering. The owner asked for all three; the design was our choice.
 - **2.10.0**: the haggle window stands in the middle of the screen, with a price scale. The owner asked to centre and improve it; the design was our choice.
 - **2.12.0**: life outside the shop: passers-by, a fire with music, a pony cart, animals, flowers and a sign. The owner asked for a livelier area around the shop; everything in it was our choice.
+- **2.13.0**: a night market every seventh evening. The owner chose it from a list of ideas; the numbers and the details were our choice.
 - **2.11.0**: orders of the same goods share a crate in the yard, and the Prices page is rebuilt. The owner asked for both; how the page works was our choice.
 
 ### Tested
@@ -106,6 +107,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **Balance of the rival**, automated player, middle of 16 games: 71 days in 2.7.0; 79 when it ignores the rival; 72 with stalls and a buyout; 73.5 with a price war as well. Undercutting them everywhere and for good, without buying them out, was slower than ignoring them.
 - **The market** (`src/three/market.ts`, and the end of `buildStage`) is drawn only when you are near the front of the shop or outside. Its light is lent by four lamps from rooms you cannot see from there, so no lamps were added. A new lamp costs every pixel on screen, also indoors.
 - **The street** (`src/three/street.ts`, `creatures.ts`, `lane.ts`) is only for show. It rolls no dice, saves nothing and never touches `src/sim`. People walk the lane behind the low wall, where the player and customers never go. Only the fireside and the hen house are solid (`FIRESIDE`, `COOP` in `layout.ts`); goods an older save left there are moved beside them on loading. The firelight is a glow painted on the stones, not a lamp. Indoors nobody is drawn except those who pass the open door, and on Low not even they. `CROWD` sets how many there are. Each person is made in a frame of their own, so stepping outside does not stall. Whoever stands within 2.1 metres of the camera is hidden.
+- **The night market** (`src/sim/night.ts`, `src/three/night.ts`): goods on the stall stay in `stock` and are only `reserved`, so they are never counted twice; every way off the stall must release them. It rolls its own dice, so a game without a stall plays exactly as before. The three stalls are solid all day on market days (`NIGHT_SPOTS` in `layout.ts`). The crowd is only for show; only the buyers come from the rules. The passers-by and the cart stay away while it is open, which pays for part of the crowd.
 - **Price patience** (`willing` in `src/sim/shop.ts`): customers who do not haggle accept 1.15 times market on average, plus up to 0.1 more, fading over the first ten days. Visitors who found something too expensive: day 1, 23% before and 3% now; day 10, about 13% now; day 20, 28% before and 16% now. A test keeps the campaign between 60 and 90 days. It took about 63 in 2.1.1 and 61 to 62 in 2.2.0 over 16 games, and takes about 67 since 2.3.0, over 16 games. The middle of 16 games moves by two days from luck alone, so compare at least 16 of each before tuning.
 - **Colours**: green is good, red is bad, and numbers that are neither stay plain. Use `tint` and `sign` from `src/ui/format.ts`.
 - **Low must stay light.** The app tests run on it, as do PCs without a graphics card. Such PCs start on Low unless a quality was chosen. New effects belong in Medium or High.
@@ -143,7 +145,7 @@ PACKAGED_APP=$PWD/release/linux-unpacked/shop-ledger xvfb-run -a npx vitest run 
 ```
 
 - Without `PACKAGED_APP` the tests start the app from `dist`, so run `npm run build` first.
-- There are twelve test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
+- There are fourteen test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
 - `e2e/walk.ts` walks with real keys and counts **game frames, not milliseconds**. Keep it so. Timed key taps get lost or overshoot when frames are slow.
 - `e2e/rival.spec.ts` once ended with "Never offered Talk to Silas Crook" while testing 2.9.0 and passed every other time but one, when it ran out of time beside other tests. The cause was not found. It needs about 140 of its 170 seconds, so give it a quiet machine.
 - A loaded game starts with time stopped. Press 1 to start it, or close any window.
@@ -158,7 +160,7 @@ Look at the game after any change to drawing:
 npx tsx tools/photos.ts after high counter,street
 ```
 
-The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|live] [comma list of spots]`, and pictures go to `shots/`. Spots: counter, shop, shelves, store, faces, queue, gobs, hatch, work, yard, street, east, market, rival, prices, stall, home, door, till, title. `lineup` shows the characters on a plain background, `items` all goods, `sheet` takes the ledger pictures anew, `study` faces, steps and gestures. `live` plays on from a saved shop, photographs customers from close by and counts anyone who jumps. Take pictures before and after, and check Low and Medium as well as High.
+The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|live] [comma list of spots]`, and pictures go to `shots/`. Spots: counter, shop, shelves, store, faces, queue, gobs, hatch, work, yard, street, east, market, rival, prices, stall, night, nightback, nightstreet, nightfar, home, door, till, title. `lineup` shows the characters on a plain background, `items` all goods, `sheet` takes the ledger pictures anew, `study` faces, steps and gestures. `live` plays on from a saved shop, photographs customers from close by and counts anyone who jumps. Take pictures before and after, and check Low and Medium as well as High.
 
 ## Open
 

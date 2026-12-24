@@ -14,6 +14,7 @@ import { helpersFit, refreshGoblins } from './helpers'
 import { adopt, townFits } from './news'
 import { folkFit } from './folk'
 import { rivalFits } from './rival'
+import { nightFits } from './night'
 
 export const SAVE_VERSION = 1
 /** Saves of the 3D shop. */
@@ -52,6 +53,7 @@ function check(text: string): Loaded {
     if (!featsFit(w.feats)) return { ok: false, error: 'This save is damaged (achievements).' }
     if (!townFits(w.town) || !folkFit(w.folk)) return { ok: false, error: 'This save is damaged (town).' }
     if (!rivalFits(w.rival)) return { ok: false, error: 'This save is damaged (rival shop).' }
+    if (!nightFits(w.night)) return { ok: false, error: 'This save is damaged (night market).' }
     for (const h of state.haggles) if (h.talk && !(Array.isArray(h.talk) && h.talk.every(t => typeof t?.text === 'string'))) delete h.talk
     if (untold) adopt(state)
     if (!cellarFits(w)) return { ok: false, error: 'This save is damaged (cellar).' }

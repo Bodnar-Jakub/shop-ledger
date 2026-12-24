@@ -77,6 +77,7 @@ w.shoot = (s: any, spots: any[], quality: any) => {
     v.eyes.set(x, 1.6, z)
     if (when) v.street.time = when
     for (let i = 0; i < 60; i++) v.street.update(s, 0.1, v.position, v.eyes, v.camera.position, true, true, () => {}, () => {})
+    for (let i = 0; i < 70; i++) v.night.update(s, at, 0.1, v.position, v.eyes, v.camera.position)
     for (let i = 0; i < 4; i++) { v.render(s, (at += 0.01), 0.3, false, 1); }
     if (feed) { v.fed?.(feed); for (let i = 0; i < 4; i++) v.render(s, at, 0.27, false, 1) }
     if (name === 'title') v.backdrop(0.05)

@@ -13,8 +13,9 @@ export function listen(s: GameState): Ears {
   let broken = 0
   // Only today's entries are looked at, newest first.
   for (let i = s.ledger.length - 1; i >= 0 && dayOf(s.ledger[i].tick) === dayOf(s.tick); i--) if (s.ledger[i].cause.kind === 'broken' && !s.ledger[i].cause.note?.includes(' ate ')) broken++
+  const { stall, past } = w.night, last = past.at(-1), tonight = stall ?? (last?.day === dayOf(s.tick) ? last : null)
   return {
-    day: dayOf(s.tick), sales: s.stats.sales, left: s.stats.leftQueue, arrivals: newest, yard: w.crates.reduce((a, c) => a + c.qty, 0), held: w.hands?.qty ?? 0, upgrades: s.upgrades.length, milestone: s.campaign.milestone,
+    day: dayOf(s.tick), sales: s.stats.sales + (tonight ? tonight.mine + tonight.theirs : 0), left: s.stats.leftQueue + (tonight?.missed.tired ?? 0), arrivals: newest, yard: w.crates.reduce((a, c) => a + c.qty, 0), held: w.hands?.qty ?? 0, upgrades: s.upgrades.length, milestone: s.campaign.milestone,
     reports: s.missionReports.at(-1)?.tick ?? 0, deals: s.opportunities.at(-1)?.id ?? '', stopped: w.helpers.filter(h => h.stopped).length, broken, crafted: s.crafted,
   }
 }

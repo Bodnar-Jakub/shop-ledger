@@ -17,6 +17,7 @@ import { type Chat, CHATTER, fill, GOSSIP, TRADE_TALK, UNFIT } from './lines'
 import { log } from './log'
 import { marketPrice, recordTrade, tickMarket, wholesalePrice } from './market'
 import { newsDaily, newsFor, running } from './news'
+import { applyNight, type NightCommand, tickNight } from './night'
 import { applyOpportunity, type OpportunityCommand, tickDeals } from './opportunities'
 import { applyRival, grudged, knock, loyal, type RivalCommand, rivalDaily, rivalOpen, theirPrice } from './rival'
 import { between, pick, rand, randInt } from './rng'
@@ -46,7 +47,7 @@ export type WorldCommand =
   | { type: 'upgrade'; id: string }
   | { type: 'setAutoOrders'; on: boolean }
   | { type: 'setAutoSend'; chance: number }
-export type ShopCommand = WorldCommand | StandCommand | HaggleCommand | LoanCommand | HelperCommand | CellarCommand | ChampionCommand | OpportunityCommand | RivalCommand
+export type ShopCommand = WorldCommand | StandCommand | HaggleCommand | LoanCommand | HelperCommand | CellarCommand | ChampionCommand | OpportunityCommand | RivalCommand | NightCommand
   | Extract<RuleCommand, { type: 'setMarkup' | 'setPrice' | 'setMinMargin' | 'setRestock' }>
   | Extract<CampaignCommand, { type: 'payDebt' }>
 
@@ -450,6 +451,7 @@ export function tickShop(s: GameState): void {
   tickCellar(s)
   tickVisitors(s)
   tickHelpers(s)
+  tickNight(s)
   if (s.champions.length) tickChampions(s)
   tickDeals(s)
   // Every quarter of an hour on the shop clock is often enough.
@@ -587,6 +589,7 @@ export function applyShop(s: GameState, c: ShopCommand): Result {
     case 'equip': case 'unequip': case 'sendMission': case 'chooseMission': return applyChampion(s, c)
     case 'bidLot': case 'fillOrder': case 'takeSwing': case 'appraise': case 'buyFind': return applyOpportunity(s, c)
     case 'readPrices': case 'buyStall': case 'buyOut': case 'setFollow': case 'setFollowFloor': return applyRival(s, c)
+    case 'rentNight': case 'fillNight': case 'sellNight': case 'stockNight': case 'unstockNight': case 'setNightPrice': case 'setNightAuto': return applyNight(s, c)
     default: return applyWorld(s, c)
   }
 }

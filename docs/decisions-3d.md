@@ -220,3 +220,17 @@ The owner asked for a livelier area around the shop. Everything in it was our ch
 - New sounds: lute, hooves, barking, clucking and an owl, louder the nearer you are. Settings can turn them off apart from everything else. The switch for speech bubbles covers the street too.
 - It is only for show. No prices, customers or odds change, and it stops when time stops.
 - Low has fewer people, no runners and no smoke. No lamps were added.
+
+## The night market (2.13.0)
+
+The owner chose this from a list of ideas. What they were told: every seventh evening, stalls and a crowd fill the street for a few hours; you rent a stall, pick a limited stock and sell fast at higher prices; it ends with a results page and your best night to beat.
+
+- Days 7, 14, 21 and so on, from 16:30 to 19:30. The crier announces it the day before, with the two kinds of goods most strangers will come for. That depends only on the game's seed and the day.
+- The rent grows with the debt milestones, from 30 to 260. You may bring 20 goods, from the storeroom or from crates. Shelves are left alone.
+- One price for the whole stall, as a share over the market price. "Would buy" counts both who would accept the price and who carries that much gold. What strangers carry grows with the milestones. They may buy goods made for one class.
+- Each sale of your own in a row adds 1% to the next, up to 25%. If the goblin sells or somebody gives up waiting, the count starts again.
+- A goblin comes with the stall. It serves whoever has waited a while, for a tenth of the price, so you never have to be there. One switch has it rent and fill the stall every time.
+- The shop stays open meanwhile. Early on, without helpers, being away costs you customers.
+- The results show profit after rent, each thing sold, why strangers walked on, and your best night. The Market page keeps the record.
+- Four new achievements.
+- Known limits: you can sell from any side of the stall. The rest of the crowd is only for show, and does not buy from the other stalls.

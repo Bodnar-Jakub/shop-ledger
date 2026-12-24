@@ -2,8 +2,10 @@ import type { Category } from '../sim/catalog'
 import { coming, morning, NEWS, type News, newsFacts, newsMark, running } from '../sim/news'
 import { DAY, dayOf } from '../sim/state'
 import { RIVAL, rivalNews, rivalSale } from '../sim/rival'
+import { isMarketDay, nightNews, phase } from '../sim/night'
 import type { GameState } from '../sim/types'
 import { gold, left } from './format'
+import { Lantern, NightCorner } from './Night'
 import { useUi } from './store'
 
 /** Small drawings for each kind of goods, and for news about the whole town. */
@@ -27,9 +29,10 @@ export const Facts = ({ id, few }: { id: string; few?: boolean }) => <ul class="
 
 /** The corner of the screen that always says what is going on in town. */
 export function TownCorner({ s }: { s: GameState }) {
-  const now = running(s), soon = coming(s), sale = rivalSale(s)
-  if (!now.length && !soon.length && !sale) return null
+  const now = running(s), soon = coming(s), sale = rivalSale(s), night = isMarketDay(dayOf(s.tick)) ? phase(s) !== 'over' : isMarketDay(dayOf(s.tick) + 1)
+  if (!now.length && !soon.length && !sale && !night) return null
   return <section class="town" aria-label="Town news">
+    <NightCorner s={s} />
     {now.map(n => <article key={n.id} class={NEWS[n.id].mood}><Icon id={n.id} /><div><b>{NEWS[n.id].name}</b><Facts id={n.id} few /><small>{daysLeft(s, n)}</small></div><i style={{ width: `${(100 * (n.endsAt - s.tick)) / (n.endsAt - n.startsAt)}%` }} /></article>)}
     {soon.map(n => <article key={n.id} class="soon"><Icon id={n.id} /><div><b>Tomorrow: {NEWS[n.id].name}</b><Facts id={n.id} few /><small>starts in {left(n.startsAt - s.tick)}</small></div></article>)}
     {sale && <article class="bad"><Coin /><div><b>{RIVAL.name}: sale</b><ul class="effects"><li class="neg">Their {sale.kind} {Math.round(RIVAL.sale * 100)}% off</li></ul><small>{left(sale.until - s.tick)} left</small></div><i style={{ width: `${(100 * (sale.until - s.tick)) / (sale.until - sale.from)}%` }} /></article>}
@@ -42,12 +45,13 @@ const outcome = (n: News) => (n.sold ? <>You sold {n.sold} for <b>{gold(n.earned
 export function Crier({ s }: { s: GameState }) {
   const { crier, panel } = useUi()
   if (crier !== dayOf(s.tick) || panel) return null
-  const { over, begun, soon } = morning(s), next = rivalNews(s)
+  const { over, begun, soon } = morning(s), next = rivalNews(s), night = nightNews(s)
   return <section class="crier" role="status" aria-label="Town crier">
     <header><span>Town crier</span><span>Day {crier}</span></header>
     {begun.map(n => <article key={n.id}><Icon id={n.id} /><div><h3>{NEWS[n.id].name}</h3><p>{NEWS[n.id].text}</p><Facts id={n.id} /></div></article>)}
     {soon.map(n => <article key={n.id} class="soon"><Icon id={n.id} /><div><h3>Tomorrow: {NEWS[n.id].name}</h3><p>{NEWS[n.id].rumour}</p><Facts id={n.id} /><p class="tip">{NEWS[n.id].tip}</p></div></article>)}
     {next && <article class="bad"><Coin /><div><h3>{next.title}</h3><p>{next.text}</p><p class="tip">{next.tip}</p></div></article>}
+    {night && <article><Lantern /><div><h3>{night.title}</h3><p>{night.text}</p><p class="tip">{night.tip}</p></div></article>}
     {over.map(n => <p key={n.id} class="over"><b>{NEWS[n.id].name}</b> is over. {outcome(n)}</p>)}
   </section>
 }

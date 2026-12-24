@@ -8,6 +8,7 @@ import { gold, name } from './format'
 import { HagglePanel } from './HagglePanel'
 import { Only } from './Trades'
 import { RivalMenu, StallMenu } from './Rival'
+import { NightMenu, NightOver } from './Night'
 import { Mend, Workbench } from './Workbench'
 import { act, close, open, type Panel, ui } from './store'
 
@@ -29,5 +30,7 @@ export function Menu({ s, panel }: { s: GameState; panel: Panel }) {
   if (panel.kind === 'forge' || panel.kind === 'bench') return <Workbench s={s} forge={panel.kind === 'forge'} />
   if (panel.kind === 'rival') return <RivalMenu s={s} />
   if (panel.kind === 'stall') return <StallMenu s={s} stall={panel.stall} />
+  if (panel.kind === 'night') return <NightMenu s={s} />
+  if (panel.kind === 'nightover') return <NightOver s={s} />
   return panel.kind === 'mend' ? <Mend s={s} id={panel.helper} /> : null
 }
