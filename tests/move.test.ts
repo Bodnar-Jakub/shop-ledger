@@ -11,13 +11,13 @@ const step = (p: Point, dx: number, dz: number, n: number, s = newShop(1)): Poin
 const hits = (p: Point, s = newShop(1)) => colliders(s).some(r => p[0] > r.x0 - 0.29 && p[0] < r.x1 + 0.29 && p[1] > r.z0 - 0.29 && p[1] < r.z1 + 0.29)
 
 test('walls stop you and you slide along them', () => {
-  const p = step([4.5, 1], 0.1, 0.02, 100)
-  expect(p[0]).toBeLessThan(6)
+  const p = step([7.5, 1], 0.1, 0.02, 100)
+  expect(p[0]).toBeLessThan(9)
   expect(p[1]).toBeGreaterThan(2)
 })
 test('a slow frame cannot push you through a wall', () => {
-  const p = move([4.5, 3], 40, 0, colliders(newShop(1)))
-  expect(p[0]).toBeLessThan(6)
+  const p = move([7.5, 3], 40, 0, colliders(newShop(1)))
+  expect(p[0]).toBeLessThan(9)
 })
 test('every place you need can be reached on foot', () => {
   const s = newShop(1), c = colliders(s), key = (x: number, z: number) => `${x},${z}`
@@ -31,12 +31,12 @@ test('every place you need can be reached on foot', () => {
       seen.add(k); todo.push(q)
     }
   }
-  for (const [x, z] of [INSIDE, [-3.5, -7.5], [4, -7], [-2, 7], [-4.25, -1.5]]) expect(seen.has(key(x * 4, z * 4)), `${x},${z}`).toBe(true)
-  expect(seen.size).toBeLessThan(6000)
+  for (const [x, z] of [INSIDE, [-3.5, -7.5], [4, -7], [-2, 9], [-4.25, -1.5]]) expect(seen.has(key(x * 4, z * 4)), `${x},${z}`).toBe(true)
+  expect(seen.size).toBeLessThan(8000)
 })
 test('starting inside something frees you', () => {
   const s = newShop(1)
-  for (const p of [[2.6, 0.9], [SHELVES[0].x, SHELVES[0].z], [6, 0], [-6, 5]] as Point[]) {
+  for (const p of [[5, 0.9], [SHELVES[0].x, SHELVES[0].z], [9, 0], [-6, 7]] as Point[]) {
     const q = step(p, 0.001, 0.001, 30, s)
     expect(hits(q, s), String(p)).toBe(false)
     expect(Math.hypot(q[0] - p[0], q[1] - p[1])).toBeLessThan(2)
@@ -50,11 +50,11 @@ test('random walking never leaves the grounds', () => {
     for (let k = 0; k < 15; k++) p = move(p, a * 0.6, b * 0.6, c)
     expect(Math.abs(p[0])).toBeLessThan(9)
     expect(p[1]).toBeGreaterThan(-10)
-    expect(p[1]).toBeLessThan(9.5)
+    expect(p[1]).toBeLessThan(11.5)
   }
 })
 test('the camera stays on your side of a wall', () => {
-  expect(cameraRoom([4, 3], [1, 0], 4)).toBeLessThan(2)
+  expect(cameraRoom([7, 3], [1, 0], 4)).toBeLessThan(2)
   expect(cameraRoom([0, 1], [0, 1], 3)).toBeCloseTo(3)
 })
 test('E acts on what you face, and says what it will do', () => {
@@ -64,7 +64,7 @@ test('E acts on what you face, and says what it will do', () => {
   expect(near?.act).toEqual({ type: 'takeCrate', crate: crate.id })
   expect(near?.label).toMatch(/^Take .* x\d+/)
   applyShop(s, near!.act as never)
-  const shelf = bestTarget(targets(s), [-4.2, -1.4], [-1, 0])
+  const shelf = bestTarget(targets(s), [-4.2, SHELVES[0].z], [-1, 0])
   expect(shelf?.act).toEqual({ type: 'shelve', shelf: 0 })
   expect(bestTarget(targets(s), [0, 1], [0, 1])).toBeNull()
 })
@@ -74,12 +74,12 @@ test('the counter offers service only from behind it, when someone waits', () =>
   expect(bestTarget(targets(s), START, [-1, 0])).toBeNull()
   for (let i = 0; i < 5000 && !targets(s).some(t => t.id === 'counter'); i++) tickShop(s)
   expect(bestTarget(targets(s), START, [-1, 0])?.act).toEqual({ type: 'serve' })
-  expect(bestTarget(targets(s), [1.2, 0.9], [1, 0])?.id).not.toBe('counter')
+  expect(bestTarget(targets(s), [3.6, 0.9], [1, 0])?.id).not.toBe('counter')
 })
 test('the camera is never in a wall, and no wall stands between it and you', () => {
   const c = colliders(newShop(1)), inWall = (x: number, z: number) => WALLS.some(r => x > r.x0 - 0.05 && x < r.x1 + 0.05 && z > r.z0 - 0.05 && z < r.z1 + 0.05)
   let bad = 0, n = 0
-  for (let x = -5.6; x < 8.6; x += 0.35) for (let z = -9.6; z < 9; z += 0.35) {
+  for (let x = -5.6; x < 8.6; x += 0.35) for (let z = -9.6; z < 11; z += 0.35) {
     if (hits([x, z])) continue
     const p = move([x, z], 0, 0, c)
     for (let a = 0; a < 12; a++) {
@@ -96,8 +96,8 @@ test('shelves cannot be used through a wall', () => {
   s.gold = 9999
   for (const id of ['shelf2', 'shelf3', 'shelf4']) applyShop(s, { type: 'upgrade', id })
   applyShop(s, { type: 'takeCrate', crate: s.world!.crates[0].id })
-  for (const p of [[2, -4.5], [-3, -4.5]] as Point[]) expect(bestTarget(targets(s), p, [0, 1])?.id ?? '').not.toMatch(/^shelf/)
-  for (const p of [[2, -2.6], [-3, -2.6]] as Point[]) expect(bestTarget(targets(s), p, [0, -1])?.id).toMatch(/^shelf/)
+  for (const p of [[3.1, -4.5], [-3, -4.5]] as Point[]) expect(bestTarget(targets(s), p, [0, 1])?.id ?? '').not.toMatch(/^shelf/)
+  for (const p of [[3.1, -2.6], [-3, -2.6]] as Point[]) expect(bestTarget(targets(s), p, [0, -1])?.id).toMatch(/^shelf/)
 })
 
 // Found in review
@@ -109,11 +109,11 @@ test('a worn golem at the till never takes E from a waiting customer', () => {
   applyShop(s, { type: 'buildGolem' })
   for (let i = 0; i < 5000 && !targets(s).some(t => t.id === 'counter'); i++) tickShop(s)
   const g = s.world!.helpers[0]
-  Object.assign(g, { wear: 60, path: [[3.5, 0]], t0: s.tick, t1: s.tick })
+  Object.assign(g, { wear: 60, path: [[5.9, 0]], t0: s.tick, t1: s.tick })
   expect(targets(s).some(t => t.id === g.id)).toBe(true)
-  for (let z = -0.4; z < 2; z += 0.2) expect(bestTarget(targets(s), [3.9, z], [-1, 0])?.id, `z ${z}`).toBe('counter')
+  for (let z = -0.4; z < 2; z += 0.2) expect(bestTarget(targets(s), [6.3, z], [-1, 0])?.id, `z ${z}`).toBe('counter')
   s.world!.customers = []
-  expect(bestTarget(targets(s), [3.9, 0], [-1, 0])?.id).toBe(g.id)
+  expect(bestTarget(targets(s), [6.3, 0], [-1, 0])?.id).toBe(g.id)
 })
 test('things can be reached through the open workshop doorway', () => {
   const s = newShop(3)
@@ -142,13 +142,13 @@ test('the hatch, the notice board and a waiting champion can be used', () => {
   w.cellar.eaten = 9
   expect(hatch()?.act).toEqual({ type: 'open', what: 'cellar' })
   w.hands = null
-  expect(find([-4.3, 3.9], [0, 1])).toBeNull()
+  expect(find([-4.3, 5.9], [0, 1])).toBeNull()
   s.gold = 9999
   applyShop(s, { type: 'upgrade', id: 'board' }); applyShop(s, { type: 'upgrade', id: 'champion' })
-  expect(find([-4.3, 3.9], [0, 1])?.act).toEqual({ type: 'open', what: 'deals' })
-  expect(find([-5.3, 3.2], [0, 1])?.act).toEqual({ type: 'open', what: 'champion', champion: s.champions[0].id })
+  expect(find([-4.3, 5.9], [0, 1])?.act).toEqual({ type: 'open', what: 'deals' })
+  expect(find([-5.3, 5.2], [0, 1])?.act).toEqual({ type: 'open', what: 'champion', champion: s.champions[0].id })
   s.champions[0].status = 'away'
-  expect(find([-5.3, 3.2], [0, 1])?.id).not.toBe(s.champions[0].id)
+  expect(find([-5.3, 5.2], [0, 1])?.id).not.toBe(s.champions[0].id)
 })
 test('nobody walks across the hatch, and its gifts can be reached', () => {
   const s = newShop(3), all = colliders(s)

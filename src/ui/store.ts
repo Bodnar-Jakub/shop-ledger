@@ -176,7 +176,7 @@ export function endStrikes(): void {
 export function open(panel: Panel): void {
   endStrikes()
   ui.panel = panel
-  if (panel.kind === 'ledger') hear('page')
+  if (panel.kind === 'ledger') hear('ledger')
   view.current?.still()
   document.exitPointerLock?.()
   if (ui.speed && (panel.kind === 'haggle' ? ui.options.pauseTalk : ui.options.pauseLedger)) { ui.held = ui.speed; ui.speed = 0 }

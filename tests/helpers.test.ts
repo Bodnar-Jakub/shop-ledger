@@ -36,7 +36,7 @@ const check = (s: GameState) => { for (const i of ITEMS) expect(inStore(s, i.id)
 const ALL = ['nook', 'training', 'supplier1', 'beds', 'workshop', 'tools', 'golems', 'orderbook', 'overseer', 'loft']
 
 test('routes go through doors, never through walls', () => {
-  const places: Point[] = [[3.9, 0.6], [-4.3, -1.4], [-3, -2.3], [2, -2.3], [-3.4, -7.6], [3.5, -7.9], [-2, 7]]
+  const places: Point[] = [[6.3, 0.6], [-4.3, -1.2], [-3, -2.3], [3.1, -2.3], [-3.4, -7.6], [3.5, -7.9], [-2, 9]]
   for (const open of [false, true]) {
     const s = shop(1, ...(open ? ['supplier1', 'workshop'] : [])), all = open ? [...places, [-9, -6] as Point] : places
     for (const a of all) for (const b of all) {

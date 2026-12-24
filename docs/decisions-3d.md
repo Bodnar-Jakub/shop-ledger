@@ -117,3 +117,16 @@ The owner answered four questions: different furniture, a small bonus, upgrades 
 - Helpers refill a planned place once half is gone, and top it up at a quarter gone when idle. They clear away other goods standing there, last of all. Places without a plan work as before.
 - A plan comes before "kept off the shelves" and before the craft list, because it is the more exact wish.
 - Rebuilding shelves neither slows nor speeds up the automated player's campaign. Longer shelves as well make it three or four days slower (70 against 66 or 67, over 8 games): it fills them with cheaper goods, which customers then pick instead. More of what already sells well is the better use.
+
+## A larger shop, and twice the people (2.5.0)
+
+The owner asked for four things: no sound when a customer appears, a more spacious shop, other sounds for opening the ledger and switching tabs, and twice as many different people.
+
+- The shop floor grew from 12 by 9 metres to 15 by 11, about half as large again. The front wall moved 2 metres out and the wall behind the counter 3 metres. The storeroom, yard and workshop stayed as they were.
+- Shelves stand further apart, and the counter and its queue moved 2.4 metres away from them. There are three more windows, and a lantern over the new corner.
+- Nobody is heard coming in. Coins, grumbling and everything else sound as before.
+- Opening the ledger is a heavy cover falling open. Switching tabs is a single leaf being turned. They used to share one short hiss.
+- Eighty townspeople: the forty there were, with the same faces and classes, and forty new ones with hairstyles, hair colours and clothes of their own. Each class is twice as large, so demand did not change.
+- With twice the people, each comes half as often. You can now read someone's temper from the second haggle, not the third, which keeps that about where it was. Friendships take longer: in the first 20 days 27% of visitors are friends, against 53% before; after day 40 it is the same.
+- In an older save, people stand where they were going, and crates left in the shop or street move with it, out of any furniture.
+- The automated player's campaign is as long as before: 69.5 days against 70, over 8 games.

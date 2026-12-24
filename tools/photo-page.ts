@@ -3,6 +3,7 @@ import { GameView } from '../src/three/view'
 import { Person } from '../src/three/people'
 import { AmbientLight, Color, DirectionalLight, PerspectiveCamera, Scene, WebGLRenderer, Mesh, MeshStandardMaterial, ACESFilmicToneMapping } from 'three'
 import { goods, surfaces } from '../src/three/models'
+import { NEWCOMER } from '../src/sim/folk'
 import { CLASSES } from '../src/sim/classes'
 import { ITEMS } from '../src/sim/catalog'
 const w = window as any
@@ -21,6 +22,9 @@ w.lineup = () => {
   trades.forEach(([l, k, t], i) => { const p = new Person(l, k, t); p.root.position.x = -4.7 + i * 0.85; p.root.rotation.y = 0.35; for (let n = 0; n < 40; n++) p.animate(0.03, 0, false); u.add(p.root) })
   cam.position.set(0, 1.5, 9); cam.lookAt(0, 1.15, 0); r.render(u, cam); out.trades = c.toDataURL()
   cam.position.set(1.2, 1.7, -9); cam.lookAt(0, 1.15, 0); r.render(u, cam); out.tradesback = c.toDataURL()
+  const f = new Scene(); light(f)
+  for (let i = 0; i < 22; i++) { const p = new Person(NEWCOMER + [3, 330, 702, 1003, 1322, 1750, 2204, 2590, 3011, 3477, 3902][i % 11] + (i > 10 ? 4217 : 0), 'customer', i < 11 ? 'townsfolk' : CLASSES[1 + (i % 6)]); p.root.position.set(-4.6 + (i % 11) * 0.92, i < 11 ? 1.05 : -1.05, 0); p.root.rotation.y = 0.35; for (let n = 0; n < 40; n++) p.animate(0.03, 0, false); f.add(p.root) }
+  cam.position.set(0, 1.1, 9.6); cam.lookAt(0, 1.05, 0); r.render(f, cam); out.newcomers = c.toDataURL()
   const g = new Scene(); light(g); const m = surfaces(0.24)
   ITEMS.forEach((it, i) => { const q = new Mesh(goods(it.id), m); q.position.set(-1.65 + (i % 12) * 0.3, 0.75 - Math.floor(i / 12) * 0.36, 0); q.rotation.y = 0.4; g.add(q) })
   cam.position.set(0, 0.5, 3.6); cam.lookAt(0, 0.12, 0); r.render(g, cam); out.goods = c.toDataURL()
@@ -35,6 +39,7 @@ w.shoot = (s: any, spots: any[], quality: any) => {
     v.position = [x, z]; v.yaw = yaw; v.pitch = pitch; v.player.root.rotation.y = yaw + Math.PI; v.distance = 3; v.side = 0.6
     for (let i = 0; i < 4; i++) { v.render(s, (at += 0.01), 0.3, false, 1); }
     if (feed) { v.fed?.(feed); for (let i = 0; i < 4; i++) v.render(s, at, 0.27, false, 1) }
+    if (name === 'title') v.backdrop(0.05)
     if (name === 'counter') { v.earned(141); v.render(s, at, 0.3, false, 1); v.earned(1204); v.earned(-60); v.render(s, at, 0.3, false, 1) }
     out[name] = c.toDataURL('image/png')
     out['draws ' + name] = c.dataset.draws!

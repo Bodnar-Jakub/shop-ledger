@@ -39,7 +39,7 @@ test('people remember, and it fades', () => {
   expect(regardOf(s, 'Mira')).toBeLessThan(0.3)
   feel(s, 'Bram', -99)
   expect([regardOf(s, 'Bram'), warmth(s, 'Bram')]).toEqual([-5, 0.97])
-  for (let i = 0; i < 2; i++) talked(s, 'Bram')
+  talked(s, 'Bram')
   expect(readable(s, 'Bram')).toBe(false)
   talked(s, 'Bram')
   expect(readable(s, 'Bram')).toBe(true)

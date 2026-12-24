@@ -7,6 +7,7 @@ import type { GameState } from './types'
 import { NEW_WORLD, type World } from './world'
 import { adventuresFit, campaignFits, cellarFits } from './checks'
 import { HATCH, HATCH_SIDE } from './layout'
+import { spread } from './paths'
 import { dayOf } from './state'
 import { award, featsFit } from './feats'
 import { helpersFit, refreshGoblins } from './helpers'
@@ -43,7 +44,7 @@ function check(text: string): Loaded {
     if (!w.shelves.every(Array.isArray) || !w.crates.every(c => isItem(c.item) && [c.qty, c.x, c.z].every(Number.isFinite))) return { ok: false, error: 'This save is damaged (goods).' }
     if (w.stands === undefined) w.stands = w.shelves.map(x => newStand(x.length))
     if (!standsFit(w)) return { ok: false, error: 'This save is damaged (shelves).' }
-    const early = w.helpers === undefined, unmarked = w.feats === undefined, untold = w.town === undefined
+    const early = w.helpers === undefined, unmarked = w.feats === undefined, untold = w.town === undefined, cramped = w.plan === undefined
     Object.assign(w, { ...NEW_WORLD(state.seed, dayOf(state.tick)), ...w })
     for (const c of w.customers) c.fine ??= []
     if (!helpersFit(w) || !w.customers.every(c => Array.isArray(c.fine))) return { ok: false, error: 'This save is damaged (helpers).' }
@@ -57,6 +58,7 @@ function check(text: string): Loaded {
     if (!state.campaign.goals) setGoals(state, FIRST_GOALS)
     const [hx, hz] = HATCH_SIDE[0]
     for (const c of w.crates) if (c.x > HATCH.x0 - 0.2 && c.x < HATCH.x1 + 0.2 && c.z > HATCH.z0 - 0.2 && c.z < HATCH.z1 + 0.2) { c.x = hx; c.z = hz }
+    if (cramped) spread(state)
     if (early) refreshGoblins(state)
     // An older shop is given what it had already done, without a word for each.
     if (unmarked) award(state, true)

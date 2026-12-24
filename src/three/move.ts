@@ -1,4 +1,4 @@
-import { type Point, type Rect, WALLS } from '../sim/layout'
+import { type Point, type Rect, STREET, WALLS } from '../sim/layout'
 export { colliders } from '../sim/paths'
 
 export const RADIUS = 0.3
@@ -9,7 +9,7 @@ function free(p: Point, all: Rect[]): Point {
   if (!all.some(r => inside(r, ...p))) return p
   for (let d = 0.1; d < 3; d += 0.1) for (let a = 0; a < 16; a++) {
     const q: Point = [p[0] + Math.cos((a * Math.PI) / 8) * d, p[1] + Math.sin((a * Math.PI) / 8) * d]
-    if (!all.some(r => inside(r, ...q)) && q[0] > -11.7 && q[0] < 8.7 && q[1] > -9.7 && q[1] < 9.2) return q
+    if (!all.some(r => inside(r, ...q)) && q[0] > -11.7 && q[0] < 8.7 && q[1] > -9.7 && q[1] < STREET.z1 - 0.3) return q
   }
   return p
 }

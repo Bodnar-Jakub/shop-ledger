@@ -16,7 +16,7 @@ test('crafting leaves time as you had it, clicks strike, and mashing E is harmle
   const { app, page, errors } = await launch(data)
   await page.getByRole('button', { name: /^Continue/ }).click()
   await page.keyboard.press('Digit1')
-  await walkTo(page, [3.9, -1.5], [-0.3, -1.5], [-0.3, -6.4], [-10.4, -6.4])
+  await walkTo(page, [6.3, -1.5], [-0.3, -1.5], [-0.3, -6.4], [-10.4, -6.4])
   await faceUntil(page, 'KeyD', /Work at the forge/)
   const stopped = page.getByRole('button', { name: 'Stopped' }), make = page.getByRole('button', { name: 'Make Dagger' })
   await page.keyboard.press('KeyE')

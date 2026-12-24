@@ -6,7 +6,12 @@ import type { GameState } from './types'
 export const FOLK = [
   'Mira', 'Tobin', 'Elsbeth', 'Corwin', 'Hanne', 'Jory', 'Petra', 'Aldous', 'Sunniva', 'Bram', 'Odile', 'Fenn', 'Greta', 'Lukas', 'Isolde', 'Marek', 'Wren', 'Cato', 'Yara', 'Dunstan',
   'Agnes', 'Osric', 'Tilda', 'Radek', 'Maud', 'Ivo', 'Sable', 'Hollis', 'Birgit', 'Emeric', 'Nell', 'Casimir', 'Rosalind', 'Garrick', 'Ysolt', 'Piers', 'Linnea', 'Wystan', 'Dagny', 'Thaddeus',
+  // Arrived in 2.5.0. New names go in at the end, so nobody in an older game changes.
+  'Ada', 'Ulric', 'Fiora', 'Gunnar', 'Hester', 'Ambrose', 'Katla', 'Leofric', 'Marguerite', 'Nils', 'Orla', 'Percival', 'Quilla', 'Roland', 'Sigrid', 'Torben', 'Una', 'Viggo', 'Willa', 'Yorick',
+  'Zelda', 'Alaric', 'Beatrix', 'Cedric', 'Delphine', 'Edmund', 'Freya', 'Godwin', 'Helga', 'Ingmar', 'Jocasta', 'Kester', 'Lorcan', 'Mabel', 'Norbert', 'Ottilie', 'Phineas', 'Rhoswen', 'Stellan', 'Verity',
 ]
+/** The first townspeople, from before there were twice as many. */
+export const FIRST_FOLK = 40
 export interface Regular { visits: number; bought: number; /** Haggles you have had with them yourself. */ talks: number; /** From -5, a grudge, to 5, a friend. */ regard: number; /** The day they last came by. */ last: number }
 
 /** A whole number made from text. Used where a choice must not touch the dice. */
@@ -16,7 +21,9 @@ export function hash(text: string): number {
   h = Math.imul(h ^ (h >>> 15), 2246822507)
   return (h ^ (h >>> 13)) >>> 0
 }
-export const lookOf = (s: GameState, name: string) => hash(`${s.seed} ${name} look`) % 100_000
+/** Newcomers count from 100,000 up, and are drawn from hair and colours of their own. */
+export const NEWCOMER = 100_000
+export const lookOf = (s: GameState, name: string) => (hash(`${s.seed} ${name} look`) % NEWCOMER) + (FOLK.indexOf(name) >= FIRST_FOLK ? NEWCOMER : 0)
 export const temperOf = (s: GameState, name: string): Personality => PERSONALITIES[hash(`${s.seed} ${name} temper`) % PERSONALITIES.length]
 
 export const regularOf = (s: GameState, name: string): Regular | undefined => (Object.hasOwn(s.world!.folk, name) ? s.world!.folk[name] : undefined)
@@ -42,8 +49,8 @@ export const FRIEND = 2, GRUDGE = -1.5
 /** A friend pays up to 3% more in a haggle and waits longer. A grudge does the opposite. */
 export const warmth = (s: GameState, name: string) => 1 + regardOf(s, name) * 0.006
 export const calm = (s: GameState, name: string) => Math.round(regardOf(s, name) * 4)
-/** After two talks you know what someone is like. */
-export const readable = (s: GameState, name: string) => (regularOf(s, name)?.talks ?? 0) > 2
+/** By the second talk you know what someone is like. It took a third while there were half as many people. */
+export const readable = (s: GameState, name: string) => (regularOf(s, name)?.talks ?? 0) > 1
 
 export const folkFit = (x: unknown): boolean => typeof x === 'object' && x !== null && !Array.isArray(x)
   && Object.values(x).every((r: any) => typeof r === 'object' && r !== null && [r.visits, r.bought, r.talks, r.regard, r.last].every(v => typeof v === 'number' && Number.isFinite(v)))

@@ -37,13 +37,27 @@ function noise(o: Out, hz: number, long: number, loud: number, after = 0, kind: 
   s.start(t, Math.random() * 0.4)
   s.stop(t + long + 0.02)
 }
+/** Paper: air that swells and dies away while its colour slides from one pitch to another. */
+function brush(o: Out, from: number, to: number, long: number, loud: number, after = 0): void {
+  const s = o.ctx.createBufferSource(), f = o.ctx.createBiquadFilter(), g = o.ctx.createGain(), t = o.at + after
+  s.buffer = noiseFor(o.ctx)
+  f.type = 'bandpass'
+  f.Q.value = 0.9
+  f.frequency.setValueAtTime(from, t)
+  f.frequency.exponentialRampToValueAtTime(to, t + long)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(loud, t + long * 0.35)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + long)
+  s.connect(f).connect(g).connect(o.to)
+  s.start(t, Math.random() * 0.4)
+  s.stop(t + long + 0.02)
+}
 /** Metal and glass ring at uneven steps. */
 const ring = (o: Out, hz: number, long: number, loud: number, after = 0) => [1, 2.76, 5.4].forEach((k, i) => tone(o, hz * k, long / (i + 1), loud / (i * 1.6 + 1), after))
 
 /** Every sound, and the shortest time in seconds before it may play again, so a busy shop at 4x never rattles. */
 const VOICES: Record<SoundName, [gap: number, play: (o: Out) => void]> = {
   coins: [0.35, o => { ring(o, 2100, 0.22, 0.12); ring(o, 2650, 0.25, 0.1, 0.07); noise(o, 6000, 0.05, 0.05, 0, 'highpass') }],
-  bell: [5, o => { ring(o, 1250, 0.7, 0.09); ring(o, 1480, 0.8, 0.07, 0.11) }],
   crate: [0.6, o => { noise(o, 260, 0.22, 0.7); tone(o, 95, 0.2, 0.4, 0, 'sine', 55); noise(o, 900, 0.07, 0.15, 0.05) }],
   lift: [0.12, o => { noise(o, 1100, 0.11, 0.25, 0, 'bandpass'); tone(o, 170, 0.1, 0.12, 0, 'triangle', 230) }],
   place: [0.12, o => { noise(o, 420, 0.12, 0.5); tone(o, 150, 0.11, 0.25, 0, 'triangle', 90) }],
@@ -65,7 +79,10 @@ const VOICES: Record<SoundName, [gap: number, play: (o: Out) => void]> = {
   strike: [0.05, o => { ring(o, 1150, 0.5, 0.2); noise(o, 3000, 0.04, 0.3, 0, 'highpass') }],
   stir: [0.05, o => { ring(o, 1900, 0.18, 0.08); noise(o, 1300, 0.22, 0.18, 0, 'bandpass') }],
   miss: [0.05, o => { noise(o, 380, 0.12, 0.5); tone(o, 130, 0.14, 0.25, 0, 'triangle', 80) }],
-  page: [0.08, o => noise(o, 3200, 0.13, 0.14, 0, 'bandpass', 0.8)],
+  // A heavy cover falls open, and the leaves settle after it.
+  ledger: [0.15, o => { tone(o, 118, 0.2, 0.26, 0, 'sine', 62); noise(o, 340, 0.13, 0.3); brush(o, 600, 1500, 0.3, 0.2, 0.06); brush(o, 1300, 800, 0.16, 0.1, 0.27) }],
+  // One leaf, turned with a fingertip.
+  page: [0.07, o => { brush(o, 850, 1700, 0.15, 0.2); tone(o, 290, 0.05, 0.05, 0, 'sine', 210) }],
   wood: [0.1, o => { noise(o, 330, 0.08, 0.28); tone(o, 105, 0.06, 0.12, 0, 'sine', 75) }],
   stone: [0.1, o => { noise(o, 850, 0.05, 0.2); tone(o, 140, 0.04, 0.08) }],
   dirt: [0.1, o => noise(o, 520, 0.09, 0.45, 0, 'bandpass', 0.7)],

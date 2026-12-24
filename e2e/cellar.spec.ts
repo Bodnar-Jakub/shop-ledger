@@ -25,7 +25,7 @@ test('walk to the hatch, feed what lives there, and read the record', async () =
   const { app, page, errors } = await launch(data)
   await page.getByRole('button', { name: /^Continue/ }).click()
   await page.keyboard.press('Digit1')
-  await walkTo(page, [3.9, -1.5], [-0.3, -1.5], [-0.3, -6.5])
+  await walkTo(page, [6.3, -1.5], [-0.3, -1.5], [-0.3, -6.5])
   await faceUntil(page, 'KeyD', /Feed Cheese/)
   await page.keyboard.press('KeyE')
   await page.getByRole('status').waitFor()

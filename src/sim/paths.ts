@@ -1,4 +1,4 @@
-import { BARRELS, rect, COUNTER, FENCES, HATCH, type Point, RACK, type Rect, SHELVES, shelfRect, WALLS, WORKSHOP_DOOR, WORKSHOP_THINGS } from './layout'
+import { BARRELS, browseSpot, rect, COUNTER, FENCES, HATCH, OUTSIDE, type Point, QUEUE_PLACES, RACK, type Rect, SHELVES, shelfRect, WALLS, WORKSHOP_DOOR, WORKSHOP_THINGS } from './layout'
 import type { GameState } from './types'
 
 export const hasWorkshop = (s: GameState) => s.upgrades.includes('workshop')
@@ -25,8 +25,8 @@ export function blocked([ax, az]: Point, [bx, bz]: Point, all: Rect[] = CLOSED, 
 const PAD = 0.22
 /** Turning points: both sides of every door, and the end of the counter. */
 const NODES: Point[] = [
-  [-0.3, -3.3], [-0.3, -4.7], [4.3, -3.3], [4.3, -4.7], [0.2, -6.5], [1.8, -6.5], [-5.2, -6.4], [-6.8, -6.4],
-  [3.6, -1.4], [1.5, -1.4], [-2, 4.2], [-2, 5.8], [-1, 0.4], [-3.4, -7.4], [-9, -6.4],
+  [-0.3, -3.3], [-0.3, -4.7], [6.6, -3.3], [6.6, -4.7], [0.2, -6.5], [1.8, -6.5], [-5.2, -6.4], [-6.8, -6.4],
+  [6, -1.4], [3.9, -1.4], [-2, 6.2], [-2, 7.8], [-1, 0.4], [-3.4, -7.4], [-9, -6.4],
 ]
 interface Net { all: Rect[]; links: number[][] }
 const nets = new Map<string, Net>()
@@ -61,4 +61,24 @@ export function route(s: GameState, from: Point, to: Point): Point[] {
   const path: Point[] = [to]
   for (let i = best; i >= 0; i = back[i]) path.unshift(NODES[i])
   return path
+}
+
+/** The shop grew in 2.5.0: the front wall moved 2 metres out, and the counter 2.4 to the side. */
+const shift = ([x, z]: Point): Point => (z > 5 ? [x, z + 2] : z > -4 && x > 1.5 ? [x + 2.4, z] : [x, z])
+/** Fits a save from the smaller shop into this one. Everyone stands where they were going, and nothing lies inside furniture. */
+export function spread(s: GameState): void {
+  const w = s.world!, all = colliders(s)
+  const clear = (p: Point): Point => {
+    const free = ([x, z]: Point) => !all.some(r => x > r.x0 - 0.35 && x < r.x1 + 0.35 && z > r.z0 - 0.35 && z < r.z1 + 0.35), walls = wallsOf(s)
+    for (let d = 0; d < 3; d += 0.1) for (let a = 0; a < 16; a++) {
+      const q: Point = [p[0] + Math.cos((a * Math.PI) / 8) * d, p[1] + Math.sin((a * Math.PI) / 8) * d]
+      // Never through a wall into another room.
+      if (free(q) && !blocked(p, q, walls)) return q
+    }
+    return p
+  }
+  // What stood free before and still does stays exactly where it was.
+  for (const c of w.crates) if (c.z > -4) [c.x, c.z] = clear(shift([c.x, c.z]))
+  for (const c of w.customers) c.path = [c.place >= 0 ? QUEUE_PLACES[c.place] : c.state === 'leaving' ? OUTSIDE : browseSpot(c.shelf, 0)]
+  for (const h of w.helpers) h.path = [shift(h.path.at(-1)!)]
 }

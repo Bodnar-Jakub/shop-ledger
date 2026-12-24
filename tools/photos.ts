@@ -21,7 +21,7 @@ if (!existsSync(here + '/state.json')) {
 }
 const s = JSON.parse(readFileSync(here + '/state.json', 'utf8'))
 const P = Math.PI
-const spots = [['counter', 4.3, 0.9, P / 2, 0.2], ['shop', -1, 3.6, 0.35, 0.15], ['shelves', -3.6, -0.6, -P * 0.75 + P, 0.1], ['store', -1.2, -5, 0.6 - P / 2 + P, 0.25], ['faces', -2.2, -2.1, 2.9, 0.05], ['queue', 0.2, 3.2, -0.9, 0.05], ['gobs', -3, -7.3, 3.0, 0.1], ['hatch', -0.9, -6.6, P * 0.1, 0.75], ['work', -7.6, -5.6, -P / 2 + P, 0.15], ['yard', 3, -5.2, 0.4, 0.2], ['street', 1, 7.6, P + 0.4 - P, 0.1], ['door', -2, 6.8, P + 0.3, 0.12]].filter(x => !only || only.split(',').includes(x[0] as string))
+const spots = [['counter', 6.7, 0.9, P / 2, 0.2], ['shop', -1, 5.4, 0.35, 0.15], ['shelves', -3.6, -0.6, -P * 0.75 + P, 0.1], ['store', -1.2, -5, 0.6 - P / 2 + P, 0.25], ['faces', -2.2, -2.1, 2.9, 0.05], ['queue', 1.6, 4.4, -0.9, 0.05], ['gobs', -3, -7.3, 3.0, 0.1], ['hatch', -0.9, -6.6, P * 0.1, 0.75], ['work', -7.6, -5.6, -P / 2 + P, 0.15], ['yard', 3, -5.2, 0.4, 0.2], ['street', 1, 9.6, P + 0.4 - P, 0.1], ['door', -2, 8.8, 0.1, 0.05], ['till', 2.5, 1.2, -P / 2, 0.1], ['title', 0, 0, 0, 0]].filter(x => !only || only.split(',').includes(x[0] as string))
 const { outputFiles } = await build({ entryPoints: [join(root, 'tools/photo-page.ts')], bundle: true, format: 'iife', write: false, nodePaths: [join(root, 'node_modules')] })
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 mkdirSync(`${here}/${dir}`, { recursive: true })

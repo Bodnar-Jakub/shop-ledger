@@ -1,10 +1,13 @@
 import type { ClassId } from '../sim/classes'
+import { NEWCOMER } from '../sim/folk'
 import { Group, Mesh, SphereGeometry, Sprite } from 'three'
 import { ball, box, build, cone, oval, type Part, rock, surfaces, tube, turned } from './models'
 
 const SKIN = ['#d9a67e', '#b97f57', '#7d5036', '#e2bb96', '#99664a', '#7ea06a']
 const CLOTH = ['#54384a', '#3a4e5a', '#634630', '#435235', '#693d37', '#3c3c55', '#6d5f3a', '#4d4a53']
 const HAIR = ['#2a1d17', '#5d3b20', '#a0733a', '#807c77', '#6b2a1c']
+/** What the newcomers wear, and their hair. */
+const NEW_CLOTH = ['#7a4a2e', '#2f5550', '#5c3f63', '#81683a', '#394a72', '#73323f', '#56613f', '#5b5148'], NEW_HAIR = ['#c9a25a', '#141012', '#8a4524', '#cfc8ba', '#46302a', '#96572f']
 const LEATHER = '#3a291d', BOOT = '#241a13', EYE = '#e9e2d4', INK = '#17110d', GOLD = '#d9a441', STEEL = '#9aa4ab'
 const material = surfaces(0.13)
 const mesh = (parts: Part[]) => { const m = new Mesh(build(parts), material); m.castShadow = true; m.receiveShadow = true; return m }
@@ -29,6 +32,13 @@ const HAIRCUT: ((c: string) => Part[])[] = [
   c => [[mop(1.8), c, [0, 0.012, -0.014], [-0.62, 0, 0]], [oval(0.15, 0.2, 0.08), c, [0, -0.1, -0.1]], ...pair(i => [[oval(0.035, 0.15, 0.06), c, [i * 0.143, -0.07, -0.02], [0, 0, i * 0.08]], [oval(0.075, 0.03, 0.05), c, [i * 0.06, 0.145, 0.085], [0.5, 0, i * -0.4]]])],
   c => [[mop(1.6), c, [0, 0.008, -0.012], [-0.6, 0, 0]], [oval(0.125, 0.09, 0.07), c, [0, -0.03, -0.1]], [oval(0.062, 0.055, 0.06), c, [0, 0.15, -0.12]]],
 ]
+/** Styles only newcomers have: a braid over the shoulder, two buns, a tall crop, a bald crown. The last one goes under any hat. */
+const NEW_HAIRCUT: ((c: string) => Part[])[] = [
+  c => [[mop(1.72), c, [0, 0.012, -0.012], [-0.62, 0, 0]], [oval(0.13, 0.12, 0.075), c, [0, -0.05, -0.105]], [oval(0.11, 0.035, 0.05), c, [-0.03, 0.145, 0.085], [0.5, 0, 0.25]], ...[0, 1, 2, 3].map((i): Part => [ball(0.042 - i * 0.004, 8), c, [0.13 + i * 0.004, -0.13 - i * 0.062, -0.01 + i * 0.034]]), [tube(0.022, 0.022, 0.025, 8), '#9c3a2c', [0.146, -0.36, 0.11]]],
+  c => [[mop(1.65), c, [0, 0.01, -0.012], [-0.6, 0, 0]], [oval(0.13, 0.1, 0.07), c, [0, -0.04, -0.1]], ...pair(i => [[ball(0.062, 10), c, [i * 0.13, 0.13, -0.07]], [oval(0.07, 0.03, 0.05), c, [i * 0.055, 0.145, 0.085], [0.5, 0, i * -0.35]]])],
+  c => [[mop(1.45), c, [0, 0.02, -0.012], [-0.5, 0, 0]], [oval(0.062, 0.075, 0.13), c, [0, 0.185, 0.005], [-0.15, 0, 0]], [oval(0.055, 0.05, 0.06), c, [0, 0.19, 0.095], [0.3, 0, 0]]],
+  c => [[oval(0.158, 0.085, 0.09), c, [0, -0.02, -0.085]], ...pair(i => [[oval(0.03, 0.07, 0.07), c, [i * 0.142, 0.0, -0.03]]])],
+]
 const BEARD = (c: string): Part[] => [[oval(0.112, 0.1, 0.078), c, [0, -0.13, 0.075]], [oval(0.06, 0.018, 0.02), c, [0, -0.066, 0.152]]]
 
 const DRESS: Record<ClassId, string[]> = {
@@ -38,14 +48,14 @@ const DRESS: Record<ClassId, string[]> = {
 const cowl = (c: string): Part[] => [[turned([[0.18, -0.12], [0.2, 0.02], [0.17, 0.16], [0.09, 0.27], [0.02, 0.38], [0.001, 0.4]], 16), c, [0, 0.045, -0.075], [-0.52, 0, 0]], [oval(0.15, 0.16, 0.09), c, [0, -0.06, -0.1]]]
 const mantle = (c: string): Part => [turned([[0.24, 1.31], [0.255, 1.35], [0.17, 1.44], [0.1, 1.48]], 16, 0.85), c, [0, 0, 0]]
 /** What shows someone's trade at a glance: a shape against the lamplight first, small things after. */
-const OUTFIT: Record<Exclude<ClassId, 'townsfolk'>, (look: number, cloth: string, hair: string) => { torso: Part[]; head: Part[] }> = {
-  fighter: (look, _, hair) => ({
+const OUTFIT: Record<Exclude<ClassId, 'townsfolk'>, (look: number, cloth: string, hair: string, cuts: typeof HAIRCUT) => { torso: Part[]; head: Part[] }> = {
+  fighter: (look, _, hair, cuts) => ({
     torso: [
       [turned([[0.205, 0.98], [0.225, 1.02], [0.252, 1.18], [0.24, 1.32], [0.17, 1.41]], 18, 0.82), STEEL, [0, 0, 0]],
       ...pair(i => [[oval(0.105, 0.075, 0.11), STEEL, [i * 0.25, 1.37, 0]]]),
       [box(0.05, 0.62, 0.02), '#c9d2d8', [-0.27, 0.62, -0.06], [0.35, 0, 0]], [box(0.05, 0.035, 0.18), GOLD, [-0.27, 0.92, -0.17], [0.35, 0, 0]], [tube(0.017, 0.017, 0.15, 8), LEATHER, [-0.27, 1.0, -0.2], [0.35, 0, 0]],
     ],
-    head: look % 2 ? HAIRCUT[look % 3](hair) : [[dome(0.187, 1.6), STEEL, [0, 0.025, -0.012]], [turned([[0.186, -0.01], [0.194, 0], [0.188, 0.035]], 18), '#6f787f', [0, 0.02, -0.012]], [oval(0.13, 0.12, 0.07), hair, [0, -0.05, -0.1]]],
+    head: look % 2 ? cuts[look % cuts.length](hair) : [[dome(0.187, 1.6), STEEL, [0, 0.025, -0.012]], [turned([[0.186, -0.01], [0.194, 0], [0.188, 0.035]], 18), '#6f787f', [0, 0.02, -0.012]], [oval(0.13, 0.12, 0.07), hair, [0, -0.05, -0.1]]],
   }),
   ranger: (_, cloth, hair) => ({
     torso: [
@@ -63,20 +73,20 @@ const OUTFIT: Record<Exclude<ClassId, 'townsfolk'>, (look: number, cloth: string
     ],
     head: [...HAIRCUT[1 + look % 2](hair), [turned([[0.15, 0.075], [0.31, 0.06], [0.315, 0.072], [0.165, 0.1], [0.12, 0.27], [0.06, 0.45], [0.001, 0.6]], 18), cloth, [0, 0.025, -0.03], [-0.14, 0, 0]], [turned([[0.166, 0.1], [0.171, 0.115], [0.158, 0.15]], 18), GOLD, [0, 0.025, -0.03], [-0.14, 0, 0]]],
   }),
-  artisan: (look, _, hair) => ({
+  artisan: (look, _, hair, cuts) => ({
     torso: [
       [box(0.32, 0.5, 0.02), '#4d3320', [0, 0.77, 0.205], [-0.13, 0, 0]], [box(0.26, 0.26, 0.02), '#4d3320', [0, 1.12, 0.187]], [box(0.2, 0.1, 0.022), '#61432b', [0, 0.74, 0.224], [-0.13, 0, 0]],
       ...pair(i => [[box(0.024, 0.34, 0.012), '#61432b', [i * 0.115, 1.33, 0.14], [-0.5, 0, i * 0.14]]]),
       [tube(0.014, 0.014, 0.28, 7), '#8a6a42', [0.25, 0.8, 0.04]], [box(0.05, 0.055, 0.13), '#7d858b', [0.25, 0.94, 0.04]],
     ],
-    head: [...HAIRCUT[look % 3](hair), [dome(0.2, 1.4), '#6e5231', [0, 0.035, -0.015], [-0.1, 0, 0]], [box(0.2, 0.014, 0.1), '#5a4227', [0, 0.075, 0.17], [0.15, 0, 0]]],
+    head: [...cuts[look % 3 < 2 ? look % 3 : cuts.length - 1](hair), [dome(0.2, 1.4), '#6e5231', [0, 0.035, -0.015], [-0.1, 0, 0]], [box(0.2, 0.014, 0.1), '#5a4227', [0, 0.075, 0.17], [0.15, 0, 0]]],
   }),
-  noble: (look, cloth, hair) => ({
+  noble: (look, cloth, hair, cuts) => ({
     torso: [
       [turned([[0.2, 1.33], [0.262, 1.36], [0.235, 1.43], [0.12, 1.47]], 18, 0.85), '#e6dcc8', [0, 0, 0]], [turned([[0.262, 0.6], [0.284, 0.61], [0.276, 0.67]], 18, 0.79), '#e6dcc8', [0, 0, 0]],
       ...pair(i => [[box(0.016, 0.24, 0.014), GOLD, [i * 0.055, 1.24, 0.196], [0, 0, i * -0.42]]]), [ball(0.036, 8), '#b8324a', [0, 1.12, 0.2]],
     ],
-    head: [...HAIRCUT[look % 3](hair), [turned([[0.13, 0.07], [0.235, 0.075], [0.24, 0.09], [0.2, 0.15], [0.15, 0.18], [0.001, 0.19]], 18), cloth, [0, 0.03, -0.02], [-0.1, 0, 0.12]], [oval(0.025, 0.16, 0.05), '#efe8d8', [0.17, 0.24, -0.07], [-0.6, 0, -0.3]], [ball(0.024, 7), GOLD, [0.16, 0.13, 0.08]]],
+    head: [...cuts[look % 3 < 2 ? look % 3 : cuts.length - 1](hair), [turned([[0.13, 0.07], [0.235, 0.075], [0.24, 0.09], [0.2, 0.15], [0.15, 0.18], [0.001, 0.19]], 18), cloth, [0, 0.03, -0.02], [-0.1, 0, 0.12]], [oval(0.025, 0.16, 0.05), '#efe8d8', [0.17, 0.24, -0.07], [-0.6, 0, -0.3]], [ball(0.024, 7), GOLD, [0.16, 0.13, 0.08]]],
   }),
   rogue: (_, cloth) => ({
     torso: [
@@ -122,8 +132,8 @@ export class Person {
   }
 
   private human(look: number, kind: 'customer' | 'keeper' | 'hero', trade: ClassId): void {
-    const keeper = kind === 'keeper', hero = kind === 'hero', at = (list: string[], n: number) => list[Math.floor(look / n) % list.length]
-    const skin = keeper ? '#d19c74' : at(SKIN, 1), cloth = keeper ? '#6b2b27' : hero ? '#4a4640' : at(DRESS[trade], 7), under = keeper ? '#cfc3a6' : at(CLOTH, 53), hair = keeper ? '#43281a' : at(HAIR, 61), extra = Math.floor(look / 311) % 5
+    const keeper = kind === 'keeper', hero = kind === 'hero', fresh = kind === 'customer' && look >= NEWCOMER, cuts = fresh ? NEW_HAIRCUT : HAIRCUT, at = (list: string[], n: number) => list[Math.floor(look / n) % list.length]
+    const skin = keeper ? '#d19c74' : at(SKIN, 1), cloth = keeper ? '#6b2b27' : hero ? '#4a4640' : at(fresh && trade === 'townsfolk' ? NEW_CLOTH : DRESS[trade], 7), under = keeper ? '#cfc3a6' : at(fresh ? NEW_CLOTH : CLOTH, 53), hair = keeper ? '#43281a' : at(fresh ? NEW_HAIR : HAIR, 61), extra = Math.floor(look / 311) % 5
     const torso: Part[] = [
       // A coat with a skirt, drawn in by a belt.
       [turned([[0.001, 0.6], [0.262, 0.6], [0.268, 0.63], [0.232, 0.8], [0.196, 0.93], [0.212, 1.05], [0.236, 1.2], [0.228, 1.31], [0.17, 1.4], [0.085, 1.445], [0.001, 1.45]], 18, 0.78), cloth, [0, 0, 0]],
@@ -131,7 +141,7 @@ export class Person {
       [tube(0.062, 0.075, 0.12, 12), skin, [0, 1.46, 0.005]], [turned([[0.115, 1.38], [0.128, 1.4], [0.1, 1.47], [0.082, 1.475]], 14, 0.9), under, [0, 0, 0.004]],
       ...[1.04, 1.13, 1.22, 1.31].map((y, i): Part => [ball(0.012, 6), GOLD, [0, y, [0.166, 0.176, 0.181, 0.172][i]]]),
     ]
-    const head = face(skin, hair, hair === HAIR[3])
+    const head = face(skin, hair, hair === HAIR[3] || hair === NEW_HAIR[3])
     if (keeper) {
       torso.push([box(0.3, 0.5, 0.02), '#b8a988', [0, 0.77, 0.205], [-0.13, 0, 0]], [box(0.25, 0.24, 0.02), '#b8a988', [0, 1.13, 0.187]], [box(0.13, 0.09, 0.02), '#a39372', [0.03, 0.72, 0.226], [-0.13, 0, 0]], ...pair(i => [[box(0.022, 0.34, 0.012), '#a39372', [i * 0.115, 1.33, 0.14], [-0.5, 0, i * 0.14]]]))
       torso.push([box(0.34, 0.02, 0.015), '#a39372', [0, 1.0, -0.165]], [box(0.05, 0.18, 0.012), '#a39372', [0.03, 0.9, -0.178], [0.1, 0, 0.15]])
@@ -146,14 +156,14 @@ export class Person {
       head.push([dome(0.187, 1.6), STEEL, [0, 0.025, -0.012]], [turned([[0.186, -0.01], [0.194, 0], [0.188, 0.035]], 18), GOLD, [0, 0.02, -0.012]], [box(0.026, 0.13, 0.018), STEEL, [0, 0.0, 0.18]], [box(0.028, 0.12, 0.3), cape, [0, 0.215, -0.03]], [box(0.028, 0.1, 0.12), cape, [0, 0.15, -0.19], [0.5, 0, 0]], [turned([[0.175, -0.13], [0.185, 0.02]], 18), STEEL, [0, 0, -0.03]])
       head.splice(1, 1)
     } else if (trade !== 'townsfolk') {
-      const own = OUTFIT[trade](look, cloth, hair)
+      const own = OUTFIT[trade](look, cloth, hair, cuts)
       torso.push(...own.torso)
       head.push(...own.head)
       if (trade !== 'rogue' && (extra === 3 || look % 7 === 0)) head.push(...BEARD(hair))
     } else {
       if (extra === 0) { head.push([turned([[0.18, -0.12], [0.2, 0.02], [0.17, 0.16], [0.09, 0.27], [0.02, 0.38], [0.001, 0.4]].map(([a, b]): [number, number] => [a, b]), 16), cloth, [0, 0.045, -0.075], [-0.52, 0, 0]], [oval(0.15, 0.16, 0.09), cloth, [0, -0.06, -0.1]], [oval(0.13, 0.05, 0.06), hair, [0, 0.12, 0.085], [0.5, 0, 0]]); torso.push([turned([[0.24, 1.31], [0.255, 1.35], [0.17, 1.44], [0.1, 1.48]], 16, 0.85), cloth, [0, 0, 0]]) }
       else if (extra === 1) head.push(...HAIRCUT[look % 3](hair), [turned([[0.15, 0.075], [0.3, 0.07], [0.305, 0.082], [0.16, 0.1], [0.145, 0.2], [0.09, 0.31], [0.03, 0.4], [0.001, 0.41]], 20), '#33251a', [0, 0.025, -0.02], [-0.1, 0, 0]], [turned([[0.158, 0.1], [0.162, 0.115], [0.153, 0.145]], 18), '#7a3b2a', [0, 0.025, -0.02], [-0.1, 0, 0]])
-      else head.push(...HAIRCUT[Math.floor(look / 17) % 3](hair))
+      else head.push(...cuts[Math.floor(look / 17) % cuts.length](hair))
       if (extra === 3 || look % 7 === 0) head.push(...BEARD(hair))
       if (extra === 4) torso.push([box(0.3, 0.34, 0.15), '#5e4629', [0, 1.14, -0.25]], [box(0.31, 0.12, 0.17), '#6e5231', [0, 1.27, -0.25]], [tube(0.06, 0.06, 0.36, 10), '#6b5f45', [0, 1.4, -0.25], [0, 0, 1.57]], ...pair(i => [[box(0.03, 0.36, 0.015), LEATHER, [i * 0.12, 1.21, 0.165]]]))
       if (look % 5 === 1) torso.push([oval(0.055, 0.07, 0.04), '#6e5231', [0.17, 0.85, 0.11]])
