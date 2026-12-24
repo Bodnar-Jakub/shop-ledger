@@ -59,6 +59,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
 - 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.10.0: 256 of 256 and 25 of 25, in the same way, the two tests that each failed once during 2.9.0 included. Haggling rules and saves are as in 2.9.0. One rule test, the pace of achievements, ran past its 30 seconds while pictures were being drawn beside it, and passed alone.
 - 2.9.0: 256 of 256, and 24 of 25 in the last full run on the packaged Linux app. "Serve and haggle at the counter" got no answer to a click within five seconds. It then passed 9 of 9 on its own, as fast as on 2.8.1, so a slow moment of the test machine is likely but not proven. The rules did not change, so saves are as in 2.8.1.
 - 2.8.1: 253 of 253 and 25 of 25, in the same way. The rules did not change, so saves are as in 2.8.0.
 - 2.8.0: 253 of 253 and 24 of 24, in the same way. Twelve saves from 2.7.0 opened and played on.
