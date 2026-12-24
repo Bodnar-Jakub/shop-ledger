@@ -1,4 +1,5 @@
 import { byId, isItem, ITEMS } from './catalog'
+import { effect } from './cellar'
 import { applyWorldOrder, atCounter, letGo, sellsToYou, whereIs } from './shop'
 import { dailyBills } from './costs'
 import { craftSpot, make, missing, PARTS_COST, RECIPES, useMaterials } from './craft'
@@ -103,7 +104,7 @@ export function jobLocked(s: GameState, job: Helper['job']): string {
   return ''
 }
 
-export const paceOf = (s: GameState, h: Helper) => h.speed * (h.kind === 'goblin' && has(s, 'shoes') ? 1.2 : 1) * (1 - 0.4 * clamp((h.wear - 50) / 50, 0, 1))
+export const paceOf = (s: GameState, h: Helper) => h.speed * effect(s, 'pace') * (h.kind === 'goblin' && has(s, 'shoes') ? 1.2 : 1) * (1 - 0.4 * clamp((h.wear - 50) / 50, 0, 1))
 const at = (s: GameState, h: Helper): Point => { const p = whereIs(h, s.tick); return [p.x, p.z] }
 
 export function applyHelper(s: GameState, c: HelperCommand): Result {
@@ -335,7 +336,7 @@ function sellFor(s: GameState, h: Helper, slip: boolean): void {
   release(s, item, c.qty)
   let unit = c.unit * (QUIRKS[h.quirk].price ?? 1)
   if (c.haggles) {
-    const most = marketPrice(s, item) * (1 + (c.fine[0] ?? 0)) * between(s, 0.9, 1.05)
+    const most = marketPrice(s, item) * (1 + (c.fine[0] ?? 0)) * between(s, 0.9, 1.05) * effect(s, 'pay')
     if (floorPrice(s, item) > most * 1.1) { log(s, 'info', `No deal between ${h.name} and ${c.name}`); return letGo(s, c, false) }
     unit = Math.max(floorPrice(s, item), Math.min(unit, most))
   }

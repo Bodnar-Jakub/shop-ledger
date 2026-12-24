@@ -4,12 +4,17 @@ import { post } from './ledger'
 import { log } from './log'
 import { marketPrice } from './market'
 import { CHAINS, type ChainOption, JOBS } from './missions'
+import { DOOR, GATE, HERO_SPOTS, INSIDE, OUTSIDE, type Point } from './layout'
 import { MAX_OPEN, scale } from './opportunities'
+import { hasWorkshop, route } from './paths'
 import { between, pick, rand, randInt } from './rng'
 import { clamp, DAY, nextId } from './state'
-import { addStock, available, avgCost, space, takeStock } from './stock'
+import { addStock, available, avgCost, takeStock } from './stock'
 import { TUNE } from './tuning'
 import { fail, type GameState, OK, type Result } from './types'
+import { settle } from './world'
+import { bringIn, freeSpace } from './yard'
+import { dailyBills } from './costs'
 
 export interface Mission {
   id: string
@@ -37,6 +42,8 @@ export interface Champion {
   gear: string[]
   gearCost: number[]
   mission?: Mission
+  /** When they last set out or came back, for the walk you see. */
+  moved?: number
 }
 export interface ChainProgress { step: string; startsAt: number; finished: string[] }
 export interface MissionReport { id: string; tick: number; champion: string; mission: string; success: boolean; chance: number; cost: number; value: number; text: string }
@@ -73,7 +80,7 @@ export function initChampions(s: GameState): void {
 const missionValue = (difficulty: number) => TUNE.missionBase + TUNE.missionPerPoint * difficulty ** 1.3
 
 function job(s: GameState): Mission {
-  const best = Math.max(...s.champions.map(c => c.level))
+  const best = Math.max(1, ...s.champions.map(c => c.level))
   const difficulty = Math.round(14 + best * 6 + between(s, -2, 20 + best * 6))
   const [name, text] = pick(s, JOBS.filter(j => !s.missions.some(m => m.name === j[0])))
   const reward = Math.round(missionValue(difficulty) * between(s, 0.85, 1.2) * Math.sqrt(scale(s)))
@@ -93,6 +100,7 @@ function chainMission(s: GameState): Mission | null {
 }
 
 export function refreshMissions(s: GameState): void {
+  if (s.world && !s.champions.length) return
   s.missions = s.missions.filter(m => m.endsAt > s.tick)
   while (s.missions.filter(m => !m.chain).length < 3) s.missions.push(job(s))
   const c = chainMission(s)
@@ -122,7 +130,7 @@ export function forecast(s: GameState, championId: string, missionId: string): F
 }
 
 const repairCost = (s: GameState, c: Champion) =>
-  Math.round(c.gear.filter(g => byId(g).gear).reduce((a, g) => a + byId(g).basePrice, 0) * (s.shop.workshop ? 0.03 : 0.06))
+  Math.round(c.gear.filter(g => byId(g).gear).reduce((a, g) => a + byId(g).basePrice, 0) * (s.shop.workshop || (s.world && hasWorkshop(s)) ? 0.03 : 0.06))
 
 /** Goods worth roughly `value`, favoring things suppliers do not sell. */
 function haul(s: GameState, value: number): Record<string, number> {
@@ -145,6 +153,7 @@ export function resolveMission(s: GameState, c: Champion): void {
   const f = forecast(s, c.id, m.id)!
   const success = rand(s) < f.chance
   delete c.mission
+  if (s.world) c.moved = s.tick
   const fee = repairCost(s, c)
   if (fee) post(s, -fee, { kind: 'repair', ref: m.id, note: `Repaired ${c.name}'s gear` })
   for (let i = c.gear.length - 1; i >= 0; i--) {
@@ -165,10 +174,10 @@ export function resolveMission(s: GameState, c: Champion): void {
     for (const id of o?.items ?? []) goods[id] = (goods[id] ?? 0) + 1
     const names: string[] = []
     for (const [id, qty] of Object.entries(goods)) {
-      const fits = Math.min(qty, space(s))
+      const fits = Math.min(qty, freeSpace(s))
       report.value += marketPrice(s, id) * qty
       names.push(`${qty} x ${byId(id).name}`)
-      addStock(s, id, fits, 0)
+      bringIn(s, id, fits)
       // Whatever does not fit is sold on the spot at a poor price.
       if (qty > fits) post(s, Math.round(marketPrice(s, id) * 0.6) * (qty - fits), { kind: 'missionSale', item: id, qty: qty - fits, cogs: 0, ref: m.id, note: `Sold overflow ${byId(id).name}` })
     }
@@ -195,11 +204,12 @@ export function resolveMission(s: GameState, c: Champion): void {
   refreshMissions(s)
 }
 
-export function bestMission(s: GameState, c: Champion): { mission: Mission; f: Forecast } | null {
+export function bestMission(s: GameState, c: Champion, ok: (f: Forecast) => boolean = () => true): { mission: Mission; f: Forecast } | null {
   let best: { mission: Mission; f: Forecast } | null = null
   for (const m of s.missions) {
     if (m.options && m.chosen === undefined) continue
     const f = forecast(s, c.id, m.id)!
+    if (!ok(f)) continue
     if (!best || f.expectedValue / (f.days + 0.3) > best.f.expectedValue / (best.f.days + 0.3)) best = { mission: m, f }
   }
   return best
@@ -229,7 +239,30 @@ export function tickChampions(s: GameState): void {
     else if (c.status === 'injured' && s.tick >= c.until) { c.status = 'ready'; log(s, 'info', `${c.name} has recovered`) }
   }
   if (s.tick % 60 === 0) refreshMissions(s)
-  offer(s)
+  if (!s.world) return offer(s)
+  if (s.tick % 60 === 0) standingOrders(s)
+}
+
+/** Sends whoever is ready on the best mission that is safe enough, and keeps tonight's bills back. */
+function standingOrders(s: GameState): void {
+  const least = s.world!.autoSend
+  if (!least || !s.upgrades.includes('standing')) return
+  for (const c of s.champions) {
+    if (c.status !== 'ready') continue
+    const b = bestMission(s, c, f => f.chance >= least && f.expectedValue > 0 && f.cost <= s.gold - dailyBills(s))
+    if (b) applyChampion(s, { type: 'sendMission', champion: c.id, mission: b.mission.id })
+  }
+}
+
+const HERO_PACE = 1.5
+/** Where a champion can be seen, if at all. `path` is the walk they are on. */
+export function championAt(s: GameState, c: Champion): { here: boolean; limp: boolean; path: Point[]; t0: number; t1: number } {
+  const spot = HERO_SPOTS[s.champions.indexOf(c) % HERO_SPOTS.length], limp = c.status === 'injured', away = c.status === 'away'
+  if (c.moved === undefined || s.tick > c.moved + 40) return { here: !away, limp, path: [spot], t0: 0, t1: 0 }
+  const path = away ? [spot, INSIDE, DOOR, OUTSIDE] : [GATE, ...route(s, GATE, spot)]
+  const long = path.slice(1).reduce((a, [x, z], i) => a + Math.hypot(x - path[i][0], z - path[i][1]), 0)
+  const t1 = c.moved + Math.ceil(long / (HERO_PACE * (limp ? 0.6 : 1)))
+  return { here: !away || s.tick < t1, limp, path, t0: c.moved, t1 }
 }
 
 export function applyChampion(s: GameState, c: ChampionCommand): Result {
@@ -254,6 +287,7 @@ export function applyChampion(s: GameState, c: ChampionCommand): Result {
     hero.mission = m
     hero.status = 'away'
     hero.until = s.tick + Math.round(m.days * DAY)
+    if (s.world) hero.moved = s.tick
     log(s, 'info', `${hero.name} left: ${m.name}`, -m.cost)
     s.opportunities = s.opportunities.filter(o => o.data.kind !== 'champion' || isOpen(s, o.data))
     refreshMissions(s)
@@ -267,12 +301,13 @@ export function applyChampion(s: GameState, c: ChampionCommand): Result {
     if (available(s, c.item) < 1) return fail('None in stock.')
     hero.gearCost.push(avgCost(s, c.item))
     takeStock(s, c.item, 1)
+    if (s.world) settle(s, c.item)
     hero.gear.push(c.item)
     return OK
   }
   const i = hero.gear.indexOf(c.item)
   if (i < 0) return fail(`${hero.name} is not carrying that.`)
-  if (space(s) < 1) return fail('No space left in storage.')
+  if (freeSpace(s) < 1) return fail('No space left in storage.')
   addStock(s, c.item, 1, hero.gearCost[i])
   hero.gear.splice(i, 1)
   hero.gearCost.splice(i, 1)

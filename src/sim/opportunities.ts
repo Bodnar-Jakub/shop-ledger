@@ -7,10 +7,13 @@ import { marketPrice, recordTrade, wholesalePrice } from './market'
 import { between, pick, rand, randInt } from './rng'
 import { MAX_PRICE, supplied } from './rules'
 import { clamp, nextId } from './state'
-import { addStock, available, space } from './stock'
+import { available } from './stock'
 import { TUNE } from './tuning'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
+import { sellsToYou } from './shop'
+import { settle } from './world'
+import { freeSpace, send } from './yard'
 
 export type OpportunityKind = 'haggle' | 'lot' | 'order' | 'swing' | 'appraise' | 'champion'
 export interface LotLine { item: string; qty: number; known: boolean }
@@ -34,7 +37,7 @@ const LOT_SOURCES = ['a ruined chapel', 'a bankrupt caravan', 'an old armory', '
 const FINDS = ['silver_ring', 'music_box', 'carved_idol', 'spyglass', 'star_chart', 'jade_mask', 'old_map']
 
 /** Bigger shops attract bigger deals. */
-export const scale = (s: GameState) => 1 + (s.shop.capacity - 140) / 450 + (s.shop.shops - 1) * 0.4 + s.contacts * 0.06
+export const scale = (s: GameState) => s.world ? 1 + s.world.suppliers * 0.35 + s.world.fame * 0.4 + s.campaign.milestone * 0.15 + s.contacts * 0.06 : 1 + (s.shop.capacity - 140) / 450 + (s.shop.shops - 1) * 0.4 + s.contacts * 0.06
 
 /**
  * Full-size deals arrive at a steady rate (the pool). Between them come small side deals,
@@ -44,7 +47,7 @@ const appetite = (s: GameState) => (s.dealPool > 0 ? 1 : s.sideDeals < 8 ? 0.18 
 const size = (s: GameState) => scale(s) * appetite(s) * TUNE.dealSize
 
 type Draft = Pick<Opportunity, 'title' | 'low' | 'high' | 'data'> & { ticks: number }
-const goods = (s: GameState) => ITEMS.filter(i => supplied(s, i.id))
+const goods = (s: GameState) => ITEMS.filter(i => (s.world ? sellsToYou(s, i.id) : supplied(s, i.id)))
 const plain = (n: number, name: string) => `${n} x ${name}`
 
 function lot(s: GameState): Draft {
@@ -147,7 +150,29 @@ export function spawnAny(s: GameState): void {
 export function refresh(s: GameState): void {
   for (const o of s.opportunities) if (o.endsAt <= s.tick && o.kind !== 'haggle') s.dealPool += o.pool // clerks finish ignored haggles
   s.opportunities = s.opportunities.filter(o => o.endsAt > s.tick && (o.data.kind !== 'haggle' || s.haggles.some(h => h.id === (o.data as { haggleId: string }).haggleId)))
-  while (s.opportunities.length < 2) spawnAny(s)
+  while (!s.world && s.opportunities.length < 2) spawnAny(s)
+}
+
+const BOARD_MIX: [Exclude<OpportunityKind, 'champion' | 'haggle'>, number][] = [['order', 0.36], ['lot', 0.24], ['swing', 0.24], ['appraise', 0.16]]
+export const RUNNER_CUT = 0.1
+/** The 3D shop: nothing until there is a notice board, then a few deals a day. */
+export function tickDeals(s: GameState): void {
+  if (!s.upgrades.includes('board')) return
+  s.opportunities = s.opportunities.filter(o => o.endsAt > s.tick)
+  s.dealPool = Math.min(2, s.dealPool + 1 / 230)
+  if (s.dealPool >= 1 && s.opportunities.length < 5 && rand(s) < 1 / 50) {
+    let r = rand(s)
+    spawn(s, BOARD_MIX.find(([, weight]) => (r -= weight) < 0)?.[0] ?? 'order')
+  }
+  if (s.tick % 20 !== 0 || !s.world!.autoOrders || !s.upgrades.includes('runner')) return
+  for (const o of [...s.opportunities]) {
+    if (o.data.kind !== 'order') continue
+    // Nothing is taken out of your hands.
+    const held = s.world!.hands?.item === o.data.item ? s.world!.hands.qty : 0
+    if (available(s, o.data.item) - held < o.data.qty) continue
+    o.data.reward = Math.round(o.data.reward * (1 - RUNNER_CUT))
+    applyOpportunity(s, { type: 'fillOrder', id: o.id })
+  }
 }
 
 export function tickOpportunities(s: GameState): void {
@@ -170,7 +195,7 @@ export function applyOpportunity(s: GameState, c: OpportunityCommand): Result {
       if (amount === null) return fail('Bid must be a whole number of 1 or more.')
       if (amount > s.gold) return fail('Not enough gold.')
       const count = d.contents.reduce((a, l) => a + l.qty, 0)
-      if (count > space(s)) return fail(`This lot needs ${count} spaces. You have ${space(s)}.`)
+      if (count > freeSpace(s)) return fail(`This lot needs ${count} spaces. You have ${freeSpace(s)}.`)
       if (amount < d.rival) {
         d.tries--
         if (d.tries > 0) log(s, 'info', `Bid of ${amount} was too low. One more try.`)
@@ -179,7 +204,7 @@ export function applyOpportunity(s: GameState, c: OpportunityCommand): Result {
       }
       const value = d.contents.reduce((a, l) => a + l.qty * marketPrice(s, l.item), 0)
       post(s, -amount, { kind: 'lot', ref: o.id, qty: count, note: o.title })
-      for (const l of d.contents) addStock(s, l.item, l.qty, (amount * marketPrice(s, l.item)) / value)
+      for (const l of d.contents) send(s, l.item, l.qty, (amount * marketPrice(s, l.item)) / value)
       log(s, value >= amount ? 'good' : 'bad', `Won ${o.title.toLowerCase()}: ${d.contents.map(l => plain(l.qty, byId(l.item).name)).join(', ')}`, -amount)
       remove(s, o)
       return OK
@@ -188,6 +213,7 @@ export function applyOpportunity(s: GameState, c: OpportunityCommand): Result {
       if (d.kind !== 'order') return wrong
       if (available(s, d.item) < d.qty) return fail(`You have ${available(s, d.item)} of ${d.qty} ${byId(d.item).name}.`)
       sell(s, d.item, d.qty, d.reward, { kind: 'order', ref: o.id, note: o.title })
+      if (s.world) settle(s, d.item)
       s.reputation = clamp(s.reputation + 0.6, 0, 100)
       log(s, 'good', `Order filled: ${plain(d.qty, byId(d.item).name)}`, d.reward)
       remove(s, o)
@@ -200,14 +226,15 @@ export function applyOpportunity(s: GameState, c: OpportunityCommand): Result {
       const total = qty * d.price
       if (d.mode === 'buy') {
         if (total > s.gold) return fail('Not enough gold.')
-        if (qty > space(s)) return fail(`Only ${space(s)} spaces left in storage.`)
+        if (qty > freeSpace(s)) return fail(`Only ${freeSpace(s)} spaces left in storage.`)
         post(s, -total, { kind: 'swingBuy', item: d.item, qty, ref: o.id, note: o.title })
-        addStock(s, d.item, qty, d.price)
+        send(s, d.item, qty, d.price)
         recordTrade(s, d.item, -qty)
         log(s, 'good', `Bought ${plain(qty, byId(d.item).name)} cheaply`, -total)
       } else {
         if (available(s, d.item) < qty) return fail(`You have only ${available(s, d.item)} ${byId(d.item).name}.`)
         sell(s, d.item, qty, total, { kind: 'swing', ref: o.id, note: o.title })
+        if (s.world) settle(s, d.item)
         log(s, 'good', `Sold ${plain(qty, byId(d.item).name)} into a shortage`, total)
       }
       d.max -= qty
@@ -227,9 +254,9 @@ export function applyOpportunity(s: GameState, c: OpportunityCommand): Result {
     case 'buyFind': {
       if (d.kind !== 'appraise') return wrong
       if (d.price > s.gold) return fail('Not enough gold.')
-      if (space(s) < 1) return fail('No space left in storage.')
+      if (freeSpace(s) < 1) return fail('No space left in storage.')
       post(s, -d.price, { kind: 'find', item: d.real, qty: 1, ref: o.id, note: o.title })
-      addStock(s, d.real, 1, d.price)
+      send(s, d.real, 1, d.price)
       log(s, d.real === 'lucky_coin' ? 'bad' : 'good', d.real === d.item ? `Bought a genuine ${byId(d.item).name}` : `The ${byId(d.item).name} turned out to be a ${byId(d.real).name}`, -d.price)
       remove(s, o)
       return OK

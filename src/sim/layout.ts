@@ -69,5 +69,12 @@ export const START: Point = [3.9, 0.6]
 export const madeSpot = (i: number): Point => [-7.1 - (i % 2) * 0.9, -8.4 + Math.floor(i / 2) * 0.8]
 export const crateSpot = (i: number): Point => [2.4 + (i % 6) * 1.1, -9 + (Math.floor(i / 6) % 3) * 1.1]
 const within = (r: Rect, [x, z]: Point) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1
+/** The hatch in the storeroom floor, and where the cellar leaves its gifts. */
+export const HATCH: Rect = rect(-0.3, -8.1, 1.3, 1.1)
+export const HATCH_SIDE: Point[] = [[0.45, -7], [-1, -7], [-0.3, -6.9], [-1.4, -8.3]]
+/** Where champions wait, and the gate they come back through. */
+export const HERO_SPOTS: Point[] = [[-5.3, 4.1], [-5.3, 3.3], [-3.4, 4.2]]
+export const GATE: Point = [8.4, -5.2]
+export const BOARD: Rect = rect(-4.35, 4.78, 1.5, 0.12)
 /** Anywhere a crate may be put down. */
 export const onGround = (p: Point) => p.every(Number.isFinite) && [FLOOR, STOREROOM, YARD, STREET, WORKSHOP].some(r => within(r, p))
