@@ -16,7 +16,7 @@ import type { SoundName } from '../ui/heard'
 import type { Customer, Pile } from '../sim/world'
 import { CellarView } from './cellar'
 import { GRADE, ScenePass } from './finish'
-import { board, BOARDS, corners, crate, goods, shelf, plain } from './models'
+import { board, BOARDS, corners, crate, goods, plain, spotOf, stand } from './models'
 import { cameraRoom, cameraSide, cameraSpot, colliders, move } from './move'
 import { Person, type Pose } from './people'
 import { buildStage, HEIGHT, solid } from './scene'
@@ -31,7 +31,7 @@ const LOOKS: Record<Quality, { scale: number; shadows: number; size: number; blo
   high: { scale: 1, shadows: 3, size: 1024, bloom: true, rich: true },
 }
 const WALK = 3, RUN = 5.2
-const crateShape = crate(), shelfShape = shelf()
+const crateShape = crate(), shelfShape = stand('plain', false)
 
 interface Crew { person: Person; load: Group; held: string; flag: Sprite }
 interface Walker { person: Person; bar: Sprite; back: Sprite; held: string; load: Group; bubble: Sprite | null; heard: number; age: number }
@@ -253,19 +253,20 @@ export class GameView {
     const w = s.world!
     // Only the shelf or crate that changed is built again.
     w.shelves.forEach((slots, i) => {
-        const key = slots.map(p => (p ? `${p.item}${p.qty}` : '')).join()
+        const { kind } = w.stands[i], wide = slots.length > 6, across = wide ? 4 : 5, key = `${kind} ${slots.map(p => (p ? `${p.item}${p.qty}` : '')).join()}`
         const old = this.shelves[i]
         if (old?.key === key) return
         if (old) { this.empty(old.root); old.root.removeFromParent() }
-        const p = SHELVES[i], g = new Group(), all = [shelfShape.clone()]
+        const p = SHELVES[i], g = new Group(), all = [stand(kind, wide)]
         this.shelves[i] = { key, root: g }
         g.position.set(p.x, 0, p.z)
         g.rotation.y = Math.atan2(p.dx, p.dz)
         slots.forEach((pile, k) => {
           if (!pile) return
+          const at = spotOf(k, wide), deep = pile.qty > across * 2 ? 0.19 : 0.27
           for (let n = 0; n < pile.qty; n++) {
             // Nobody lines things up perfectly.
-            all.push(goods(pile.item).clone().rotateY((((n * 7 + k * 5) % 9) - 4) * 0.055).translate((k % 2 ? 0.59 : -0.59) + ((n % 5) - 2) * 0.205, BOARDS[[1, 2, 0][Math.floor(k / 2)]], 0.14 - Math.floor(n / 5) * 0.27))
+            all.push(goods(pile.item).clone().rotateY((((n * 7 + k * 5) % 9) - 4) * 0.055).translate(at.x + ((n % across) - (across - 1) / 2) * (wide ? 0.175 : 0.205), BOARDS[at.row], (deep < 0.2 ? 0.19 : 0.14) - Math.floor(n / across) * deep))
           }
         })
         g.add(this.join(all))

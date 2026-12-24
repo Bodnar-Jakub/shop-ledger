@@ -25,7 +25,8 @@ import { release, reserve, spoilDaily } from './stock'
 import { TUNE } from './tuning'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
-import { CRATE_SIZE, type Customer, fillShelf, inStore, NEW_WORLD, type Pile, settle, SLOTS, tidy } from './world'
+import { applyStand, fillShelf, newStand, shown, SLOTS, type StandCommand, STANDS, takes } from './stands'
+import { CRATE_SIZE, type Customer, inStore, NEW_WORLD, type Pile, settle, tidy } from './world'
 import { arrive, freeSpace } from './yard'
 
 export type WorldCommand =
@@ -44,7 +45,7 @@ export type WorldCommand =
   | { type: 'upgrade'; id: string }
   | { type: 'setAutoOrders'; on: boolean }
   | { type: 'setAutoSend'; chance: number }
-export type ShopCommand = WorldCommand | HaggleCommand | LoanCommand | HelperCommand | CellarCommand | ChampionCommand | OpportunityCommand
+export type ShopCommand = WorldCommand | StandCommand | HaggleCommand | LoanCommand | HelperCommand | CellarCommand | ChampionCommand | OpportunityCommand
   | Extract<RuleCommand, { type: 'setMarkup' | 'setPrice' | 'setMinMargin' | 'setRestock' }>
   | Extract<CampaignCommand, { type: 'payDebt' }>
 
@@ -78,7 +79,7 @@ export function sellsToYou(s: GameState, id: string): boolean {
 
 export interface ShopUpgrade { id: string; name: string; text: string; cost: number; after?: string; /** Debt milestones to reach first. */ milestone?: number; effect(s: GameState): void }
 const shelf = (id: string, name: string, cost: number, after?: string): ShopUpgrade =>
-  ({ id, name, text: `${SLOTS} more places to show goods, +6 rent a night`, cost, after, effect: s => { s.world!.shelves.push(Array(SLOTS).fill(null)) } })
+  ({ id, name, text: `${SLOTS} more places to show goods, +6 rent a night`, cost, after, effect: s => { s.world!.shelves.push(Array(SLOTS).fill(null)); s.world!.stands.push(newStand()) } })
 const beds = (id: string, name: string, more: number, cost: number, after?: string): ShopUpgrade =>
   ({ id, name, text: `Room for ${more} more ${more === 1 ? 'helper' : 'helpers'}`, cost, after, effect: s => { s.world!.slots += more } })
 /** These only switch something on, which the rules look up by name. */
@@ -143,7 +144,7 @@ export function newShop(seed: number): GameState {
   Object.assign(s, { version: 2, gold: SOLO.startGold, startGold: SOLO.startGold, clerks: [], candidates: [], champions: [], missions: [], opportunities: [], haggles: [], log: [], stock: {} })
   s.rules.restock = {}
   s.shop.capacity = SOLO.capacity
-  s.world = { shelves: [Array(SLOTS).fill(null)], crates: [], deliveries: [], hands: null, carry: CRATE_SIZE, fame: 0, suppliers: 0, boots: 0, customers: [], ...NEW_WORLD(seed) }
+  s.world = { shelves: [Array(SLOTS).fill(null)], crates: [], deliveries: [], hands: null, carry: CRATE_SIZE, fame: 0, suppliers: 0, boots: 0, customers: [], ...NEW_WORLD(seed), stands: [newStand()] }
   setGoals(s, SHOP_GOALS)
   refreshGoblins(s)
   for (const [item, qty] of [['bread', 10], ['cheese', 5], ['salve', 6], ['dagger', 3], ['cap', 3]] as const) arrive(s, item, qty, wholesalePrice(s, item))
@@ -246,7 +247,7 @@ function returnGoods(s: GameState, c: Customer): void {
 /** Goods a customer decides against go back on a shelf, or to the storeroom when there is no room. */
 function putBack(s: GameState, item: string, qty: number): void {
   let left = Math.min(qty, inStore(s, item))
-  for (const x of s.world!.shelves) left = fillShelf(x, item, left)
+  s.world!.shelves.forEach((_, i) => { left = fillShelf(s.world!, i, item, left) })
 }
 
 /** The most a customer will pay, as a share of market price. In the first ten days they are curious and forgive more. */
@@ -276,13 +277,14 @@ function choose(s: GameState, c: Customer): void {
   let p = options[Math.max(0, weights.findIndex(x => (r -= x) < 0))]
   const take = (x: Pile) => { p = x; unit = listPrice(s, x.item); base = byId(x.item).basePrice }
   let unit = 0, base = 0
+  const nice = shown(w, c.shelf)
   take(p)
   c.haggles = base >= 20 && rand(s) < SOLO.haggleShare
   if (!c.haggles) {
     const limit = willing(s)
-    if (unit > marketPrice(s, p.item) * limit * zeal(p.item)) {
+    if (unit > marketPrice(s, p.item) * limit * zeal(p.item) * nice) {
       // Some look for something cheaper of the same kind before they give up. A smaller sum hurts less, so they forgive a little more.
-      const other = options.filter(x => x !== p && listPrice(s, x.item) < unit && listPrice(s, x.item) <= marketPrice(s, x.item) * (limit + 0.05)).sort((a, b) => listPrice(s, b.item) - listPrice(s, a.item))[0]
+      const other = options.filter(x => x !== p && listPrice(s, x.item) < unit && listPrice(s, x.item) <= marketPrice(s, x.item) * (limit + 0.05) * nice).sort((a, b) => listPrice(s, b.item) - listPrice(s, a.item))[0]
       if (!other || rand(s) < 0.6) {
         s.stats.tooDear++
         feel(s, c.name, -0.4)
@@ -379,8 +381,8 @@ function serve(s: GameState): Result {
     h.customer = c.name
     h.buyer = classOf(s, c.name)
     h.clerkPrice = c.unit
-    // Blessings, upgrades, news, friendship, goods made for them and good work all move what they offer and what they would pay.
-    const pay = effect(s, 'pay') * warmth(s, c.name) * zeal(c.item!) * (1 + (c.fine[0] ?? 0))
+    // Blessings, upgrades, news, friendship, goods made for them, good furniture and good work all move what they offer and what they would pay.
+    const pay = effect(s, 'pay') * warmth(s, c.name) * zeal(c.item!) * shown(s.world!, c.shelf) * (1 + (c.fine[0] ?? 0))
     h.maxPrice = Math.max(1, Math.round(h.maxPrice * pay))
     h.offer = Math.max(1, Math.min(h.maxPrice, Math.round(h.offer * pay)))
     say(h, c.fine.length ? 'fine' : 'open')
@@ -499,11 +501,12 @@ function applyWorld(s: GameState, c: WorldCommand): Result {
       return OK
     }
     case 'shelve': {
-      const shelf = w.shelves[c.shelf]
-      if (!shelf) return fail('There is no shelf there.')
+      if (!w.shelves[c.shelf]) return fail('There is no shelf there.')
       if (!w.hands) return fail('Your hands are empty.')
-      const left = fillShelf(shelf, w.hands.item, w.hands.qty)
-      if (left === w.hands.qty) return fail('This shelf is full.')
+      const st = w.stands[c.shelf]
+      if (!takes(st, w.hands.item)) return fail(`${STANDS[st.kind].name}: ${STANDS[st.kind].text.toLowerCase()}.`)
+      const left = fillShelf(w, c.shelf, w.hands.item, w.hands.qty)
+      if (left === w.hands.qty) return fail(w.shelves[c.shelf].every(Boolean) ? 'This shelf is full.' : 'The free places here are planned for other goods.')
       w.hands.qty = left
       tidy(w)
       return OK
@@ -555,6 +558,7 @@ export function applyShop(s: GameState, c: ShopCommand): Result {
     case 'setMarkup': case 'setPrice': case 'setMinMargin': case 'setRestock': return applyRule(s, c)
     case 'payDebt': return applyCampaign(s, c)
     case 'hire': case 'buildGolem': case 'dismiss': case 'setJob': case 'setPriorities': case 'setCraft': case 'setHidden': case 'setLeaveHaggles': return applyHelper(s, c)
+    case 'refit': case 'widen': case 'setPlace': case 'planAsIs': case 'clearPlan': return applyStand(s, c)
     case 'feed': case 'setFeeding': return applyCellar(s, c)
     case 'equip': case 'unequip': case 'sendMission': case 'chooseMission': return applyChampion(s, c)
     case 'bidLot': case 'fillOrder': case 'takeSwing': case 'appraise': case 'buyFind': return applyOpportunity(s, c)

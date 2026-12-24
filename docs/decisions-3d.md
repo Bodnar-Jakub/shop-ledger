@@ -105,3 +105,15 @@ The owner asked for customers with classes who buy certain goods more often, and
 - If only goods for others are left, they say so, and the log names the class that went without.
 - Outfits show the class. Townsfolk look as they did before.
 - A campaign takes the automated player about five days longer (67 or 68 against 62 or 63, over 16 games), because fewer people can buy the dearest goods. The debt was left alone.
+
+## Shelves (2.4.0)
+
+The owner answered four questions: different furniture, a small bonus, upgrades for each shelf in its fixed spot, and helpers that follow the player's plan.
+
+- Any shelf can become an arms rack (weapons and armor), a potion cabinet, a food stall, material bins or a curio case, for 160 gold. Going back to a plain shelf is free. Goods and plans that no longer fit leave the shelf, and the goods are back in the storeroom.
+- Such furniture takes only its own goods, holds 15 in a place instead of 10, and customers accept 6% more for what stands there, whether they haggle or not.
+- Any shelf can be made longer once, from 6 to 9 places, for 140 gold and 3 more rent a night.
+- Each place can be planned: which goods, and how many to keep. It stays free for them. What you carry goes to its planned place first, up to what the place holds.
+- Helpers refill a planned place once half is gone, and top it up at a quarter gone when idle. They clear away other goods standing there, last of all. Places without a plan work as before.
+- A plan comes before "kept off the shelves" and before the craft list, because it is the more exact wish.
+- Rebuilding shelves neither slows nor speeds up the automated player's campaign. Longer shelves as well make it three or four days slower (70 against 66 or 67, over 8 games): it fills them with cheaper goods, which customers then pick instead. More of what already sells well is the better use.

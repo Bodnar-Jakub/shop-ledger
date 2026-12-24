@@ -16,7 +16,8 @@ import { clamp, nextId } from './state'
 import { available, release, space, takeStock } from './stock'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
-import { fillShelf, incoming, inStore, onShelves, type Pile, settle, SLOT_SIZE, tidy } from './world'
+import { fillPlan, fillShelf, freeFor, holds, misplaced, planned, planShelf, takes } from './stands'
+import { incoming, inStore, onShelves, type Pile, settle, tidy } from './world'
 
 export const JOBS = ['carry', 'counter', 'craft', 'repair'] as const
 export type Job = (typeof JOBS)[number]
@@ -61,6 +62,8 @@ export const GOLEM_COST = 280
 const COAL_TICKS = 260, WEAR = 0.05
 /** Shelves are topped up when fewer than this many are left. */
 const LOW = 5
+/** And goods without a plan are left at that once this many are out. */
+const FULL = 10
 
 interface Quirk { name: string; text: string; speed?: number; load?: number; error?: number; wage?: number; price?: number; eats?: boolean }
 export const QUIRKS: Record<string, Quirk> = {
@@ -172,21 +175,25 @@ export function applyHelper(s: GameState, c: HelperCommand): Result {
 // What there is to do
 
 const others = (s: GameState, h: Helper) => s.world!.helpers.filter(x => x !== h)
-/** A shelf that can take this item now, topping up where it already stands. */
+/** A shelf that can take this item now, topping up where it already stands. Only for goods without a place in the plan. */
 function shelfWith(s: GameState, item: string): number {
-  const { shelves } = s.world!
-  const same = shelves.findIndex(x => x.some(p => p?.item === item && p.qty < SLOT_SIZE))
-  return same >= 0 ? same : onShelves(s, item) ? -1 : shelves.findIndex(x => x.some(p => !p))
+  const w = s.world!
+  const same = w.shelves.findIndex((x, i) => takes(w.stands[i], item) && x.some((p, k) => p?.item === item && p.qty < holds(w.stands[i]) && !w.stands[i].plan[k]))
+  return same >= 0 ? same : onShelves(s, item) ? -1 : w.shelves.findIndex((_, i) => freeFor(w, i, item))
 }
-/** Goods the player hides, and materials for what helpers are told to craft. */
-export const keptBack = (s: GameState, item: string) => !!s.world!.hidden[item] || Object.keys(s.world!.crafts).some(id => item in byId(id).recipe!)
-const wanted = (s: GameState, h: Helper, item: string) =>
-  !keptBack(s, item) && onShelves(s, item) < LOW && shelfWith(s, item) >= 0 && !others(s, h).some(x => x.hands?.item === item || (x.task?.do === 'fetch' && x.task.item === item))
+/** Goods the player hides, and materials for what helpers are told to craft. A place in the plan comes before both. */
+export const keptBack = (s: GameState, item: string) => !planned(s.world!, item) && (!!s.world!.hidden[item] || Object.keys(s.world!.crafts).some(id => item in byId(id).recipe!))
+/** `gone` is how full a planned place may still be. */
+const wanted = (s: GameState, h: Helper, item: string, gone = 0.5) =>
+  (planned(s.world!, item) ? planShelf(s.world!, item, gone) >= 0 : !keptBack(s, item) && onShelves(s, item) < LOW && shelfWith(s, item) >= 0) && !others(s, h).some(x => x.hands?.item === item || (x.task?.do === 'fetch' && x.task.item === item))
+
+const inTheWay = (s: GameState, shelf: number, slot: number) => { const p = s.world!.shelves[shelf][slot]; return !!p && (keptBack(s, p.item) || misplaced(s.world!, shelf, slot)) }
 
 function carry(s: GameState, h: Helper): Task | null {
   const w = s.world!, goals = new Set(others(s, h).map(x => (x.task?.do === 'take' ? x.task.crate : '')))
   if (h.hands) {
-    const shelf = keptBack(s, h.hands.item) || onShelves(s, h.hands.item) >= SLOT_SIZE ? -1 : shelfWith(s, h.hands.item)
+    const { item } = h.hands
+    const shelf = planned(w, item) ? planShelf(w, item) : keptBack(s, item) || onShelves(s, item) >= FULL ? -1 : shelfWith(s, item)
     return shelf >= 0 ? { do: 'shelve', shelf } : { do: 'stow' }
   }
   const free = w.crates.filter(c => !goals.has(c.id))
@@ -196,9 +203,11 @@ function carry(s: GameState, h: Helper): Task | null {
   const store = Object.keys(s.stock).filter(id => inStore(s, id) > 0 && wanted(s, h, id)).sort((a, b) => onShelves(s, a) - onShelves(s, b) || byId(b).basePrice - byId(a).basePrice || (a < b ? -1 : 1))
   if (store.length) return { do: 'fetch', item: store[0] }
   if (free.length) return { do: 'take', crate: free[0].id }
-  // Last of all, what should not be on show goes back to the storeroom.
-  for (const [shelf, slots] of w.shelves.entries()) for (const p of slots) if (p && keptBack(s, p.item) && !others(s, h).some(x => x.task?.do === 'clear' && x.task.shelf === shelf)) return { do: 'clear', shelf, item: p.item }
-  return null
+  // Last of all, what should not be on show, or stands in a place meant for something else, is taken away.
+  for (const [shelf, slots] of w.shelves.entries()) for (const [i, p] of slots.entries()) if (p && inTheWay(s, shelf, i) && !others(s, h).some(x => x.task?.do === 'clear' && x.task.shelf === shelf)) return { do: 'clear', shelf, item: p.item }
+  // With time to spare, planned places are topped up before half is gone.
+  const spare = Object.keys(s.stock).find(id => planned(w, id) && inStore(s, id) > 0 && wanted(s, h, id, 0.75))
+  return spare ? { do: 'fetch', item: spare } : null
 }
 function counter(s: GameState, h: Helper): Task | null {
   const c = atCounter(s)
@@ -290,10 +299,10 @@ function finish(s: GameState, h: Helper, t: Task): void {
     case 'take': { const c = w.crates.find(x => x.id === t.crate); if (!c) return; pickUp(h, c); tidy(w); if (slip) drop(s, h); break }
     case 'fetch': { const n = inStore(s, t.item); if (n < 1) return; pickUp(h, { item: t.item, qty: n }); if (slip) drop(s, h); break }
     case 'stow': h.hands = null; break
-    case 'clear': { const p = w.shelves[t.shelf].find(x => x?.item === t.item); if (!p) return; pickUp(h, p); tidy(w); break }
+    case 'clear': { const p = w.shelves[t.shelf].find((x, i) => x?.item === t.item && inTheWay(s, t.shelf, i)); if (!p) return; pickUp(h, p); tidy(w); break }
     case 'shelve': {
       if (!h.hands) return
-      const { item, qty } = h.hands, left = fillShelf(w.shelves[t.shelf], item, qty)
+      const { item, qty } = h.hands, left = planned(w, item) ? fillPlan(w, t.shelf, item, qty) : fillShelf(w, t.shelf, item, qty)
       h.hands.qty = left
       tidy(w)
       if (left === qty) return

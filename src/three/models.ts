@@ -2,6 +2,7 @@ import { BoxGeometry, BufferAttribute, type BufferGeometry, Color, ConeGeometry,
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { byId } from '../sim/catalog'
+import type { StandKind } from '../sim/stands'
 
 type V = [number, number, number]
 /** One coloured piece of a model: shape, colour, position, rotation, and how much it shines by itself. */
@@ -152,16 +153,57 @@ export const crate = () => build([
   ...[-1, 1].flatMap((i): Part[] => [0, 1].flatMap((k): Part[] => [[box(0.6, 0.14, 0.03), k ? '#85592f' : '#7a502a', [0, 0.12 + k * 0.16, i * 0.285]], [box(0.03, 0.14, 0.6), k ? '#7d532c' : '#8a5e33', [i * 0.285, 0.12 + k * 0.16, 0]]])),
   ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]): Part => [box(0.06, 0.4, 0.06), '#543519', [x * 0.27, 0.2, z * 0.27]]),
 ])
-/** Shelf facing +z, three boards of two places each. */
 export const BOARDS = [0.32, 0.98, 1.64]
-export const shelf = () => build([
-  ...Array.from({ length: 8 }, (_, i): Part => [box(0.29, 2.2, 0.04), ['#3f2917', '#38240f', '#452d1a'][i % 3], [-1.05 + i * 0.3, 1.1, -0.32]]),
-  ...[-1.18, 0, 1.18].map((x): Part => [box(0.07, 2.25, 0.62), '#5d3d22', [x, 1.12, 0]]),
-  ...[...BOARDS, 2.24].map((y): Part => [box(2.4, 0.05, 0.66), '#704a29', [0, y - 0.025, 0]]),
-  ...BOARDS.map((y): Part => [box(2.36, 0.05, 0.035), '#8a5f35', [0, y - 0.03, 0.33]]),
-  [box(2.4, 0.26, 0.6), '#4b301b', [0, 0.13, 0]], [box(2.56, 0.09, 0.74), '#7c5330', [0, 2.29, 0]], [box(2.5, 0.05, 0.7), '#5d3d22', [0, 2.35, 0]], [box(2.5, 0.09, 0.68), '#3f2917', [0, 0.045, 0]],
-  ...[-1.18, 1.18].flatMap((x): Part[] => [0.7, 1.4, 2.05].map((y): Part => [ball(0.018, 6), IRON, [x, y, 0.315]])),
-])
+/** Boards, frame, trim and back of each kind of furniture. */
+const WOODS: Record<StandKind, [string, string, string, string[]]> = {
+  plain: ['#704a29', '#5d3d22', '#8a5f35', ['#3f2917', '#38240f', '#452d1a']],
+  arms: ['#4a3324', '#2f3338', '#7d858b', ['#3a1d1b', '#331917', '#41211e']],
+  potions: ['#3f5247', '#2c3d35', '#6f8f79', ['#1d2c28', '#1a2723', '#213230']],
+  food: ['#94683a', '#7a5229', '#b98a4e', ['#6b4a28', '#614223', '#75522d']],
+  bins: ['#5f5446', '#4a4035', '#857660', ['#38312a', '#322b25', '#3e3730']],
+  case: ['#4a2130', '#35161f', GOLD, ['#23344f', '#1f2e46', '#273a57']],
+}
+/** What stands on top or in front, so that each kind is known from across the room. */
+const SIGNS: Record<StandKind, () => Part[]> = {
+  plain: () => [],
+  arms: () => [
+    ...[-1, 1].flatMap((i): Part[] => [[box(0.05, 0.62, 0.02), '#c9d2d8', [i * 0.04, 2.62, 0.2 + i * 0.012], [0, 0, i * 0.9]], [box(0.17, 0.03, 0.035), GOLD, [i * 0.23, 2.47, 0.2 + i * 0.012], [0, 0, i * 0.9]]]),
+    [tube(0.17, 0.17, 0.04, 16), '#6e1f24', [0, 2.62, 0.24], [Math.PI / 2, 0, 0]], [ball(0.05, 10), '#7d858b', [0, 2.62, 0.26]],
+  ],
+  potions: () => [
+    [turned([[0.001, 0], [0.13, 0.01], [0.16, 0.1], [0.12, 0.2], [0.045, 0.26], [0.045, 0.34], [0.06, 0.35], [0.001, 0.36]]), '#5fbf8f', [0, 2.38, 0.1], undefined, 0.35], [tube(0.035, 0.04, 0.06), '#8a5f35', [0, 2.76, 0.1]],
+    ...[-1.2, 1.2].flatMap((x): Part[] => [[ball(0.07, 10), GOLD, [x, 2.42, 0.2]]]),
+  ],
+  food: () => [
+    // A striped awning over the front.
+    ...Array.from({ length: 10 }, (_, i): Part => [box(0.262, 0.03, 0.62), i % 2 ? '#e2d3b0' : '#9c3a2c', [-1.18 + i * 0.262, 2.48, 0.42], [0.42, 0, 0]]),
+    ...Array.from({ length: 10 }, (_, i): Part => [box(0.255, 0.11, 0.02), i % 2 ? '#e2d3b0' : '#9c3a2c', [-1.18 + i * 0.262, 2.31, 0.7]]),
+  ],
+  bins: () => [
+    // High fronts, so loose stuff stays in.
+    ...BOARDS.flatMap((y): Part[] => [[box(2.36, 0.15, 0.03), '#6d6150', [0, y + 0.06, 0.345]], [box(2.36, 0.02, 0.036), '#8b949b', [0, y + 0.135, 0.346]]]),
+    ...[-0.3, 0, 0.3].map((x, i): Part => [rock(0.13), ['#7d858b', '#54504a', '#828b92'][i], [x, 2.46, 0.05], [i, i * 2, 0]]),
+  ],
+  case: () => [
+    ...[-1.18, 1.18].flatMap((x): Part[] => [[box(0.03, 2.2, 0.03), GOLD, [x, 1.15, 0.325]], [turned([[0.001, 0], [0.07, 0], [0.04, 0.05], [0.07, 0.12], [0.001, 0.2]]), GOLD, [x, 2.38, 0.2]]]),
+    [box(0.9, 0.14, 0.05), '#35161f', [0, 2.45, 0.28]], [box(0.78, 0.025, 0.06), '#a87b30', [0, 2.45, 0.28]], [ball(0.07, 12), '#4f93a8', [0, 2.57, 0.28]],
+  ],
+}
+/** Furniture facing +z: three boards of two or three places each. */
+export function stand(kind: StandKind, wide: boolean): BufferGeometry {
+  const [board, frame, trim, back] = WOODS[kind]
+  return build([
+    ...Array.from({ length: 8 }, (_, i): Part => [box(0.29, 2.2, 0.04), back[i % 3], [-1.05 + i * 0.3, 1.1, -0.32]]),
+    ...(wide ? [-1.18, -0.395, 0.395, 1.18] : [-1.18, 0, 1.18]).map((x): Part => [box(wide ? 0.05 : 0.07, 2.25, 0.62), frame, [x, 1.12, 0]]),
+    ...[...BOARDS, 2.24].map((y): Part => [box(2.4, 0.05, 0.66), board, [0, y - 0.025, 0]]),
+    ...BOARDS.map((y): Part => [box(2.36, 0.05, 0.035), trim, [0, y - 0.03, 0.33]]),
+    [box(2.4, 0.26, 0.6), kind === 'plain' ? '#4b301b' : frame, [0, 0.13, 0]], [box(2.56, 0.09, 0.74), kind === 'plain' ? '#7c5330' : board, [0, 2.29, 0]], [box(2.5, 0.05, 0.7), frame, [0, 2.35, 0]], [box(2.5, 0.09, 0.68), back[0], [0, 0.045, 0]],
+    ...[-1.18, 1.18].flatMap((x): Part[] => [0.7, 1.4, 2.05].map((y): Part => [ball(0.018, 6), IRON, [x, y, 0.315]])),
+    ...SIGNS[kind](),
+  ])
+}
+/** Where a place is on its board. The first six keep their order when a third column is added. */
+export const spotOf = (place: number, wide: boolean) => ({ x: wide ? [-0.787, 0, 0.787][place < 6 ? place % 2 : 2] : place % 2 ? 0.59 : -0.59, row: [1, 2, 0][place < 6 ? Math.floor(place / 2) : place - 6] })
 export const counter = () => build([
   [box(0.7, 0.9, 3.1), '#4b301b', [0, 0.49, 0]], [box(0.94, 0.07, 3.32), '#8a5c32', [0, 1.01, 0]], [box(0.84, 0.05, 3.2), '#6b4728', [0, 0.95, 0]], [box(0.78, 0.12, 3.18), '#3a2514', [0, 0.06, 0]],
   ...[-1, 1].flatMap((side): Part[] => [-1.16, -0.39, 0.39, 1.16].flatMap((z): Part[] => [[box(0.035, 0.66, 0.66), '#6b4728', [side * 0.36, 0.53, z]], [box(0.035, 0.48, 0.48), '#553720', [side * 0.375, 0.53, z]]])),

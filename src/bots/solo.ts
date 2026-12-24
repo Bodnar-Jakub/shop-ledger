@@ -8,6 +8,7 @@ import { wholesalePrice } from '../sim/market'
 import { applyShop, atCounter, newShop, sellsToYou, ALL_UPGRADES, type ShopCommand, tickShop } from '../sim/shop'
 import { DAY, dayOf } from '../sim/state'
 import { netByDay } from '../sim/reports'
+import { freeFor, holds, takes } from '../sim/stands'
 import { APPETITE, cellarOpen } from '../sim/cellar'
 import { bestMission, gearPower, SLOTS } from '../sim/champion'
 import { available } from '../sim/stock'
@@ -36,7 +37,7 @@ export function rich(s: GameState, slots: number): string[] {
 
 export interface SoloStats { worked: number; pay: boolean }
 /** Plays the solo shop by hand, walking between everything it does. */
-export function solo(seed: number, days: number, style: { haggles: boolean; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Plays to the end: later upgrades and costlier goods. */ far?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
+export function solo(seed: number, days: number, style: { haggles: boolean; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Plays to the end: later upgrades and costlier goods. */ far?: boolean; /** Rebuilds two shelves as furniture and widens them all. */ stands?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
   const s = newShop(seed), w = s.world!, plan = [...(style.hires ? CREW_PLAN : PLAN), ...(style.far ? ['lamps', 'vault', 'cases', 'bunks', 'abacus', 'coach', 'hall', 'charter'] : [])]
   plan.splice(3, 0, ...(style.deals ? ['board'] : []), ...(style.hero ? ['champion'] : []))
   let at: Point = START, busy = 0, worked = 0, next: ShopCommand | null = null
@@ -48,8 +49,8 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
     worked += t
   }
   const shelfFor = (item: string) => {
-    const same = w.shelves.findIndex(x => x.some(p => p?.item === item && p.qty < 10))
-    return same >= 0 ? same : onShelves(s, item) ? -1 : w.shelves.findIndex(x => x.some(p => !p))
+    const same = w.shelves.findIndex((x, i) => takes(w.stands[i], item) && x.some(p => p?.item === item && p.qty < holds(w.stands[i])))
+    return same >= 0 ? same : onShelves(s, item) ? -1 : w.shelves.findIndex((_, i) => freeFor(w, i, item))
   }
   const decide = () => {
     if (style.feeds && cellarOpen(s) && w.cellar.eaten < APPETITE && !atCounter(s)) {
@@ -116,7 +117,13 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
       const n = w.helpers.length
       applyShop(s, { type: 'setJob', helper: w.helpers[n - 1].id, job: n % 2 || !s.upgrades.includes('training') ? 'carry' : 'counter' })
     }
-    const slots = w.shelves.length * 6
+    if (style.stands && s.gold > 900 + keep) {
+      const small = w.shelves.findIndex(x => x.length < 9)
+      if (w.shelves.length > 2 && w.stands[1].kind === 'plain') applyShop(s, { type: 'refit', shelf: 1, kind: 'arms' })
+      else if (w.shelves.length > 3 && w.stands[2].kind === 'plain') applyShop(s, { type: 'refit', shelf: 2, kind: 'potions' })
+      else if (w.shelves.length > 2 && small >= 0) applyShop(s, { type: 'widen', shelf: small })
+    }
+    const slots = w.shelves.flat().length
     const goods = style.far && w.suppliers > 1 ? rich(s, slots) : ['bread', 'salve', 'dagger', 'herbs', 'cap', 'cheese', 'healing', 'twine', 'iron_sword', 'buckler', 'honey', 'antidote', 'leather', 'boots', 'gloves', 'trail_rations', 'iron', 'short_bow', 'mace', 'leather_vest', 'silver_ring', 'spiced_wine', 'silk', 'war_axe'].filter(i => sellsToYou(s, i)).slice(0, slots)
     for (const item of goods) {
       const have = (s.stock[item]?.qty ?? 0) + w.deliveries.reduce((a, d) => a + (d.item === item ? d.qty : 0), 0)

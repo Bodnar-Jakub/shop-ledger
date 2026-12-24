@@ -1,3 +1,4 @@
+import { newStand, standsFit } from './stands'
 import { isItem } from './catalog'
 import { setGoals } from './campaign'
 import { FIRST_GOALS } from './shop'
@@ -40,6 +41,8 @@ function check(text: string): Loaded {
   if (w) {
     // Saves from before helpers existed gain empty ones.
     if (!w.shelves.every(Array.isArray) || !w.crates.every(c => isItem(c.item) && [c.qty, c.x, c.z].every(Number.isFinite))) return { ok: false, error: 'This save is damaged (goods).' }
+    if (w.stands === undefined) w.stands = w.shelves.map(x => newStand(x.length))
+    if (!standsFit(w)) return { ok: false, error: 'This save is damaged (shelves).' }
     const early = w.helpers === undefined, unmarked = w.feats === undefined, untold = w.town === undefined
     Object.assign(w, { ...NEW_WORLD(state.seed, dayOf(state.tick)), ...w })
     for (const c of w.customers) c.fine ??= []

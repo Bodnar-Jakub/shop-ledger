@@ -4,7 +4,8 @@ import { deserialize, serialize } from '../src/sim/save'
 import { applyShop, newShop, tickShop } from '../src/sim/shop'
 import { addStock } from '../src/sim/stock'
 import type { GameState } from '../src/sim/types'
-import { inStore, SLOT_SIZE, SLOTS, type Customer } from '../src/sim/world'
+import { SLOT_SIZE, SLOTS } from '../src/sim/stands'
+import { inStore, type Customer } from '../src/sim/world'
 
 const run = (s: GameState, n: number) => { for (let i = 0; i < n; i++) tickShop(s) }
 const w = (s: GameState) => s.world!

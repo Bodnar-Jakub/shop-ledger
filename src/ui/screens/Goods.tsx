@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
 import { type Item, ITEMS } from '../../sim/catalog'
+import { planned } from '../../sim/stands'
 import { Only } from '../Trades'
 import { marketPrice, WHOLESALE, wholesalePrice } from '../../sim/market'
 import { profitBy } from '../../sim/reports'
@@ -44,7 +45,7 @@ export function Goods({ s }: { s: GameState }) {
       { id: 'keep', label: 'Keep', hint: 'The order book reorders up to this many', value: (i: Item) => rule(i)?.target ?? 0, show: (i: Item) => buys(i) && <NumberField label={`Keep ${i.name}`} width={42} value={rule(i)?.target ?? 0} commit={t => set(i, t, rule(i)?.maxPrice ?? Math.ceil(i.basePrice * 0.78))} /> },
       { id: 'max', label: 'Pay up to', hint: 'The order book waits while the supplier asks more', value: (i: Item) => rule(i)?.maxPrice ?? 0, show: (i: Item) => rule(i) && buys(i) && <NumberField label={`Pay up to for ${i.name}`} width={48} value={rule(i).maxPrice} commit={t => set(i, rule(i).target, t)} /> },
     ] : []),
-    ...(w.helpers.length ? [{ id: 'show', label: 'Shelve', hint: 'Whether helpers put this on shelves. Materials on your craft list are always kept back', value: (i: Item) => (keptBack(s, i.id) ? 0 : 1), show: (i: Item) => <input type="checkbox" aria-label={`Helpers shelve ${i.name}`} checked={!keptBack(s, i.id)} disabled={!w.hidden[i.id] && keptBack(s, i.id)} onChange={e => send({ type: 'setHidden', item: i.id, hidden: !e.currentTarget.checked })} /> }] : []),
+    ...(w.helpers.length ? [{ id: 'show', label: 'Shelve', hint: 'Whether helpers put this on shelves. Materials on your craft list are always kept back', value: (i: Item) => (keptBack(s, i.id) ? 0 : 1), show: (i: Item) => <input type="checkbox" aria-label={`Helpers shelve ${i.name}`} checked={!keptBack(s, i.id)} disabled={planned(w, i.id) || (!w.hidden[i.id] && keptBack(s, i.id))} title={planned(w, i.id) ? 'It has a place in your shelf plan' : undefined} onChange={e => send({ type: 'setHidden', item: i.id, hidden: !e.currentTarget.checked })} /> }] : []),
   ]
   return <>
     <div class="tools">

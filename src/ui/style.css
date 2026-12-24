@@ -116,3 +116,6 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 
 .only { color: var(--gold); white-space: nowrap; } .who .trade { color: var(--gold); }
 .trades { display: grid; gap: 8px; flex: none; }
+.places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .places.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.places li { display: grid; gap: 4px; align-content: start; padding: 7px; border: 1px solid var(--line); border-radius: 5px; min-height: 92px; } .places li.planned { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); } .places select { width: 100%; } .places .keep { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.kinds { flex-wrap: wrap; }

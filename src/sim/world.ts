@@ -4,11 +4,10 @@ import type { Helper, Job } from './helpers'
 import type { Point } from './layout'
 import type { Regular } from './folk'
 import { newTown, type Town } from './news'
+import type { Stand } from './stands'
 import { available } from './stock'
 import type { GameState } from './types'
 
-export const SLOTS = 6
-export const SLOT_SIZE = 10
 export const CRATE_SIZE = 10
 
 export interface Pile { item: string; qty: number }
@@ -43,6 +42,8 @@ export interface Customer {
 }
 export interface World {
   shelves: (Pile | null)[][]
+  /** The furniture and the plan of each shelf, in the same order. */
+  stands: Stand[]
   crates: Crate[]
   deliveries: (Pile & { at: number; unit: number })[]
   hands: Pile | null
@@ -82,7 +83,7 @@ export interface World {
   folk: Record<string, Regular>
 }
 export const NEW_WORLD = (seed: number, day = 1): Omit<World, 'shelves' | 'crates' | 'deliveries' | 'hands' | 'carry' | 'fame' | 'suppliers' | 'boots' | 'customers'> =>
-  ({ helpers: [], candidates: [], slots: 0, crafts: {}, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {} })
+  ({ helpers: [], candidates: [], slots: 0, crafts: {}, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {}, stands: [] })
 
 const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
 /** Units out of the storeroom but not in a customer's arms. Those are reserved. */
@@ -114,11 +115,4 @@ export function tidy(w: World): void {
   w.crates = w.crates.filter(c => c.qty > 0)
   if (w.hands && w.hands.qty <= 0) w.hands = null
   for (const h of w.helpers) if (h.hands && h.hands.qty <= 0) h.hands = null
-}
-
-/** Puts units on a shelf, topping up matching slots first. Returns how many did not fit. */
-export function fillShelf(shelf: (Pile | null)[], item: string, qty: number): number {
-  for (const p of shelf) if (p?.item === item && qty) { const n = Math.min(qty, SLOT_SIZE - p.qty); p.qty += n; qty -= n }
-  for (let i = 0; i < shelf.length && qty; i++) if (!shelf[i]) { const n = Math.min(qty, SLOT_SIZE); shelf[i] = { item, qty: n }; qty -= n }
-  return qty
 }

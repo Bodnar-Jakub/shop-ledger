@@ -10,6 +10,7 @@ import { Hud, TopBar } from './Hud'
 import { Log } from './Log'
 import { Menu } from './Menus'
 import { Crier } from './News'
+import { Shelves } from './screens/Shelves'
 import { Achievements } from './screens/Achievements'
 import { Cellar } from './screens/Cellar'
 import { Champion } from './screens/Champion'
@@ -24,7 +25,7 @@ import { Upgrades } from './screens/Upgrades'
 import { capture, changed, close, leave, listSaves, load, notify, PAGE_KEYS, SCREENS, show, start, ui, useUi, view } from './store'
 import { World } from './World'
 
-const VIEWS = { Goods, Prices, Helpers, Upgrades, Market, Reports, Deals, Champion, Cellar, Settings, Achievements }
+const VIEWS = { Goods, Prices, Helpers, Upgrades, Market, Reports, Deals, Champion, Cellar, Settings, Achievements, Shelves }
 
 let slow: boolean | null = null
 function slowGraphics(): boolean {
