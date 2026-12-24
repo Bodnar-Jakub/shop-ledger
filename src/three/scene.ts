@@ -79,7 +79,7 @@ export function buildStage(): Stage {
   put(anvil(), ...mid(ANVIL), 0.4)
   put(bench(), ...mid(BENCH), Math.PI)
   for (const [shape, r, turn] of [[coals(), FORGE, 0], [brew(), BENCH, Math.PI]] as const) { const m = new Mesh(shape, new MeshBasicMaterial({ vertexColors: true })); m.position.set(mid(r)[0], 0, mid(r)[1]); m.rotation.y = turn; scene.add(m) }
-  const straw = REST_SPOTS.map(([x]) => { const m = put(bed(), x, -4.5, Math.PI / 2); m.visible = false; return m })
+  const straw = REST_SPOTS.slice(0, 5).map(([x]) => { const m = put(bed(), x, -4.5, Math.PI / 2); m.visible = false; return m })
 
   scene.add(new HemisphereLight('#6f80a6', '#3a2a1c', 1.05))
   const moon = new DirectionalLight('#8fa8e0', 1.1)

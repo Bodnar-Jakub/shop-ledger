@@ -44,7 +44,7 @@ export const BENCH_SPOT: Point = [-9, -5.6]
 export const RACK_SPOT: Point = [-3.4, -7.6]
 export const TILL_SPOTS: Point[] = [[3.5, 0], [3.5, 1.5], [3.5, 2.3]]
 /** Where helpers wait for work. */
-export const REST_SPOTS: Point[] = [[-5.2, -5], [-4.3, -5], [-3.4, -5], [-2.5, -5], [-1.6, -5]]
+export const REST_SPOTS: Point[] = [[-5.2, -5], [-4.3, -5], [-3.4, -5], [-2.5, -5], [-1.6, -5], [-4.75, -5.9], [-3.85, -5.9], [-2.95, -5.9], [-2.05, -5.9], [-5.2, -6.6]]
 
 export interface ShelfPlace { x: number; z: number; /** Way it faces. */ dx: number; dz: number }
 export const SHELVES: ShelfPlace[] = [

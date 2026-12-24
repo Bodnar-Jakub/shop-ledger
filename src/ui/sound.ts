@@ -79,7 +79,7 @@ export const voice = (name: SoundName, ctx: BaseAudioContext, to: AudioNode, at:
 const MOST = 6
 /** Quiet at the low end, where ears notice small steps. */
 export const loudness = (volume: number) => (Math.min(10, Math.max(0, volume)) / 10) ** 2
-let out: { ctx: AudioContext; gain: GainNode } | null = null, broken = false
+let out: { ctx: AudioContext; gain: GainNode; since: number } | null = null, broken = false
 const last = new Map<SoundName, number>()
 let recent: number[] = []
 /** How often each sound has played, for the tests. */
@@ -98,10 +98,10 @@ export function play(name: SoundName, volume: number, near = 1): void {
       const ctx = new AudioContext({ latencyHint: 'interactive' }), gain = ctx.createGain(), limit = ctx.createDynamicsCompressor()
       limit.threshold.value = -14
       gain.connect(limit).connect(ctx.destination)
-      out = { ctx, gain }
+      out = { ctx, gain, since: now }
     }
     // Sounds asked for while the speaker is asleep would all come at once later.
-    if (out.ctx.state !== 'running') { void out.ctx.resume().catch(() => {}); if (out.ctx.currentTime > 0) return }
+    if (out.ctx.state !== 'running') { void out.ctx.resume().catch(() => {}); if (out.ctx.currentTime > 0 || now - out.since > 0.5) return }
     setVolume(volume)
     const g = out.ctx.createGain()
     g.gain.value = Math.min(1, near)

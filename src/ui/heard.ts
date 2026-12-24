@@ -10,7 +10,7 @@ export function listen(s: GameState): Ears {
   const w = s.world!, newest = s.world!.crates.reduce((a, c) => Math.max(a, Number(c.id.slice(1)) || 0), 0)
   let broken = 0
   // Only today's entries are looked at, newest first.
-  for (let i = s.ledger.length - 1; i >= 0 && dayOf(s.ledger[i].tick) === dayOf(s.tick); i--) if (s.ledger[i].cause.kind === 'broken') broken++
+  for (let i = s.ledger.length - 1; i >= 0 && dayOf(s.ledger[i].tick) === dayOf(s.tick); i--) if (s.ledger[i].cause.kind === 'broken' && !s.ledger[i].cause.note?.includes(' ate ')) broken++
   return {
     day: dayOf(s.tick), sales: s.stats.sales, left: s.stats.leftQueue, visitors: s.stats.visitors, arrivals: newest, held: w.hands?.qty ?? 0, upgrades: s.upgrades.length, milestone: s.campaign.milestone,
     reports: s.missionReports.at(-1)?.tick ?? 0, deals: s.opportunities.at(-1)?.id ?? '', stopped: w.helpers.filter(h => h.stopped).length, broken, crafted: s.crafted,

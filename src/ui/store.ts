@@ -191,7 +191,7 @@ export function putDown(): void {
 
 function begin(s: GameState): void {
   if (s.world!.making) applyShop(s, { type: 'giveUp' })
-  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, before: null, notice: null, wonSeen: s.campaign.mode === 'endless', screen: 'Goods', hero: '' })
+  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, before: null, notice: null, wonSeen: s.campaign.mode === 'endless' && s.campaign.finishedAt !== s.tick, screen: 'Goods', hero: '' })
   view.current?.reset()
   ears = listen(s)
 }

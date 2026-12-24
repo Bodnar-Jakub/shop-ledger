@@ -73,7 +73,7 @@ export const QUIRKS: Record<string, Quirk> = {
   slow: { name: 'Daydreamer', text: '20% slower, but cheap', speed: 0.8, wage: -4 },
 }
 const GOBLINS = ['Grik', 'Snub', 'Mogwort', 'Pib', 'Razzle', 'Nettle', 'Skab', 'Tickle', 'Brung', 'Wizzen', 'Fidget', 'Oozle']
-const GOLEMS = ['Basalt', 'Cinder', 'Old Tom', 'Marl', 'Ingot', 'Gravel', 'Anvil', 'Dolmen']
+const GOLEMS = ['Basalt', 'Cinder', 'Old Tom', 'Marl', 'Ingot', 'Gravel', 'Anvil', 'Dolmen', 'Flint', 'Slate', 'Boulder', 'Quarry']
 
 function blank(s: GameState, kind: Helper['kind'], name: string): Helper {
   const at = REST_SPOTS[(s.world?.helpers.length ?? 0) % REST_SPOTS.length]
@@ -416,6 +416,9 @@ export function tickHelpers(s: GameState): void {
     }
     if (h.task) { const t = h.task; h.task = null; finish(s, h, t) }
     if (!power(s, h)) continue
+    // It holds still for whoever is on the way to mend it.
+    const mender = h.kind === 'golem' && others(s, h).find(x => x.task?.do === 'repair' && x.task.helper === h.id)
+    if (mender) { Object.assign(h, { task: { do: 'wait' }, path: [at(s, h)], t0: s.tick, t1: s.tick, until: Math.max(s.tick, mender.until) + 1 }); continue }
     const t = decide(s, h)
     if (!(t && go(s, h, t))) go(s, h, { do: 'wait' })
   }

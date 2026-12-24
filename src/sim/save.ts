@@ -1,3 +1,4 @@
+import { isItem } from './catalog'
 import { setGoals } from './campaign'
 import { SHOP_GOALS } from './shop'
 import { newGame } from './engine'
@@ -15,8 +16,12 @@ export const serialize = (s: GameState): string => JSON.stringify(s)
 
 const kindOf = (x: unknown) => (Array.isArray(x) ? 'array' : x === null ? 'null' : typeof x)
 
+type Loaded = { ok: true; state: GameState } | { ok: false; error: string }
+export function deserialize(text: string): Loaded {
+  try { return check(text) } catch { return { ok: false, error: 'This save is damaged and cannot be read.' } }
+}
 /** Checks a save against the shape of a fresh game before trusting it. */
-export function deserialize(text: string): { ok: true; state: GameState } | { ok: false; error: string } {
+function check(text: string): Loaded {
   let data: unknown
   try { data = JSON.parse(text) } catch { return { ok: false, error: 'This save is damaged and cannot be read.' } }
   if (kindOf(data) !== 'object') return { ok: false, error: 'This save is damaged and cannot be read.' }
@@ -31,6 +36,7 @@ export function deserialize(text: string): { ok: true; state: GameState } | { ok
   const state = data as GameState
   if (w) {
     // Saves from before helpers existed gain empty ones.
+    if (!w.shelves.every(Array.isArray) || !w.crates.every(c => isItem(c.item) && [c.qty, c.x, c.z].every(Number.isFinite))) return { ok: false, error: 'This save is damaged (goods).' }
     const early = w.helpers === undefined
     Object.assign(w, { ...NEW_WORLD(state.seed, dayOf(state.tick)), ...w })
     for (const c of w.customers) c.fine ??= []
