@@ -42,6 +42,7 @@ export function NightMenu({ s }: { s: GameState }) {
       {few.map(i => { const have = spare(s, i.id), most = Math.min(have, room); return <tr key={i.id}><td><Pic item={i.id} />{i.name}{of(i.id) && <small class="gold"> wanted</small>}</td><td>{have}</td>{figures(i.id)}<td class="bring">{[1, 5].map(q => <button key={q} class="small" disabled={q > most} aria-label={`Bring ${q} ${i.name}`} onClick={() => send({ type: 'stockNight', item: i.id, qty: q })}>+{q}</button>)}<button class="small" disabled={!most} aria-label={`Bring all ${i.name}`} onClick={() => send({ type: 'stockNight', item: i.id, qty: most })}>All</button></td></tr> })}</tbody></table>
       : <p class="hint">Nothing to bring. Goods on shelves stay there, so order some or take them down.</p>}
     {list.length > 8 && <button class="small" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${list.length}`}</button>}
+    {list.length > 0 && room > list.reduce((x, i) => x + spare(s, i.id), 0) && <p class="hint">That will not fill the stall. Goods on shelves stay there, but what you order can be brought as soon as it is in the yard.</p>}
     <div class="row"><button class="primary" disabled={!room || !list.length} onClick={() => send({ type: 'fillNight' })}>Fill it for me</button><button onClick={close}>{now === 'open' ? 'Back to selling' : 'Done'}</button><Auto s={s} /></div></div>
 }
 
@@ -76,9 +77,9 @@ export function NightCard({ s }: { s: GameState }) {
 export function NightCorner({ s }: { s: GameState }) {
   const now = phase(s), t = s.world!.night.stall, day = dayOf(s.tick)
   if (now === 'over' || (now === 'none' && !isMarketDay(day + 1))) return null
-  if (now === 'none') return <article class="soon"><Lantern /><div><b>Tomorrow: night market</b><small>They come for {kinds(s)}</small></div></article>
+  if (now === 'none') return <article class="soon market"><Lantern /><div><b>Tomorrow: night market</b><small>They come for {kinds(s)}</small></div></article>
   const wait = waitingAt(t).length
-  return <article class="good"><Lantern /><div><b>Night market</b>
+  return <article class="good market"><Lantern /><div><b>Night market</b>
     {now === 'before' ? <small>They come for {kinds(s)}. Opens in {starts(s)}. {t ? `${onStall(t)} of ${NIGHT.room} on your stall` : 'You have no stall'}</small>
       : t ? <><ul class="effects"><li>{wait ? <b class="gold">{wait} waiting</b> : 'Nobody waiting'}, {onStall(t)} left</li>{t.rush > 0 && <li class="pos">{t.rush} in a row: +{percent(buzz(t))}</li>}</ul><small>Earned {gold(t.sold.reduce((a, r) => a + r.earned, 0))}. Closes in {ends(s)}</small></>
         : <small>You have no stall. Closes in {ends(s)}</small>}

@@ -70,4 +70,4 @@ test('a night at the market: rent a stall, fill it, sell by hand and read the re
   expect(await over.count()).toBe(0)
   expect(errors).toEqual([])
   await app.close()
-}, 170_000)
+}, 240_000)

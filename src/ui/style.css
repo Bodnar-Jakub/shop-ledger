@@ -162,3 +162,4 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 
 /* The stall at the night market, and its results. */
 .nightstall > * { flex: none; } .nightstall h4 { margin-top: 2px; } .nightstall .markup .space { margin-left: auto; } .nightstall .icon { color: var(--gold); } .nightstall .versus td:last-child { white-space: nowrap; width: 1%; } .nightstall .bring button { margin-left: 4px; } .nightstall .verdict { display: flex; align-items: baseline; gap: 14px; } .nightstall .verdict > b { font-family: var(--title); font-size: 34px; line-height: 1.1; }
+.town article.market small { display: block; } [aria-label="Night market"] > h3 .icon { color: var(--gold); }
