@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { deserialize, serialize } from '../sim/save'
 import { tell } from '../sim/cellar'
 import { applyShop, newShop, type ShopCommand, tickShop } from '../sim/shop'
+import { FEATS } from '../sim/feats'
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import type { Act } from '../three/targets'
@@ -28,11 +29,16 @@ const saves: Saves = (window as unknown as { saves?: Saves }).saves ?? browserSa
 
 /** An eight-minute day at normal speed. */
 const TICKS_PER_SECOND = 1.5
-export const SCREENS = ['Goods', 'Prices', 'Helpers', 'Upgrades', 'Market', 'Reports', 'Deals', 'Champion', 'Cellar', 'Settings'] as const
+export const SCREENS = ['Goods', 'Prices', 'Helpers', 'Upgrades', 'Market', 'Reports', 'Deals', 'Champion', 'Cellar', 'Settings', 'Achievements'] as const
+/** The key that opens each page, as printed and as pressed. */
+export const PAGE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-']
+const PAGE_CODES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `Digit${n}`).concat('Minus')
+export const pageFor = (code: string): Screen | undefined => SCREENS[PAGE_CODES.indexOf(code)]
 export type Screen = (typeof SCREENS)[number]
 export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string }
-export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean }
-const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false }
+export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; /** Shows frames per second. */ fps: boolean; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean }
+const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, fps: false, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false }
+export const choseQuality = () => /"quality"/.test(localStorage.getItem('options') ?? '')
 function stored(): Options { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('options') ?? '{}') } } catch { return DEFAULTS } }
 
 export const ui = {
@@ -46,6 +52,7 @@ export const ui = {
   /** The champion whose page is shown. */
   hero: '',
   prompt: '',
+  fps: 0,
   notice: null as { text: string; tone: 'bad' | 'good' | 'info' } | null,
   options: stored(),
   guide: -1,
@@ -72,9 +79,22 @@ export function useUi(): typeof ui {
 export const hear = (name: SoundName, near = 1) => play(name, ui.options.volume, near)
 /** What was last heard in this game. Nothing is played for a game that was just opened. */
 let ears: Ears | null = null
+/** Ledger entries already shown as rising numbers. Old ones are folded away overnight, so it may shrink. */
+let paidUpTo = 0
+/** Achievements already announced. */
+let earned = 0
+const SALES = new Set(['sale', 'haggle'])
 function hearGame(s: GameState): void {
   const now = listen(s)
   if (ears) for (const x of heard(ears, now)) hear(x)
+  const got = Object.keys(s.world!.feats)
+  if (ears && got.length > earned) { notify(`Achievement: ${got.slice(earned).map(id => FEATS.find(f => f.id === id)?.name).join(', ')}`, 'good'); hear('milestone') }
+  earned = got.length
+  if (ears && paidUpTo <= s.ledger.length) {
+    const made = s.ledger.slice(paidUpTo).reduce((a, e) => a + (SALES.has(e.cause.kind) ? e.amount : 0), 0)
+    if (made) view.current?.earned(made)
+  }
+  paidUpTo = s.ledger.length
   ears = now
 }
 
@@ -193,7 +213,9 @@ function begin(s: GameState): void {
   if (s.world!.making) applyShop(s, { type: 'giveUp' })
   Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, before: null, notice: null, wonSeen: s.campaign.mode === 'endless' && s.campaign.finishedAt !== s.tick, screen: 'Goods', hero: '' })
   view.current?.reset()
+  earned = Object.keys(s.world!.feats).length
   ears = listen(s)
+  paidUpTo = s.ledger.length
 }
 export function start(seed: number): void {
   backUp()
@@ -201,7 +223,7 @@ export function start(seed: number): void {
   ui.guide = 0
   changed()
 }
-export function leave(): void { save('auto', true); Object.assign(ui, { game: null, speed: 0, held: 0, panel: null, strike: null, before: null }); changed() }
+export function leave(): void { save('auto', true); view.current?.reset(); redraw(); Object.assign(ui, { game: null, speed: 0, held: 0, panel: null, strike: null, before: null }); changed() }
 
 export function listSaves(): SaveInfo[] { try { return saves.list() } catch { return [] } }
 export function save(slot: string, quiet = false): void {
@@ -249,12 +271,25 @@ function step(s: GameState): string | null {
   return null
 }
 
-let last = performance.now(), carry = 0
+let last = performance.now(), carry = 0, frames = 0, counted = last
+/** How often the title picture came late; at 4 it stays still. */
+let idle = 0, late = 0
+/** Draws the title picture afresh, after the window changed or a game closed. */
+export const redraw = () => { idle = 99; late = 0 }
 function frame(now: number): void {
   requestAnimationFrame(frame)
   const elapsed = Math.min(now - last, 1000), s = ui.game
   last = now
-  if (!s) return
+  frames++
+  if (now - counted >= 500) { const n = Math.round((frames * 1000) / (now - counted)); frames = 0; counted = now; if (n !== ui.fps) { ui.fps = n; if (ui.options.fps) changed() } }
+  // Behind the title, thirty pictures a second are plenty.
+  // On a slow machine the backdrop stops moving and stays as a still picture.
+  if (!s) {
+    if (elapsed > 150) late++
+    idle += elapsed
+    if (idle > 30 && late < 4 && view.current) { view.current.backdrop(Math.min(idle, 100) / 1000); idle = 0; if (view.current.software()) late = 4 }
+    return
+  }
   const due = ticksDue(elapsed, ui.speed, carry, TICKS_PER_SECOND)
   carry = due.carry
   for (let i = 0; i < due.ticks; i++) {

@@ -60,3 +60,18 @@ Deferred minors:
 - Fixed from the earlier lists: barrels are solid, only changed shelves are rebuilt, Esc works while typing a price, golems at rest burn no coal, no mending from afar, goods to keep back are fetched from shelves, losses have their own line in seller reports, crates on the hatch are moved when an older save loads, graphics memory is freed, and slow software drawing is pointed out on the title page.
 - Still open: fine quality does not help a champion, helpers can clip furniture in tight corners, and reloading an older save lets you feed something else to the same roll.
 - From the final review: a ninth golem had no name and spoiled every later save (fixed, with 12 names for at most 10 places), golems now hold still while being mended, a goblin's night snack no longer sounds like breakage, damaged goods in a save are refused with a message, and an older save that has already paid enough sees the ending.
+
+## Graphics update (2.1.0)
+
+- Saves carry over. The rules changed in two places: how high a price customers accept, and achievements.
+- Customers who do not haggle accept 1.15 times the market price on average, up from 1.12, with less spread, and up to 0.1 more in the first ten days. On day 1 about 3% of visitors now find something too expensive (it was 23%), on day 20 about 16% (it was 28%). A full campaign takes about 66 days instead of 71.
+- Achievements give no gold, so they never change the balance. They are checked every 15 minutes on the shop clock. An older save is given what it had already done, dated the day it is first opened.
+- Good numbers are green and bad ones red. Numbers that are neither stay plain.
+- Without a graphics card the game starts on Low, unless another quality was chosen.
+- Every surface has its own relief and shine, made in code. There are still no picture or model files.
+- People have faces, jointed arms and legs, and look around while they wait. Armour, flasks, food and curios each have their own shape.
+- Low has no shadows and flat surfaces. Medium adds shadows and surface detail. High adds contact shadows, reflections, glow and film colour.
+- Gold from each sale rises over the counter. Old sales in a loaded game do not.
+- The title page shows the shop. If drawing is slow it becomes a still picture.
+- Patience bars no longer show through walls. The list on the right still says how many are waiting.
+- Settings can show frames per second.

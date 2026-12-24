@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { type Item, ITEMS } from '../../sim/catalog'
-import { marketPrice, wholesalePrice } from '../../sim/market'
+import { marketPrice, WHOLESALE, wholesalePrice } from '../../sim/market'
 import { profitBy } from '../../sim/reports'
 import { listPrice } from '../../sim/rules'
 import { sellsToYou, SOLO } from '../../sim/shop'
@@ -9,7 +9,7 @@ import type { GameState } from '../../sim/types'
 import { incoming, inStore, onShelves } from '../../sim/world'
 import { keptBack } from '../../sim/helpers'
 import { NumberField } from '../fields'
-import { gold, percent, title } from '../format'
+import { gold, percent, tint, title } from '../format'
 import { send } from '../store'
 import { type Column, Table } from '../Table'
 
@@ -21,6 +21,7 @@ export function Goods({ s }: { s: GameState }) {
   const yard = (i: Item) => w.crates.reduce((a, c) => a + (c.item === i.id ? c.qty : 0), 0)
   const buys = (i: Item) => sellsToYou(s, i.id)
   const margin = (i: Item) => { const p = listPrice(s, i.id); return (p - wholesalePrice(s, i.id)) / p }
+  const usual = (i: Item) => Math.max(1, i.basePrice * WHOLESALE)
   const count = (n: number) => (n ? n : <span class="faint">0</span>)
   const rule = (i: Item) => s.rules.restock[i.id], book = s.upgrades.includes('orderbook')
   const set = (i: Item, target: unknown, maxPrice: unknown) => send({ type: 'setRestock', item: i.id, target: target as never, maxPrice: maxPrice as never })
@@ -34,8 +35,8 @@ export function Goods({ s }: { s: GameState }) {
     { id: 'coming', label: 'On the way', value: coming, show: i => count(coming(i)) },
     { id: 'sold', label: 'Sold 7d', value: i => sold.get(i.id) ?? 0, show: i => count(sold.get(i.id) ?? 0) },
     { id: 'market', label: 'Market', value: i => marketPrice(s, i.id), show: i => gold(marketPrice(s, i.id)) },
-    { id: 'supplier', label: 'Supplier', value: i => (buys(i) ? wholesalePrice(s, i.id) : 1e9), show: i => (buys(i) ? gold(wholesalePrice(s, i.id)) : <small>none</small>) },
-    { id: 'margin', label: 'Margin', hint: 'At your price, if ordered now', value: margin, show: i => buys(i) && percent(margin(i)) },
+    { id: 'supplier', label: 'Supplier', value: i => (buys(i) ? wholesalePrice(s, i.id) : 1e9), show: i => (buys(i) ? <span title={`Usually ${gold(usual(i))}`} class={tint(wholesalePrice(s, i.id) / usual(i), 0.95, 1.1)}>{gold(wholesalePrice(s, i.id))}</span> : <small>none</small>) },
+    { id: 'margin', label: 'Margin', hint: 'At your price, if ordered now', value: margin, show: i => buys(i) && <b class={tint(margin(i), 0.35, 0.2)}>{percent(margin(i))}</b> },
     { id: 'buy', label: 'Order', value: i => wholesalePrice(s, i.id) * qty, show: i => buys(i) && <button class="small" aria-label={`Order ${qty} ${i.name}`} onClick={() => send({ type: 'order', item: i.id, qty })}>+{qty} for {gold(wholesalePrice(s, i.id) * qty)}</button> },
     ...(book ? [
       { id: 'keep', label: 'Keep', hint: 'The order book reorders up to this many', value: (i: Item) => rule(i)?.target ?? 0, show: (i: Item) => buys(i) && <NumberField label={`Keep ${i.name}`} width={42} value={rule(i)?.target ?? 0} commit={t => set(i, t, rule(i)?.maxPrice ?? Math.ceil(i.basePrice * 0.78))} /> },
@@ -46,7 +47,7 @@ export function Goods({ s }: { s: GameState }) {
   return <>
     <div class="tools">
       <label>Order <select value={qty} onChange={e => setQty(Number(e.currentTarget.value))}>{[1, 3, 5, 10, 20].map(n => <option key={n} value={n}>{n}</option>)}</select> at a time</label>
-      <span>Space used <b>{units(s) + incoming(s)} / {s.shop.capacity}</b></span><span>Stock worth <b>{gold(stockValue(s))}</b></span>
+      <span>Space used <b class={tint((units(s) + incoming(s)) / s.shop.capacity, 0.8, 0.97)}>{units(s) + incoming(s)} / {s.shop.capacity}</b></span><span>Stock worth <b>{gold(stockValue(s))}</b></span>
       <span class="hint">Orders reach the yard after about {Math.round(SOLO.delivery / 60 * 10) / 10} hours on the shop clock. Only goods on shelves sell.</span>
     </div>
     <Table label="Goods" rows={ITEMS.filter(i => buys(i) || s.stock[i.id])} columns={columns} id={i => i.id} />

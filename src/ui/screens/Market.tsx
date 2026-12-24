@@ -21,7 +21,7 @@ export function Market({ s }: { s: GameState }) {
   const h = priceHistory(s, item)
   const today = dayOf(s.tick)
   return <>
-    <div class="news">{s.events.length ? s.events.map(e => <p key={e.id}><b>{e.multiplier > 1 ? '▲' : '▼'}</b> {e.text} <small>{Math.max(1, Math.ceil((e.endsAt - s.tick) / 720))} days left</small></p>) : <p>No market news today.</p>}</div>
+    <div class="news">{s.events.length ? s.events.map(e => <p key={e.id}><b class={e.multiplier > 1 ? 'pos' : 'neg'}>{e.multiplier > 1 ? '▲' : '▼'}</b> {e.text} <small>{Math.max(1, Math.ceil((e.endsAt - s.tick) / 720))} days left</small></p>) : <p>No market news today.</p>}</div>
     <Chart label={`${ITEMS.find(i => i.id === item)!.name}, daily price`} days={h.map((_, i) => today - h.length + 1 + i)} values={h} />
     <Table label="Market" rows={ITEMS} columns={columns} id={i => i.id} pick={i => setItem(i.id)} picked={item} />
   </>

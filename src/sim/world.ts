@@ -69,9 +69,11 @@ export interface World {
   /** Whether the runner fills orders, and the least chance at which champions go by themselves. Zero is never. */
   autoOrders: boolean
   autoSend: number
+  /** Achievements, and the tick each was earned at. */
+  feats: Record<string, number>
 }
 export const NEW_WORLD = (seed: number, day = 1): Omit<World, 'shelves' | 'crates' | 'deliveries' | 'hands' | 'carry' | 'fame' | 'suppliers' | 'boots' | 'customers'> =>
-  ({ helpers: [], candidates: [], slots: 0, crafts: {}, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0 })
+  ({ helpers: [], candidates: [], slots: 0, crafts: {}, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {} })
 
 const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
 /** Units out of the storeroom but not in a customer's arms. Those are reserved. */

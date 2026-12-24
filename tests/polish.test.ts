@@ -106,6 +106,6 @@ test('what happens in the shop can be heard, and nothing is heard twice', () => 
   expect(hear()).toEqual(['place'])
   ok(s, { type: 'payDebt', amount: 500 })
   expect(hear()).toEqual(['milestone'])
-  for (let i = 0; i < 4 * DAY; i++) { tickShop(s); if (i < 300 && i % 3 === 0) applyShop(s, { type: 'serve' }); for (const h of s.haggles) applyShop(s, { type: 'haggleCounter', id: h.id, price: h.offer }); for (const x of hear()) all.add(x); expect(hear()).toEqual([]) }
+  for (let i = 0; i < 4 * DAY; i++) { tickShop(s); if (!all.has('coins') && i % 3 === 0) applyShop(s, { type: 'serve' }); for (const h of s.haggles) applyShop(s, { type: 'haggleCounter', id: h.id, price: h.offer }); for (const x of hear()) all.add(x); expect(hear()).toEqual([]) }
   for (const x of ['bell', 'coins', 'crate', 'grumble', 'night']) expect([...all], x).toContain(x)
 })

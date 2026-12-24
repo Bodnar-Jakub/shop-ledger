@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks'
 import { GameView, type Keys } from '../three/view'
-import { capture, changed, close, open, putDown, SCREENS, setSpeed, show, steering, togglePause, ui, useTarget, view } from './store'
+import { choseQuality, capture, changed, close, open, putDown, pageFor, redraw, setSpeed, show, steering, togglePause, ui, useTarget, view } from './store'
 
 const MOVES: Record<string, keyof Keys> = {
   KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run',
@@ -16,7 +16,7 @@ function onDown(e: KeyboardEvent): void {
   if (ui.panel && performance.now() < ui.calm && (e.code === 'KeyE' || e.code === 'Space')) { e.preventDefault(); return }
   const v = view.current
   if (e.code === 'Escape' && ui.panel) close()
-  else if (ui.panel?.kind === 'ledger' && /^Digit\d$/.test(e.code)) show(SCREENS[(Number(e.code[5]) + 9) % 10])
+  else if (ui.panel?.kind === 'ledger' && pageFor(e.code)) show(pageFor(e.code)!)
   else if (e.code === 'Space') { if (!e.repeat) togglePause() }
   else if (ui.panel) { if (e.code === 'KeyE' && !e.repeat && ui.panel.kind !== 'haggle') close(); else return }
   else if (MOVES[e.code]) { if (v) v.keys[MOVES[e.code]] = true }
@@ -32,7 +32,11 @@ export function World() {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const el = canvas.current!
-    try { view.current = new GameView(el, ui.options.quality) } catch (e) { console.warn(String(e)); ui.noGraphics = true; setTimeout(changed); return }
+    try {
+      view.current = new GameView(el, ui.options.quality)
+      // Without a graphics card, start with what it can manage. A choice made in the settings stands.
+      if (view.current.software() && !choseQuality()) { ui.options = { ...ui.options, quality: 'low' }; view.current.quality('low') }
+    } catch (e) { console.warn(String(e)); ui.noGraphics = true; setTimeout(changed); return }
     const v = view.current
     v.reset()
     // The title warns when there is no graphics card to draw with.
@@ -57,7 +61,7 @@ export function World() {
     const release = () => { dragging = false }
     const freed = () => { ui.captured = locked(); if (locked() && !steering()) document.exitPointerLock(); changed(); if (!locked()) { v.still(); if (ui.game && !ui.panel && ui.speed) setSpeed(0) } }
     const blur = () => { v.still(); dragging = false; if (ui.game && ui.speed) setSpeed(0) }
-    const size = () => v.resize()
+    const size = () => { v.resize(); redraw() }
     const lost = (e: Event) => e.preventDefault()
     // A dropdown that kept the focus would swallow every key after it.
     const chosen = (e: Event) => { if ((e.target as HTMLElement).tagName === 'SELECT') (e.target as HTMLElement).blur() }

@@ -5,7 +5,8 @@ import { applyCellar, cellarDaily, type CellarCommand, effect, tickCellar } from
 import { addChampion, applyChampion, type ChampionCommand, refreshMissions, tickChampions } from './champion'
 import { beginCraft, craftByHand, giveUp, mendByHand } from './craft'
 import { applyLoan, type LoanCommand, payBills } from './costs'
-import { sell, wantedCategory, willingness } from './customers'
+import { sell, wantedCategory } from './customers'
+import { award } from './feats'
 import { newGame } from './engine'
 import { applyHaggle, type HaggleCommand, startHaggle } from './haggle'
 import { applyHelper, type HelperCommand, nightly, refreshGoblins, tickHelpers } from './helpers'
@@ -55,6 +56,8 @@ export const SOLO = {
   /** Metres a customer walks per tick. */
   pace: 1.25,
   haggleShare: 0.3,
+  /** Typical limit of a customer who does not haggle, as a share of market price. */
+  willing: 1.15,
 }
 
 const FIRST_GOODS = ['bread', 'cheese', 'twine', 'herbs', 'salve', 'healing', 'dagger', 'cap']
@@ -218,6 +221,12 @@ function putBack(s: GameState, item: string, qty: number): void {
   for (const x of s.world!.shelves) left = fillShelf(x, item, left)
 }
 
+/** The most a customer will pay, as a share of market price. In the first ten days they are curious and forgive more. */
+export function willing(s: GameState): number {
+  const u = clamp(rand(s), 0.001, 0.999), curious = Math.max(0, 1 - (dayOf(s.tick) - 1) / 10)
+  return SOLO.willing + 0.1 * curious + 0.07 * Math.log(u / (1 - u))
+}
+
 function choose(s: GameState, c: Customer): void {
   const w = s.world!
   const here = w.shelves[c.shelf].filter((p): p is Pile => !!p)
@@ -237,9 +246,9 @@ function choose(s: GameState, c: Customer): void {
   const unit = listPrice(s, p.item)
   const base = byId(p.item).basePrice
   c.haggles = base >= 20 && rand(s) < SOLO.haggleShare
-  if (!c.haggles && unit > marketPrice(s, p.item) * willingness(s)) {
+  if (!c.haggles && unit > marketPrice(s, p.item) * willing(s)) {
     s.stats.tooDear++
-    log(s, 'info', `${c.name} found ${byId(p.item).name} too expensive`)
+    log(s, 'info', `${c.name} found ${byId(p.item).name} too expensive at ${unit}`)
     return leave(s, c, 'none')
   }
   const place = w.customers.filter(x => x.place >= 0).length
@@ -372,6 +381,8 @@ export function tickShop(s: GameState): void {
   tickHelpers(s)
   if (s.champions.length) tickChampions(s)
   tickDeals(s)
+  // Every quarter of an hour on the shop clock is often enough.
+  if (s.tick % 15 === 0) award(s)
 }
 
 // What the player does

@@ -19,12 +19,14 @@ export async function launch(data: string, flags = SOFTWARE): Promise<{ app: Ele
   const errors: string[] = []
   page.on('pageerror', e => errors.push(String(e)))
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
-  await page.waitForSelector('main.title')
+  // Two copies starting at once, both drawn in software, take a while.
+  await page.waitForSelector('main.title', { timeout: 30000 })
   // Drawing in software is slow, so tests use the lightest graphics in a small window.
   await resize(app, 960, 600)
   await page.evaluate(() => localStorage.setItem('options', JSON.stringify({ quality: 'low' })))
-  await page.reload()
-  await page.waitForSelector('main.title')
+  // The very first start draws the title backdrop at full quality, which software drawing is slow at.
+  await page.reload({ timeout: 30000 })
+  await page.waitForSelector('main.title', { timeout: 30000 })
   await page.waitForTimeout(300)
   return { app, page, errors }
 }

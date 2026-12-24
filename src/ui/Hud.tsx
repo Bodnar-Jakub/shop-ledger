@@ -5,7 +5,7 @@ import { dailyBills } from '../sim/costs'
 import { netByDay } from '../sim/reports'
 import { clockOf, dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
-import { gold, left, name, signed } from './format'
+import { gold, left, name, sign, signed, tint } from './format'
 import { open, setSpeed, togglePause, useUi } from './store'
 
 export function TopBar({ s }: { s: GameState }) {
@@ -18,10 +18,10 @@ export function TopBar({ s }: { s: GameState }) {
       {([1, 2, 4] as const).map(x => <button key={x} class={speed === x ? 'on' : ''} onClick={() => setSpeed(x)}>{x}x</button>)}
     </div>
     <div class="stat"><span>Gold</span><b data-testid="gold" class={s.gold < 0 ? 'neg' : 'gold'}>{gold(s.gold)}</b></div>
-    <div class="stat"><span>Profit today</span><b class={today < 0 ? 'neg' : 'pos'}>{signed(today)}</b></div>
-    <div class="stat"><span>Bills tonight</span><b>{gold(dailyBills(s))}</b></div>
-    <div class="stat"><span>Reputation</span><b>{Math.round(s.reputation)}</b></div>
-    {s.campaign.debtLeft > 0 && <div class="stat"><span>Next debt payment</span><b>{gold(nextPayment(s))}</b></div>}
+    <div class="stat"><span>Profit today</span><b class={sign(today)}>{signed(today)}</b></div>
+    <div class="stat"><span>Bills tonight</span><b class={s.gold < dailyBills(s) ? 'neg' : 'pos'} title="Green while you can pay them">{gold(dailyBills(s))}</b></div>
+    <div class="stat"><span>Reputation</span><b class={tint(s.reputation, 60, 40)}>{Math.round(s.reputation)}</b></div>
+    {s.campaign.debtLeft > 0 && <div class="stat"><span>Next debt payment</span><b class={s.gold >= nextPayment(s) ? 'pos' : ''}>{gold(nextPayment(s))}</b></div>}
     <button class="ledger" onClick={() => open({ kind: 'ledger' })}><kbd>Tab</kbd> Ledger</button>
   </header>
 }

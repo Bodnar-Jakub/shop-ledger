@@ -3,13 +3,14 @@ import { APPETITE, cellarOpen, CHUTE, EFFECTS, type FeedRecord, KINDS_ODDS, OUTC
 import { clockOf, dayOf } from '../../sim/state'
 import type { GameState } from '../../sim/types'
 import { inStore } from '../../sim/world'
-import { gold, left, name, signed, title } from '../format'
+import { gold, left, name, sign, signed, title } from '../format'
 import { send } from '../store'
 import { type Column, Table } from '../Table'
 
 const NAMES: Record<Outcome, string> = { nothing: 'Nothing', coins: 'Coins', item: 'Goods', rare: 'Rare goods', blessing: 'Blessing', curse: 'Curse', jackpot: 'Hoard' }
 /** Feedings of one kind before the true odds are plain to see. */
 export const LEARNED = 12
+const tone = (k: Outcome) => (k === 'nothing' || k === 'curse' ? 'neg' : 'pos')
 interface Row { kind: Category; r: FeedRecord | undefined }
 
 export function Cellar({ s }: { s: GameState }) {
@@ -20,16 +21,16 @@ export function Cellar({ s }: { s: GameState }) {
   const columns: Column<Row>[] = [
     { id: 'kind', label: 'Fed', text: true, value: x => x.kind, show: x => <b>{title(x.kind)}</b> },
     { id: 'fed', label: 'Times', value: x => x.r?.fed ?? 0 },
-    ...OUTCOMES.map((k): Column<Row> => ({ id: k, label: NAMES[k], value: x => odds(x, k) ?? seen(x.r, k) / Math.max(1, x.r?.fed ?? 0), show: x => odds(x, k) !== null ? <><b>{(odds(x, k)! * 100).toFixed(odds(x, k)! < 0.02 ? 1 : 0)}%</b> <small>({seen(x.r, k)})</small></> : x.r ? <span class="faint">{seen(x.r, k)}</span> : <span class="faint">?</span> })),
+    ...OUTCOMES.map((k): Column<Row> => ({ id: k, label: NAMES[k], value: x => odds(x, k) ?? seen(x.r, k) / Math.max(1, x.r?.fed ?? 0), show: x => odds(x, k) !== null ? <><b class={odds(x, k) ? tone(k) : ''}>{(odds(x, k)! * 100).toFixed(odds(x, k)! < 0.02 ? 1 : 0)}%</b> <small>({seen(x.r, k)})</small></> : x.r ? <span class={seen(x.r, k) ? tone(k) : 'faint'}>{seen(x.r, k)}</span> : <span class="faint">?</span> })),
     { id: 'spent', label: 'It ate', hint: 'What suppliers would charge for it', value: x => x.r?.spent ?? 0, show: x => gold(x.r?.spent ?? 0) },
     { id: 'back', label: 'Gave back', value: x => x.r?.back ?? 0, show: x => gold(x.r?.back ?? 0) },
-    { id: 'net', label: 'Net', value: x => (x.r?.back ?? 0) - (x.r?.spent ?? 0), show: x => { const n = (x.r?.back ?? 0) - (x.r?.spent ?? 0); return <b class={n < 0 ? 'neg' : 'pos'}>{signed(n)}</b> } },
+    { id: 'net', label: 'Net', value: x => (x.r?.back ?? 0) - (x.r?.spent ?? 0), show: x => { const n = (x.r?.back ?? 0) - (x.r?.spent ?? 0); return <b class={sign(n)}>{signed(n)}</b> } },
   ]
   const mood = c.sulk >= 5 ? 'It has been stingy for a while, and knows it. The odds are well up.' : c.sulk >= 2 ? 'A run of nothing. The odds are creeping up.' : 'Its mood is ordinary.'
   return <>
     <div class="cards">
       <section class="card"><h3>What lives down there</h3>
-        <dl class="facts"><dt>Appetite</dt><dd>{c.eaten >= APPETITE ? 'Full until tomorrow' : `${APPETITE - c.eaten} of ${APPETITE} feedings left today`}</dd><dt>Craves today</dt><dd><b>{title(c.craving)}</b></dd><dt>Mood</dt><dd>{mood}</dd>
+        <dl class="facts"><dt>Appetite</dt><dd class={c.eaten >= APPETITE ? '' : 'pos'}>{c.eaten >= APPETITE ? 'Full until tomorrow' : `${APPETITE - c.eaten} of ${APPETITE} feedings left today`}</dd><dt>Craves today</dt><dd><b>{title(c.craving)}</b></dd><dt>Mood</dt><dd class={c.sulk >= 2 ? 'pos' : ''}>{mood}</dd>
           <dt>In force</dt><dd>{w.effects.length ? w.effects.map(e => <span key={e.id} class={EFFECTS[e.id].good ? 'pos' : 'neg'}>{EFFECTS[e.id].name}: {EFFECTS[e.id].text.toLowerCase()}, {left(e.until - s.tick)} left</span>) : 'No blessing or curse'}</dd></dl>
         <p class="hint">Carry something to the hatch in the storeroom and feed it by hand. It eats one piece at a time, and what it gives depends mostly on luck and on how much the piece was worth.</p></section>
       <section class="card"><h3>Feeding chute</h3>{s.upgrades.includes('chute') ? <><label>Every evening, drop in <select aria-label="Feed every evening" value={c.auto ?? ''} onChange={e => send({ type: 'setFeeding', item: e.currentTarget.value || null })}><option value="">nothing</option>{ITEMS.filter(i => c.auto === i.id || (s.stock[i.id]?.qty ?? 0) > 0).map(i => <option key={i.id} value={i.id}>{i.name} ({inStore(s, i.id)} in the storeroom)</option>)}</select></label><p class="hint">Up to {CHUTE} pieces at 19:00, from the storeroom only.</p></> : <p>With a chute from the Upgrades page it is fed every evening without you.</p>}</section>

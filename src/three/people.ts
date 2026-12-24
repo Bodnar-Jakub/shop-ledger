@@ -1,111 +1,184 @@
-import { Group, Mesh, MeshStandardMaterial, Sprite } from 'three'
-import { ball, box, build, cone, type Part, rock, tube } from './models'
+import { Group, Mesh, SphereGeometry, Sprite } from 'three'
+import { ball, box, build, cone, oval, type Part, rock, surfaces, tube, turned } from './models'
 
-const SKIN = ['#e6b48c', '#c98d62', '#8d5a3a', '#f0c9a4', '#a9714b', '#7ea06a']
-const CLOTH = ['#5b3a4f', '#3d5461', '#6b4a2c', '#47583a', '#73413a', '#3f3f5c', '#7a6a3f', '#54505a']
-const HAIR = ['#2e2018', '#6b4423', '#b5803f', '#8f8b86', '#7c2f1d']
-const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })
+const SKIN = ['#d9a67e', '#b97f57', '#7d5036', '#e2bb96', '#99664a', '#7ea06a']
+const CLOTH = ['#54384a', '#3a4e5a', '#634630', '#435235', '#693d37', '#3c3c55', '#6d5f3a', '#4d4a53']
+const HAIR = ['#2a1d17', '#5d3b20', '#a0733a', '#807c77', '#6b2a1c']
+const LEATHER = '#3a291d', BOOT = '#241a13', EYE = '#e9e2d4', INK = '#17110d', GOLD = '#d9a441', STEEL = '#9aa4ab'
+const material = surfaces(0.13)
 const mesh = (parts: Part[]) => { const m = new Mesh(build(parts), material); m.castShadow = true; m.receiveShadow = true; return m }
+/** The same piece on both sides. */
+const pair = (make: (i: number) => Part[]): Part[] => [-1, 1].flatMap(make)
+const dome = (r: number, down: number) => new SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, down)
 
-/** A chunky figure facing +z, about 1.75 metres tall. */
+/** Hair that follows the head closely. */
+const mop = (down: number) => dome(1, down).scale(0.163, 0.193, 0.175)
+
+/** A face looking towards +z, around the middle of the head. */
+const face = (skin: string, hair: string, old = false): Part[] => [
+  [oval(0.15, 0.178, 0.158, 18), skin, [0, 0, 0]], [oval(0.1, 0.07, 0.1), skin, [0, -0.115, 0.04]],
+  [oval(0.023, 0.036, 0.032), skin, [0, -0.018, 0.158]], [box(0.058, 0.009, 0.01), '#6e3b32', [0, -0.088, 0.142]],
+  ...pair(i => [
+    [oval(0.03, 0.043, 0.02), skin, [i * 0.15, -0.005, 0]], [oval(0.024, 0.0165, 0.013), EYE, [i * 0.057, 0.028, 0.138]], [oval(0.0135, 0.015, 0.009), INK, [i * 0.055, 0.028, 0.1475]], [oval(0.03, 0.012, 0.016), skin, [i * 0.057, 0.046, 0.139]],
+    [box(0.058, 0.013, 0.02), old ? '#a8a39c' : hair, [i * 0.058, 0.068, 0.142], [0, i * 0.3, i * -0.1]],
+  ]),
+]
+const HAIRCUT: ((c: string) => Part[])[] = [
+  c => [[mop(1.72), c, [0, 0.012, -0.012], [-0.62, 0, 0]], [oval(0.135, 0.115, 0.075), c, [0, -0.045, -0.105]], [oval(0.1, 0.035, 0.05), c, [0.035, 0.145, 0.085], [0.5, 0, -0.25]], ...pair(i => [[oval(0.022, 0.06, 0.04), c, [i * 0.142, 0.03, 0.035]]])],
+  c => [[mop(1.8), c, [0, 0.012, -0.014], [-0.62, 0, 0]], [oval(0.15, 0.2, 0.08), c, [0, -0.1, -0.1]], ...pair(i => [[oval(0.035, 0.15, 0.06), c, [i * 0.143, -0.07, -0.02], [0, 0, i * 0.08]], [oval(0.075, 0.03, 0.05), c, [i * 0.06, 0.145, 0.085], [0.5, 0, i * -0.4]]])],
+  c => [[mop(1.6), c, [0, 0.008, -0.012], [-0.6, 0, 0]], [oval(0.125, 0.09, 0.07), c, [0, -0.03, -0.1]], [oval(0.062, 0.055, 0.06), c, [0, 0.15, -0.12]]],
+]
+const BEARD = (c: string): Part[] => [[oval(0.112, 0.1, 0.078), c, [0, -0.13, 0.075]], [oval(0.06, 0.018, 0.02), c, [0, -0.066, 0.152]]]
+
+interface Limb { root: Group; lower: Mesh }
+
+/** A figure facing +z, about 1.75 metres tall. */
 export class Person {
   readonly root = new Group()
   private readonly body = new Group()
-  private readonly legs: Mesh[] = []
-  private readonly arms: Mesh[] = []
+  private readonly head = new Group()
+  private readonly legs: Limb[] = []
+  private readonly arms: Limb[] = []
   private stride = 0
   private pace = 0
   private hold = 0
+  private clock: number
 
   private readonly work: number
   /** How tall they stand, for what floats above them. */
   readonly height: number
 
   constructor(look: number, kind: 'customer' | 'keeper' | 'goblin' | 'golem' | 'hero' = 'customer') {
-    const keeper = kind === 'keeper', hero = kind === 'hero'
     this.work = look
+    this.clock = look % 50
     this.height = kind === 'goblin' ? 1.4 : kind === 'golem' ? 2.35 : 2.15
-    if (kind === 'goblin') { this.goblin(look); return }
-    if (kind === 'golem') { this.golem(look); return }
-    const at = (list: string[], n: number) => list[Math.floor(look / n) % list.length]
-    const skin = keeper ? '#dca57c' : at(SKIN, 1), cloth = keeper ? '#7a2f2a' : at(CLOTH, 7), hair = keeper ? '#4a2c18' : at(HAIR, 61), extra = Math.floor(look / 311) % 5
-    const torso: Part[] = [
-      [tube(0.2, 0.27, 0.62, 10), cloth, [0, 1.02, 0]], [ball(0.21, 10), cloth, [0, 1.3, 0]], [tube(0.275, 0.275, 0.07, 10), '#33241a', [0, 0.82, 0]],
-      [ball(0.17, 12), skin, [0, 1.58, 0]], [box(0.05, 0.05, 0.06), skin, [0, 1.56, 0.17]],
-      [ball(0.024, 6), '#17110d', [-0.06, 1.61, 0.152]], [ball(0.024, 6), '#17110d', [0.06, 1.61, 0.152]],
-    ]
-    if (keeper) torso.push([box(0.34, 0.62, 0.03), '#d9cba6', [0, 0.92, 0.255], [-0.09, 0, 0]], [ball(0.182, 12), hair, [0, 1.65, -0.035]], [ball(0.12, 8), hair, [0, 1.47, 0.1]])
-    else if (hero) {
-      const cape = ['#7d2b2b', '#2c4a6e', '#3f6140'][look % 3], steel = '#9aa4ab'
-      torso.push([tube(0.23, 0.29, 0.42, 10), steel, [0, 1.13, 0]], [ball(0.19, 12), steel, [0, 1.66, -0.02]], [box(0.05, 0.16, 0.36), cape, [0, 1.86, -0.03]], [box(0.42, 0.95, 0.04), cape, [0, 0.95, -0.27], [0.1, 0, 0]],
-        ...[-1, 1].map((i): Part => [ball(0.13, 9), steel, [i * 0.28, 1.36, 0]]), [box(0.06, 0.95, 0.03), '#c9d2d8', [0.05, 1.2, -0.34], [0, 0, 0.6]], [box(0.26, 0.05, 0.05), '#d9a441', [-0.16, 1.5, -0.34], [0, 0, 0.6]], [tube(0.02, 0.02, 0.2, 6), '#4a3020', [-0.22, 1.6, -0.34], [0, 0, 0.6]])
-    } else if (extra === 0) torso.push([cone(0.24, 0.42, 10), cloth, [0, 1.8, -0.04], [-0.12, 0, 0]], [tube(0.23, 0.25, 0.1, 10), cloth, [0, 1.42, 0]])
-    else if (extra === 1) torso.push([tube(0.3, 0.3, 0.025, 14), '#3a2a1c', [0, 1.7, 0]], [cone(0.17, 0.3, 10), '#3a2a1c', [0, 1.85, 0]])
-    else torso.push([ball(0.182, 12), hair, [0, 1.65, -0.035]])
-    if (!keeper && !hero && extra === 3) torso.push([ball(0.11, 8), hair, [0, 1.46, 0.1]])
-    if (!keeper && !hero && extra === 4) torso.push([box(0.3, 0.36, 0.16), '#6e5231', [0, 1.12, -0.28]])
-    this.body.add(mesh(torso))
-    for (const i of [-1, 1]) {
-      const leg = mesh([[tube(0.085, 0.075, 0.62, 8), '#3a2f28', [0, -0.31, 0]], [box(0.15, 0.1, 0.26), '#241a13', [0, -0.67, 0.04]]])
-      leg.position.set(i * 0.11, 0.72, 0)
-      const arm = mesh([[ball(0.085, 8), cloth, [0, -0.01, 0]], [tube(0.07, 0.055, 0.5, 8), cloth, [0, -0.24, 0]], [ball(0.065, 8), skin, [0, -0.52, 0]]])
-      arm.position.set(i * 0.27, 1.33, 0)
-      arm.rotation.z = i * 0.12
-      this.legs.push(leg)
-      this.arms.push(arm)
-      this.body.add(leg, arm)
-    }
     this.root.add(this.body)
-    const size = keeper ? 1 : 0.93 + (look % 17) / 120
-    this.body.scale.setScalar(size)
+    this.body.add(this.head)
+    if (kind === 'goblin') this.goblin(look)
+    else if (kind === 'golem') this.golem(look)
+    else this.human(look, kind)
   }
 
-  private limbs(leg: Part[], arm: Part[][], hip: [number, number], shoulder: [number, number]): void {
-    for (const i of [0, 1]) {
-      const side = i ? 1 : -1, l = mesh(leg.map(([g, ...rest]): Part => [g.clone(), ...rest])), a = mesh(arm[i])
-      l.position.set(side * hip[0], hip[1], 0)
-      a.position.set(side * shoulder[0], shoulder[1], 0)
-      this.legs.push(l)
-      this.arms.push(a)
-      this.body.add(l, a)
+  private human(look: number, kind: 'customer' | 'keeper' | 'hero'): void {
+    const keeper = kind === 'keeper', hero = kind === 'hero', at = (list: string[], n: number) => list[Math.floor(look / n) % list.length]
+    const skin = keeper ? '#d19c74' : at(SKIN, 1), cloth = keeper ? '#6b2b27' : hero ? '#4a4640' : at(CLOTH, 7), under = keeper ? '#cfc3a6' : at(CLOTH, 53), hair = keeper ? '#43281a' : at(HAIR, 61), extra = Math.floor(look / 311) % 5
+    const torso: Part[] = [
+      // A coat with a skirt, drawn in by a belt.
+      [turned([[0.001, 0.6], [0.262, 0.6], [0.268, 0.63], [0.232, 0.8], [0.196, 0.93], [0.212, 1.05], [0.236, 1.2], [0.228, 1.31], [0.17, 1.4], [0.085, 1.445], [0.001, 1.45]], 18, 0.78), cloth, [0, 0, 0]],
+      [turned([[0.21, 0.885], [0.218, 0.9], [0.216, 0.95], [0.206, 0.96]], 18, 0.8), LEATHER, [0, 0, 0]], [box(0.07, 0.065, 0.025), GOLD, [0, 0.922, 0.17]],
+      [tube(0.062, 0.075, 0.12, 12), skin, [0, 1.46, 0.005]], [turned([[0.115, 1.38], [0.128, 1.4], [0.1, 1.47], [0.082, 1.475]], 14, 0.9), under, [0, 0, 0.004]],
+      ...[1.04, 1.13, 1.22, 1.31].map((y, i): Part => [ball(0.012, 6), GOLD, [0, y, [0.166, 0.176, 0.181, 0.172][i]]]),
+    ]
+    const head = face(skin, hair, hair === HAIR[3])
+    if (keeper) {
+      torso.push([box(0.3, 0.5, 0.02), '#b8a988', [0, 0.77, 0.205], [-0.13, 0, 0]], [box(0.25, 0.24, 0.02), '#b8a988', [0, 1.13, 0.187]], [box(0.13, 0.09, 0.02), '#a39372', [0.03, 0.72, 0.226], [-0.13, 0, 0]], ...pair(i => [[box(0.022, 0.34, 0.012), '#a39372', [i * 0.115, 1.33, 0.14], [-0.5, 0, i * 0.14]]]))
+      torso.push([box(0.34, 0.02, 0.015), '#a39372', [0, 1.0, -0.165]], [box(0.05, 0.18, 0.012), '#a39372', [0.03, 0.9, -0.178], [0.1, 0, 0.15]])
+      head.push(...HAIRCUT[0](hair), ...BEARD(hair))
+    } else if (hero) {
+      const cape = ['#6d2626', '#28425f', '#385637'][look % 3]
+      torso.push(
+        [turned([[0.205, 0.98], [0.225, 1.02], [0.252, 1.18], [0.24, 1.32], [0.17, 1.41]], 18, 0.82), STEEL, [0, 0, 0]], [box(0.02, 0.3, 0.03), GOLD, [0, 1.18, 0.198]],
+        [turned([[0.09, 1.44], [0.2, 1.38], [0.25, 1.1], [0.32, 0.5], [0.3, 0.5], [0.23, 1.1], [0.18, 1.36]], 14, 0.45), cape, [0, 0, -0.16]],
+        ...pair(i => [[oval(0.105, 0.075, 0.11), STEEL, [i * 0.25, 1.37, 0]], [turned([[0.11, -0.02], [0.118, 0], [0.108, 0.012]], 12), GOLD, [i * 0.25, 1.35, 0], [0, 0, i * -0.35]], [turned([[0.1, 0.92], [0.14, 0.72], [0.12, 0.7]], 8, 0.6), STEEL, [i * 0.12, 0, 0.03]]]),
+        [box(0.055, 0.9, 0.02), '#c9d2d8', [0.05, 1.12, -0.36], [0, 0, 0.6]], [box(0.24, 0.04, 0.04), GOLD, [-0.2, 1.49, -0.36], [0, 0, 0.6]], [tube(0.018, 0.018, 0.18, 8), LEATHER, [-0.26, 1.58, -0.36], [0, 0, 0.6]], [ball(0.03, 8), GOLD, [-0.32, 1.66, -0.36]])
+      head.push([dome(0.187, 1.6), STEEL, [0, 0.025, -0.012]], [turned([[0.186, -0.01], [0.194, 0], [0.188, 0.035]], 18), GOLD, [0, 0.02, -0.012]], [box(0.026, 0.13, 0.018), STEEL, [0, 0.0, 0.18]], [box(0.028, 0.12, 0.3), cape, [0, 0.215, -0.03]], [box(0.028, 0.1, 0.12), cape, [0, 0.15, -0.19], [0.5, 0, 0]], [turned([[0.175, -0.13], [0.185, 0.02]], 18), STEEL, [0, 0, -0.03]])
+      head.splice(1, 1)
+    } else {
+      if (extra === 0) { head.push([turned([[0.18, -0.12], [0.2, 0.02], [0.17, 0.16], [0.09, 0.27], [0.02, 0.38], [0.001, 0.4]].map(([a, b]): [number, number] => [a, b]), 16), cloth, [0, 0.045, -0.075], [-0.52, 0, 0]], [oval(0.15, 0.16, 0.09), cloth, [0, -0.06, -0.1]], [oval(0.13, 0.05, 0.06), hair, [0, 0.12, 0.085], [0.5, 0, 0]]); torso.push([turned([[0.24, 1.31], [0.255, 1.35], [0.17, 1.44], [0.1, 1.48]], 16, 0.85), cloth, [0, 0, 0]]) }
+      else if (extra === 1) head.push(...HAIRCUT[look % 3](hair), [turned([[0.15, 0.075], [0.3, 0.07], [0.305, 0.082], [0.16, 0.1], [0.145, 0.2], [0.09, 0.31], [0.03, 0.4], [0.001, 0.41]], 20), '#33251a', [0, 0.025, -0.02], [-0.1, 0, 0]], [turned([[0.158, 0.1], [0.162, 0.115], [0.153, 0.145]], 18), '#7a3b2a', [0, 0.025, -0.02], [-0.1, 0, 0]])
+      else head.push(...HAIRCUT[Math.floor(look / 17) % 3](hair))
+      if (extra === 3 || look % 7 === 0) head.push(...BEARD(hair))
+      if (extra === 4) torso.push([box(0.3, 0.34, 0.15), '#5e4629', [0, 1.14, -0.25]], [box(0.31, 0.12, 0.17), '#6e5231', [0, 1.27, -0.25]], [tube(0.06, 0.06, 0.36, 10), '#6b5f45', [0, 1.4, -0.25], [0, 0, 1.57]], ...pair(i => [[box(0.03, 0.36, 0.015), LEATHER, [i * 0.12, 1.21, 0.165]]]))
+      if (look % 5 === 1) torso.push([oval(0.055, 0.07, 0.04), '#6e5231', [0.17, 0.85, 0.11]])
+      if (look % 4 === 2) torso.push([turned([[0.245, 0.62], [0.266, 0.606], [0.272, 0.64], [0.262, 0.66]], 18, 0.79), GOLD === under ? cloth : under, [0, 0, 0]])
     }
-    this.root.add(this.body)
+    this.body.add(mesh(torso))
+    this.head.position.set(0, 1.615, 0.012)
+    this.head.add(mesh(head))
+    const sleeve = hero ? STEEL : cloth
+    this.limbs('legs', 0.095, 0.74, 0.34, () => [[[turned([[0.05, -0.36], [0.066, -0.34], [0.09, 0], [0.001, 0.02]], 10), '#372c25', [0, 0, 0]]], [[turned([[0.05, -0.27], [0.074, -0.24], [0.072, -0.03], [0.055, 0.02]], 10), BOOT, [0, 0, 0]], [turned([[0.074, -0.06], [0.086, -0.05], [0.082, -0.005], [0.07, 0]], 10), LEATHER, [0, 0, 0]], [oval(0.062, 0.05, 0.12), BOOT, [0, -0.33, 0.045]], [box(0.115, 0.03, 0.225), '#17100b', [0, -0.363, 0.043]]]])
+    this.limbs('arms', 0.245, 1.355, 0.27, () => [
+      [[turned([[0.05, -0.29], [0.06, -0.26], [0.08, -0.05], [0.065, 0.04], [0.001, 0.07]], 12), cloth, [0, 0, 0]]],
+      [[turned([[0.052, -0.2], [0.056, -0.19], [0.058, -0.02], [0.03, 0.03]], 10), sleeve, [0, 0, 0]], [turned([[0.05, -0.215], [0.068, -0.21], [0.07, -0.165], [0.056, -0.155]], 10), hero ? GOLD : under, [0, 0, 0]], [oval(0.036, 0.055, 0.045), skin, [0, -0.25, 0.004]], [oval(0.014, 0.034, 0.016), skin, [0, -0.24, 0.045], [-0.4, 0, 0]]],
+    ])
+    if (!keeper) this.body.scale.setScalar(0.94 + (look % 17) / 140)
+  }
+
+  /** Two jointed limbs: `make` gives the upper and lower parts for each side. */
+  private limbs(which: 'legs' | 'arms', across: number, up: number, long: number, make: (i: number) => [Part[], Part[]]): void {
+    for (const i of [-1, 1]) {
+      const root = new Group(), [upper, lower] = make(i).map(mesh)
+      root.position.set(i * across, up, 0)
+      lower.position.y = -long
+      root.add(upper, lower)
+      this[which].push({ root, lower })
+      this.body.add(root)
+    }
   }
   private goblin(look: number): void {
-    const skin = ['#6f9a4a', '#7fa653', '#5d8a56', '#8a9a48'][look % 4], cloth = ['#6b4a2c', '#5b3a4f', '#3d5461', '#73413a', '#6a6236'][Math.floor(look / 5) % 5]
+    const skin = ['#67883f', '#768f48', '#567a4c', '#7f8a42'][look % 4], dark = ['#4f6b30', '#5a7037', '#41603b', '#636c33'][look % 4], cloth = ['#5e432b', '#523547', '#37494f', '#673a34', '#5d5630'][Math.floor(look / 5) % 5], patch = ['#7a6a3f', '#54504a', '#6b4a2c'][Math.floor(look / 3) % 3]
     this.body.add(mesh([
-      [tube(0.15, 0.21, 0.38, 9), cloth, [0, 0.56, 0]], [tube(0.215, 0.215, 0.05, 9), '#33241a', [0, 0.46, 0]], [ball(0.19, 11), skin, [0, 0.92, 0.02]],
-      [cone(0.045, 0.17, 7), skin, [0, 0.9, 0.24], [1.7, 0, 0]],
-      ...[-1, 1].flatMap((i): Part[] => [[cone(0.07, 0.3, 5), skin, [i * 0.27, 0.97, -0.02], [0, 0, i * -1.25]], [ball(0.038, 7), '#ffe07a', [i * 0.075, 0.97, 0.165]], [ball(0.017, 6), '#17110d', [i * 0.075, 0.97, 0.198]]]),
-      ...(look % 3 ? [[cone(0.17, 0.26, 8), cloth, [0, 1.13, -0.02], [-0.15, 0, 0]] as Part] : []),
+      [turned([[0.001, 0.32], [0.225, 0.32], [0.23, 0.35], [0.2, 0.45], [0.205, 0.55], [0.18, 0.68], [0.12, 0.76], [0.001, 0.78]], 14, 0.88), cloth, [0, 0, 0]],
+      [turned([[0.206, 0.43], [0.216, 0.44], [0.214, 0.485], [0.204, 0.49]], 14, 0.9), LEATHER, [0, 0, 0]], [box(0.055, 0.055, 0.02), GOLD, [0, 0.462, 0.19]], [box(0.1, 0.09, 0.012), patch, [0.09, 0.57, 0.165], [0, 0.4, 0.15]],
+      [oval(0.05, 0.06, 0.035), patch, [-0.18, 0.41, 0.08]], [turned([[0.15, 0.68], [0.17, 0.7], [0.1, 0.79]], 12), patch, [0, 0, 0]],
     ]))
-    const arm = (): Part[] => [[tube(0.045, 0.035, 0.34, 7), skin, [0, -0.16, 0]], [ball(0.05, 7), skin, [0, -0.35, 0]]]
-    this.limbs([[tube(0.055, 0.045, 0.32, 7), skin, [0, -0.16, 0]], [box(0.11, 0.06, 0.2), '#4a3020', [0, -0.35, 0.04]]], [arm(), arm()], [0.09, 0.38], [0.2, 0.7])
+    this.head.position.set(0, 0.93, 0.02)
+    this.head.add(mesh([
+      [oval(0.192, 0.16, 0.168, 16), skin, [0, 0, 0]], [oval(0.12, 0.075, 0.1), skin, [0, -0.1, 0.06]], [cone(0.036, 0.2, 9), dark, [0, -0.022, 0.24], [1.85, 0, 0]], [ball(0.034, 8), skin, [0, -0.004, 0.165]],
+      [box(0.13, 0.009, 0.012), '#2c1a16', [0, -0.092, 0.157]], ...pair((i): Part[] => [
+        [cone(0.075, 0.33, 7), skin, [i * 0.29, 0.05, -0.02], [0, 0, i * -1.2]], [cone(0.045, 0.24, 6), '#8f6a55', [i * 0.27, 0.045, 0.018], [0, 0, i * -1.2]],
+        [ball(0.042, 10), '#ffe07a', [i * 0.075, 0.035, 0.133]], [ball(0.018, 8), INK, [i * 0.073, 0.033, 0.165]], [box(0.085, 0.022, 0.03), dark, [i * 0.076, 0.079, 0.142], [0, i * 0.3, i * 0.24]], [cone(0.012, 0.035, 5), '#efe6cc', [i * 0.045, -0.077, 0.163]],
+      ]),
+      ...(look % 3 ? [[turned([[0.17, 0.08], [0.182, 0.09], [0.165, 0.15], [0.09, 0.26], [0.025, 0.36], [0.001, 0.37]], 12), cloth, [0, -0.005, -0.015], [-0.22, 0, 0.1]], [turned([[0.176, 0.082], [0.192, 0.09], [0.186, 0.12], [0.17, 0.125]], 12), patch, [0, -0.005, -0.015], [-0.22, 0, 0.1]]] as Part[] : [[cone(0.03, 0.14, 5), '#2a1d17', [0, 0.19, -0.02], [-0.3, 0, 0]], [cone(0.025, 0.11, 5), '#2a1d17', [0.03, 0.18, -0.05], [-0.5, 0, -0.4]]] as Part[]),
+    ]))
+    this.limbs('legs', 0.09, 0.38, 0.16, () => [[[tube(0.06, 0.045, 0.18, 9), '#4a3a2a', [0, -0.08, 0]]], [[tube(0.045, 0.036, 0.16, 9), skin, [0, -0.07, 0]], [oval(0.055, 0.04, 0.105), '#3d2b1d', [0, -0.185, 0.04]], [cone(0.025, 0.07, 6), '#3d2b1d', [0, -0.165, 0.15], [1, 0, 0]]]])
+    this.limbs('arms', 0.195, 0.7, 0.17, () => [[[turned([[0.04, -0.18], [0.045, -0.17], [0.06, -0.02], [0.001, 0.045]], 10), cloth, [0, 0, 0]]], [[tube(0.034, 0.03, 0.17, 8), skin, [0, -0.07, 0]], [turned([[0.034, -0.14], [0.046, -0.13], [0.044, -0.1], [0.032, -0.09]], 9), LEATHER, [0, 0, 0]], [oval(0.034, 0.045, 0.036), skin, [0, -0.185, 0]], ...[-1, 0, 1].map((k): Part => [cone(0.011, 0.055, 5), dark, [k * 0.019, -0.235, 0.006], [3.14, 0, 0]])]])
   }
   private golem(look: number): void {
-    const stone = ['#75716a', '#6d6f76', '#7b6c5b'][look % 3], dark = '#4d4a47', ember = '#ffb347'
+    const stone = ['#6d6962', '#62656d', '#726353'][look % 3], dark = '#474441', ember = '#ffb347', moss = '#4b5a33'
     this.body.add(mesh([
-      [box(0.78, 0.7, 0.5), stone, [0, 1.3, 0]], [box(0.6, 0.3, 0.42), dark, [0, 0.86, 0]], [box(0.42, 0.34, 0.38), stone, [0, 1.84, 0.04]], [box(0.46, 0.08, 0.42), dark, [0, 1.98, 0.03]],
-      [box(0.07, 0.05, 0.02), ember, [-0.1, 1.86, 0.235]], [box(0.07, 0.05, 0.02), ember, [0.1, 1.86, 0.235]], [rock(0.12), ember, [0, 1.36, 0.23]], [rock(0.17), dark, [-0.36, 1.62, -0.05]], [rock(0.2), dark, [0.37, 1.62, 0]],
-      [tube(0.07, 0.09, 0.4, 7), dark, [0.22, 1.85, -0.25]],
+      [box(0.8, 0.68, 0.52), stone, [0, 1.3, 0]], [box(0.68, 0.2, 0.46), dark, [0, 0.99, 0]], [box(0.52, 0.26, 0.4), stone, [0, 0.82, 0]], [box(0.62, 0.16, 0.44), dark, [0, 1.65, -0.02]],
+      ...pair(i => [[rock(0.2), dark, [i * 0.4, 1.6, -0.03], [0.4, i, 0]], [oval(0.13, 0.05, 0.12), moss, [i * 0.38, 1.755, -0.04]], [box(0.022, 0.3, 0.02), ember, [i * 0.17, 1.27, 0.255], [0, 0, i * 0.5]]]),
+      [rock(0.115), ember, [0, 1.37, 0.23]], [tube(0.15, 0.15, 0.05, 8), '#7d858b', [0, 1.37, 0.255], [1.57, 0, 0]], [rock(0.095), ember, [0, 1.37, 0.27]],
+      [tube(0.07, 0.09, 0.42, 9), '#7d858b', [0.22, 1.82, -0.25]], [tube(0.088, 0.088, 0.05, 9), '#7d858b', [0.22, 2, -0.25]], [oval(0.2, 0.05, 0.12), moss, [-0.14, 1.64, 0.13]], [box(0.5, 0.3, 0.12), dark, [0, 1.35, -0.29]],
     ]))
-    const arm = (): Part[] => [[box(0.22, 0.4, 0.24), stone, [0, -0.2, 0]], [box(0.26, 0.42, 0.28), dark, [0, -0.6, 0]]]
-    this.limbs([[box(0.24, 0.62, 0.28), stone, [0, -0.3, 0]], [box(0.3, 0.12, 0.4), dark, [0, -0.64, 0.04]]], [arm(), arm()], [0.19, 0.7], [0.52, 1.56])
+    this.head.position.set(0, 1.86, 0.05)
+    this.head.add(mesh([
+      [box(0.4, 0.3, 0.36), stone, [0, 0, 0]], [box(0.46, 0.1, 0.42), dark, [0, 0.13, 0]], [box(0.3, 0.1, 0.32), dark, [0, -0.15, 0.03]], [oval(0.17, 0.035, 0.14), moss, [0.05, 0.185, -0.03]],
+      ...pair(i => [[box(0.09, 0.045, 0.03), ember, [i * 0.095, 0.035, 0.178]], [box(0.13, 0.04, 0.05), dark, [i * 0.095, 0.08, 0.185], [0, 0, i * 0.18]]]), [box(0.2, 0.02, 0.02), INK, [0, -0.085, 0.178]],
+    ]))
+    this.limbs('legs', 0.19, 0.7, 0.32, () => [[[box(0.26, 0.36, 0.3), stone, [0, -0.14, 0]]], [[box(0.24, 0.3, 0.27), dark, [0, -0.13, 0]], [box(0.32, 0.12, 0.42), stone, [0, -0.32, 0.04]]]])
+    this.limbs('arms', 0.52, 1.56, 0.4, i => [[[box(0.22, 0.42, 0.25), stone, [0, -0.18, 0]]], [[rock(0.12), dark, [0, 0, 0]], [box(0.27, 0.32, 0.29), stone, [0, -0.2, 0]], [box(0.03, 0.18, 0.02), ember, [i * 0.05, -0.2, 0.147]], [box(0.29, 0.14, 0.31), dark, [0, -0.41, 0]]]])
   }
 
   /** speed in metres per second of real time. */
   animate(dt: number, speed: number, carrying: boolean, working = false, limp = false): void {
+    this.clock += dt
     this.pace += (Math.min(1, speed / 2.2) - this.pace) * Math.min(1, dt * 10)
     this.hold += ((carrying ? 1 : 0) - this.hold) * Math.min(1, dt * 12)
     this.stride += dt * Math.min(speed, 8) * 3.1
-    const swing = Math.sin(this.stride) * 0.75 * this.pace
-    this.legs.forEach((l, i) => { l.rotation.x = i ? swing : -swing })
-    this.arms.forEach((a, i) => { a.rotation.x = (i ? -swing : swing) * 0.8 * (1 - this.hold) - 1.25 * this.hold })
-    if (working) this.arms[1].rotation.x = -1.3 + Math.sin(performance.now() * 0.011 + this.work) * 0.75
+    const { pace, hold, clock } = this, still = 1 - pace
+    this.legs.forEach(({ root, lower }, i) => {
+      const at = this.stride + (i ? 0 : Math.PI)
+      root.rotation.x = -Math.sin(at) * 0.62 * pace
+      // The knee folds as the foot swings forward, and only then.
+      lower.rotation.x = (0.12 + Math.max(0, Math.cos(at)) * 0.95) * pace
+    })
+    this.arms.forEach(({ root, lower }, i) => {
+      const swing = Math.sin(this.stride + (i ? Math.PI : 0)) * -0.6 * pace
+      root.rotation.x = (swing + Math.sin(clock * 1.3 + i) * 0.03 * still) * (1 - hold) - 0.55 * hold
+      root.rotation.z = (i ? 1 : -1) * (0.13 - 0.06 * hold)
+      lower.rotation.x = (-0.22 - 0.45 * pace) * (1 - hold) - 0.95 * hold
+    })
+    if (working) { const hit = Math.sin(performance.now() * 0.011 + this.work); this.arms[1].root.rotation.x = -0.75 + hit * 0.5; this.arms[1].lower.rotation.x = -0.75 + hit * 0.35 }
     // A bad leg: one hip drops with every other step, and they lean on it standing still.
-    this.body.rotation.z = limp ? 0.07 + Math.max(0, Math.sin(this.stride)) * 0.16 * this.pace : 0
-    if (limp) this.legs[0].rotation.x *= 0.35
-    this.body.position.y = Math.abs(Math.cos(this.stride)) * 0.045 * this.pace
+    this.body.rotation.z = limp ? 0.07 + Math.max(0, Math.sin(this.stride)) * 0.16 * pace : Math.sin(this.stride) * 0.022 * pace
+    if (limp) this.legs[0].root.rotation.x *= 0.35
+    this.body.rotation.x = 0.05 * pace
+    // Standing still they breathe and look about.
+    this.body.position.y = Math.abs(Math.cos(this.stride)) * 0.04 * pace + Math.sin(clock * 1.7) * 0.004 * still
+    this.head.rotation.y = (Math.sin(clock * 0.37) * 0.3 + Math.sin(clock * 0.91 + this.work) * 0.16) * still
+    this.head.rotation.x = Math.sin(clock * 0.53) * 0.05 + (working ? 0.25 : 0)
   }
   turn(dx: number, dz: number, dt: number): void {
     if (!dx && !dz) return

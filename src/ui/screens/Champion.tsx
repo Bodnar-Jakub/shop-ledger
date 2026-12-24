@@ -6,7 +6,7 @@ import { CHAINS } from '../../sim/missions'
 import { dayOf } from '../../sim/state'
 import { available } from '../../sim/stock'
 import type { GameState } from '../../sim/types'
-import { forDays, gold, left, name, percent, signed, title } from '../format'
+import { forDays, gold, left, name, percent, sign, signed, tint, title } from '../format'
 import { send, show, ui, useUi } from '../store'
 
 export function Champion({ s }: { s: GameState }) {
@@ -19,7 +19,7 @@ export function Champion({ s }: { s: GameState }) {
     <section class="card">
       <div class="tabs small">{s.champions.map(c => <button key={c.id} class={c.id === hero.id ? 'on' : ''} onClick={() => { ui.hero = c.id; redraw(n => n + 1) }}>{c.name}</button>)}</div>
       <dl class="facts"><dt>Level</dt><dd>{hero.level}</dd><dt>Power</dt><dd>{power(hero)}</dd><dt>Status</dt>
-        <dd>{hero.status === 'ready' ? 'Ready' : hero.status === 'away' ? `On a mission, back in ${left(hero.until - s.tick)}` : <span class="neg">Hurt, ready in {left(hero.until - s.tick)}</span>}</dd></dl>
+        <dd>{hero.status === 'ready' ? <span class="pos">Ready</span> : hero.status === 'away' ? `On a mission, back in ${left(hero.until - s.tick)}` : <span class="neg">Hurt, ready in {left(hero.until - s.tick)}</span>}</dd></dl>
       {Object.entries(SLOTS).map(([category, slots]) => {
         const worn = hero.gear.filter(g => byId(g).category === category)
         const options = gear.filter(i => i.category === category).sort((a, b) => gearPower(b.id) - gearPower(a.id))
@@ -46,8 +46,8 @@ function MissionCard({ s, m, hero, ready }: { s: GameState; m: Mission; hero: st
   return <article class={m.chain ? 'card story' : 'card'}>
     <h3>{m.name} {m.chain ? <small>Story: {CHAINS.find(c => c.id === m.chain)!.name}</small> : <small>{m.contact ? 'May bring a trade contact. ' : ''}Leaves the board in {left(m.endsAt - s.tick)}</small>}</h3>
     <p>{m.text}</p>
-    {m.options && <div class="choices">{m.options.map((o, i) => <button key={i} class={m.chosen === i ? 'on' : ''} aria-pressed={m.chosen === i} onClick={() => send({ type: 'chooseMission', mission: m.id, option: i })}>{o.label}<small>{o.risk > 0 ? `riskier (+${o.risk})` : o.risk < 0 ? `safer (${o.risk})` : 'same risk'}, reward x{o.reward}{o.items ? ' and something rare' : ''}{o.contact ? ' and a contact' : ''}</small></button>)}</div>}
-    <dl class="facts wide"><dt>Success</dt><dd><b>{percent(f.chance)}</b></dd><dt>Expected value</dt><dd><b class={f.expectedValue < 0 ? 'neg' : 'pos'}>{signed(f.expectedValue)}</b></dd><dt>Supplies</dt><dd>{gold(f.cost)}</dd><dt>Away for</dt><dd>{forDays(f.days)}</dd></dl>
+    {m.options && <div class="choices">{m.options.map((o, i) => <button key={i} class={m.chosen === i ? 'on' : ''} aria-pressed={m.chosen === i} onClick={() => send({ type: 'chooseMission', mission: m.id, option: i })}>{o.label}<small><span class={sign(-o.risk)}>{o.risk > 0 ? `riskier (+${o.risk})` : o.risk < 0 ? `safer (${o.risk})` : 'same risk'}</span>, reward x{o.reward}{o.items ? ' and something rare' : ''}{o.contact ? ' and a contact' : ''}</small></button>)}</div>}
+    <dl class="facts wide"><dt>Success</dt><dd><b class={tint(f.chance, 0.65, 0.4)}>{percent(f.chance)}</b></dd><dt>Expected value</dt><dd><b class={sign(f.expectedValue)}>{signed(f.expectedValue)}</b></dd><dt>Supplies</dt><dd>{gold(f.cost)}</dd><dt>Away for</dt><dd>{forDays(f.days)}</dd></dl>
     <p class="hint">{f.risks.join('. ')}.</p>
     <button class="primary" aria-label={`Send on ${m.name}`} disabled={!ready || undecided} onClick={() => send({ type: 'sendMission', champion: hero, mission: m.id })}>{undecided ? 'Choose an approach first' : ready ? 'Send' : 'Not available'}</button>
   </article>

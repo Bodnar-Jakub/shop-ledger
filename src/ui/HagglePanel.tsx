@@ -6,7 +6,7 @@ import { suggested, worthWith } from '../sim/shop'
 import { available, avgCost } from '../sim/stock'
 import type { GameState } from '../sim/types'
 import { Draft } from './fields'
-import { gold, name } from './format'
+import { gold, name, sign, signed, tint } from './format'
 import type { HaggleCommand } from '../sim/haggle'
 import { notify, send as sendCommand } from './store'
 
@@ -31,14 +31,15 @@ export function HagglePanel({ s, h }: { s: GameState; h: Haggle }) {
   const [extra, setExtra] = useState('')
   useEffect(() => { setPrice(String(suggested(s, h, bonus))) }, [h.id, h.offer])
   const extras = ITEMS.filter(i => i.id !== h.item && available(s, i.id) > 0 && marketPrice(s, i.id) <= market)
+  const paid = avgCost(s, h.item) + (h.bundle ? avgCost(s, h.bundle) : 0)
   const counter = () => send({ type: 'haggleCounter', id: h.id, price: price as never })
   return (
     <div class="haggle">
       <blockquote>“{h.reply}”</blockquote>
       <dl class="facts">
         <dt>Clue</dt><dd>{h.clue}</dd>
-        <dt>Patience</dt><dd aria-label={`${h.patience} left`}>{'●'.repeat(h.patience)}{'○'.repeat(Math.max(0, 3 - h.patience))}</dd>
-        {selling && <><dt>You paid</dt><dd>{gold(avgCost(s, h.item))}</dd></>}
+        <dt>Patience</dt><dd class={tint(h.patience, 3, 1)} aria-label={`${h.patience} left`}>{'●'.repeat(h.patience)}{'○'.repeat(Math.max(0, 3 - h.patience))}</dd>
+        {selling && <><dt>You paid</dt><dd>{gold(paid)}</dd><dt>If you accept</dt><dd><b class={sign(h.offer - paid)}>{signed(h.offer - paid)}</b> profit</dd></>}
         <dt>Price tag</dt><dd>{gold(tag)}</dd>
         <dt>Market</dt><dd>about {gold(marketPrice(s, h.item))}{bonus > 0 && `, or ${gold(market)} for work this fine`}</dd>
         {h.bundle && <><dt>Added</dt><dd>{name(h.bundle)}</dd></>}

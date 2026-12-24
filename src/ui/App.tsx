@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
 import { netByDay } from '../sim/reports'
+import { FEATS } from '../sim/feats'
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import { Draft } from './fields'
@@ -8,6 +9,7 @@ import { Guide } from './Guide'
 import { Hud, TopBar } from './Hud'
 import { Log } from './Log'
 import { Menu } from './Menus'
+import { Achievements } from './screens/Achievements'
 import { Cellar } from './screens/Cellar'
 import { Champion } from './screens/Champion'
 import { Deals } from './screens/Deals'
@@ -18,15 +20,14 @@ import { Prices } from './screens/Prices'
 import { Reports } from './screens/Reports'
 import { Settings, Slots } from './screens/Settings'
 import { Upgrades } from './screens/Upgrades'
-import { capture, changed, close, leave, listSaves, load, notify, SCREENS, show, start, ui, useUi, view } from './store'
+import { capture, changed, close, leave, listSaves, load, notify, PAGE_KEYS, SCREENS, show, start, ui, useUi, view } from './store'
 import { World } from './World'
 
-const VIEWS = { Goods, Prices, Helpers, Upgrades, Market, Reports, Deals, Champion, Cellar, Settings }
+const VIEWS = { Goods, Prices, Helpers, Upgrades, Market, Reports, Deals, Champion, Cellar, Settings, Achievements }
 
-/** Software drawing goes by a few well-known names. */
 let slow: boolean | null = null
 function slowGraphics(): boolean {
-  if (slow === null && view.current) slow = /swiftshader|llvmpipe|basic render|software/i.test(view.current.card())
+  if (slow === null && view.current) slow = view.current.software()
   return !!slow
 }
 
@@ -48,7 +49,7 @@ function Ending({ s }: { s: GameState }) {
   if (s.campaign.mode === 'bankrupt') return <div class="veil"><div class="card" role="dialog" aria-label="Bankrupt"><h2>The shop has closed</h2><p>You lasted {dayOf(s.tick)} days and still owed {gold(s.campaign.debtLeft)}. Load an earlier save, or start again.</p><Slots playing={false} /><button class="primary" onClick={leave}>Return to title</button></div></div>
   if (s.campaign.mode === 'endless' && !wonSeen) {
     const net = netByDay(s), best = net.reduce((a, d) => (d.net > a.net ? d : a)), w = s.world!
-    const facts: [string, string][] = [['Profit in all', gold(net.reduce((a, d) => a + d.net, 0))], ['Best day', `Day ${best.day}, ${gold(best.net)}`], ['Upgrades bought', String(s.upgrades.length)], ['Helpers', String(w.helpers.length)], ['Goods crafted', String(s.crafted)], ['Fed to the cellar', String(Object.values(w.cellar.record).reduce((a, r) => a + r!.fed, 0))]]
+    const facts: [string, string][] = [['Profit in all', gold(net.reduce((a, d) => a + d.net, 0))], ['Best day', `Day ${best.day}, ${gold(best.net)}`], ['Upgrades bought', String(s.upgrades.length)], ['Helpers', String(w.helpers.length)], ['Goods crafted', String(s.crafted)], ['Achievements', `${Object.keys(w.feats).length} of ${FEATS.length}`], ['Fed to the cellar', String(Object.values(w.cellar.record).reduce((a, r) => a + r!.fed, 0))]]
     return <div class="veil"><div class="card" role="dialog" aria-label="Debt paid"><h2>The debt is gone</h2><p>It took you {dayOf(s.campaign.finishedAt ?? s.tick)} days. The shop is truly yours, and you can keep playing for as long as you like.</p><dl class="facts">{facts.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl><button class="primary" onClick={() => { ui.wonSeen = true; capture(); changed() }}>Keep playing</button></div></div>
   }
   return null
@@ -58,14 +59,15 @@ function Ledger({ s }: { s: GameState }) {
   const { screen } = useUi()
   const View = VIEWS[screen]
   return <div class="book" role="dialog" aria-label="Ledger">
-    <nav class="tabs" aria-label="Pages">{SCREENS.map((x, i) => <button key={x} class={x === screen ? 'on' : ''} aria-current={x === screen ? 'page' : undefined} onClick={() => show(x)}><kbd>{(i + 1) % 10}</kbd> {x}</button>)}<button class="shut" onClick={close}><kbd>Tab</kbd> Close</button></nav>
-    <div class="pages"><div class="view" key={screen}><View s={s} /></div>{screen !== 'Settings' && <Log s={s} />}</div>
+    <nav class="tabs" aria-label="Pages">{SCREENS.map((x, i) => <button key={x} class={x === screen ? 'on' : ''} aria-current={x === screen ? 'page' : undefined} onClick={() => show(x)}><kbd>{PAGE_KEYS[i]}</kbd> {x}</button>)}<button class="shut" onClick={close}><kbd>Tab</kbd> Close</button></nav>
+    <div class="pages"><div class="view" key={screen}><View s={s} /></div>{screen !== 'Settings' && screen !== 'Achievements' && <Log s={s} />}</div>
   </div>
 }
 
 export function App() {
-  const { game: s, panel, notice, noGraphics } = useUi()
+  const { game: s, panel, notice, noGraphics, options, fps } = useUi()
   return <>
+    {options.fps && <div class="fps" data-testid="fps">{fps} fps</div>}
     <World />
     {s && !noGraphics ? <div class="game">
       <TopBar s={s} />

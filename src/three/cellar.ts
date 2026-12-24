@@ -2,6 +2,7 @@ import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometr
 import type { Outcome } from '../sim/cellar'
 import { HATCH, type Point } from '../sim/layout'
 import { box, build, hatch, type Part } from './models'
+import { glow } from './textures'
 
 const MID: Point = [(HATCH.x0 + HATCH.x1) / 2, (HATCH.z0 + HATCH.z1) / 2]
 const WIDE = HATCH.x1 - HATCH.x0, DEEP = HATCH.z1 - HATCH.z0
@@ -57,7 +58,7 @@ export class CellarView {
       this.root.add(g)
       this.pairs.push({ root: g, eyes, x, z, shy: size < 0.05 ? 1 : 0, next: 1 + Math.random() * 3, open: size < 0.05 ? 0 : 1 })
     }
-    this.sparks = new Points(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(SPARKS * 3).fill(-9), 3)), new PointsMaterial({ size: 0.05, transparent: true, depthWrite: false, blending: AdditiveBlending }))
+    this.sparks = new Points(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(SPARKS * 3).fill(-9), 3)), new PointsMaterial({ map: glow(), size: 0.11, transparent: true, depthWrite: false, blending: AdditiveBlending }))
     this.sparks.frustumCulled = false
     this.sparks.visible = false
     this.root.add(this.sparks)
