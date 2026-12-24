@@ -34,7 +34,7 @@ test('loading another save keeps the game that was open', async () => {
   const { app, page } = await launch(data)
   await page.getByRole('button', { name: /^Continue/ }).click()
   await page.keyboard.press('Tab')
-  await page.keyboard.press('Digit7')
+  await page.keyboard.press('Digit0')
   await page.getByRole('button', { name: 'Load slot 2' }).click()
   await page.getByText('Day 6').first().waitFor()
   expect(saved('backup').seed).toBe(1)

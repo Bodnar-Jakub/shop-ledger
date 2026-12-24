@@ -117,6 +117,11 @@ export const lantern = () => build([[tube(0.09, 0.11, 0.03, 8), '#2b2420', [0, -
 export const flame = () => build([[ball(0.05, 8), '#ffffff', [0, -0.05, 0]], [cone(0.045, 0.12, 8), '#ffffff', [0, 0.02, 0]]])
 /** A nailed-up doorway: rooms that open later. */
 export const boarded = () => build([[box(1.2, 2.1, 0.08), '#22170e', [0, 1.05, 0]], ...[0.4, 0.95, 1.5, 1.9].map((y, i): Part => [box(1.5, 0.17, 0.05), i % 2 ? '#7b5430' : '#6a4626', [0, y, 0.07], [0, 0, (i % 2 ? 1 : -1) * 0.09]])])
+/** The notice board, with a sheet of paper for each open deal. */
+export const board = (papers: number) => build([
+  [box(1.5, 0.95, 0.05), '#6b4a2c', [0, 1.6, 0]], ...[-1, 1].flatMap((i): Part[] => [[box(1.62, 0.08, 0.09), DARK, [0, 1.6 + i * 0.5, 0]], [box(0.08, 1.08, 0.09), DARK, [i * 0.78, 1.6, 0]]]),
+  ...Array.from({ length: Math.min(6, papers) }, (_, i): Part[] => { const x = -0.48 + (i % 3) * 0.48, y = 1.82 - Math.floor(i / 3) * 0.44, turn = ((i * 37) % 7 - 3) * 0.04; return [[box(0.3, 0.36, 0.012), ['#e6d9b4', '#d9c79a', '#efe6cc'][i % 3], [x, y, 0.035], [0, 0, turn]], [ball(0.018, 6), '#b8402f', [x, y + 0.15, 0.05]]] }).flat(),
+])
 export const hatch = () => build([[box(1.3, 0.06, 1.1), '#3f2a18', [0, 0.03, 0]], [box(1.1, 0.05, 0.2), '#6d4828', [0, 0.08, -0.25]], [box(1.1, 0.05, 0.2), '#6d4828', [0, 0.08, 0.1], [0, 0.1, 0]], [ring(0.08, 0.014), IRON, [0, 0.1, 0.38], [1.57, 0, 0]]])
 export const forge = () => build([
   [box(1.7, 0.85, 1), '#59524c', [0, 0.42, 0]], [box(1.5, 0.12, 0.8), '#2a2421', [0, 0.88, 0]], [box(1.8, 0.7, 0.5), '#4c4641', [0, 2, -0.22]], [box(1.1, 1.2, 0.45), '#443e3a', [0, 2.8, -0.22]],

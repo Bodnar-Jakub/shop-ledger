@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { MILESTONES, nextPayment } from '../../sim/campaign'
 import { dailyBills, interest, loanLimit, rent } from '../../sim/costs'
-import { ALL_UPGRADES, HELP_UPGRADES, SHOP_UPGRADES, type ShopUpgrade } from '../../sim/shop'
+import { ALL_UPGRADES, HELP_UPGRADES, LUCK_UPGRADES, SHOP_UPGRADES, type ShopUpgrade } from '../../sim/shop'
 import type { GameState } from '../../sim/types'
 import { Draft } from '../fields'
 import { gold } from '../format'
@@ -21,6 +21,7 @@ export function Upgrades({ s }: { s: GameState }) {
   return <div class="cards">
     <List s={s} title="Helpers and workshop" all={HELP_UPGRADES} />
     <List s={s} title="Shop" all={SHOP_UPGRADES} />
+    <List s={s} title="Cellar, champion and deals" all={LUCK_UPGRADES} />
     <div class="stack">
       <section class="card"><h3>Inherited debt</h3>{s.campaign.debtLeft ? <><p>Milestone {s.campaign.milestone + 1} of {MILESTONES.length}: <b>{gold(due)}</b> to go. Each one brings a trade contact, which lowers supplier prices. With Caravan suppliers it also opens rarer goods.</p>
         <div class="row"><Draft label="Amount to pay" value={amount} placeholder={String(due)} set={setAmount} enter={pay} /><button class="primary" onClick={pay}>Pay</button></div><p class="hint">{gold(s.campaign.debtLeft)} left in total. There is no deadline.</p></> : <p>Paid in full.</p>}</section>

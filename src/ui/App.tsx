@@ -7,6 +7,9 @@ import { Guide } from './Guide'
 import { Hud, TopBar } from './Hud'
 import { Log } from './Log'
 import { Menu } from './Menus'
+import { Cellar } from './screens/Cellar'
+import { Champion } from './screens/Champion'
+import { Deals } from './screens/Deals'
 import { Goods } from './screens/Goods'
 import { Helpers } from './screens/Helpers'
 import { Market } from './screens/Market'
@@ -17,7 +20,7 @@ import { Upgrades } from './screens/Upgrades'
 import { capture, changed, close, leave, listSaves, load, notify, SCREENS, show, start, ui, useUi } from './store'
 import { World } from './World'
 
-const VIEWS = { Goods, Prices, Helpers, Upgrades, Market, Reports, Settings }
+const VIEWS = { Goods, Prices, Helpers, Upgrades, Market, Reports, Deals, Champion, Cellar, Settings }
 
 function Title() {
   const [seed, setSeed] = useState(() => String(Math.floor(Math.random() * 1_000_000)))
@@ -42,7 +45,7 @@ function Ledger({ s }: { s: GameState }) {
   const { screen } = useUi()
   const View = VIEWS[screen]
   return <div class="book" role="dialog" aria-label="Ledger">
-    <nav class="tabs" aria-label="Pages">{SCREENS.map((x, i) => <button key={x} class={x === screen ? 'on' : ''} aria-current={x === screen ? 'page' : undefined} onClick={() => show(x)}><kbd>{i + 1}</kbd> {x}</button>)}<button class="shut" onClick={close}><kbd>Tab</kbd> Close</button></nav>
+    <nav class="tabs" aria-label="Pages">{SCREENS.map((x, i) => <button key={x} class={x === screen ? 'on' : ''} aria-current={x === screen ? 'page' : undefined} onClick={() => show(x)}><kbd>{(i + 1) % 10}</kbd> {x}</button>)}<button class="shut" onClick={close}><kbd>Tab</kbd> Close</button></nav>
     <div class="pages"><div class="view" key={screen}><View s={s} /></div>{screen !== 'Settings' && <Log s={s} />}</div>
   </div>
 }

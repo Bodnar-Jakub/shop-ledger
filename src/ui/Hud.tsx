@@ -1,9 +1,10 @@
 import { nextPayment } from '../sim/campaign'
+import { APPETITE, cellarOpen, EFFECTS } from '../sim/cellar'
 import { dailyBills } from '../sim/costs'
 import { netByDay } from '../sim/reports'
 import { clockOf, dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
-import { gold, name, signed } from './format'
+import { gold, left, name, signed } from './format'
 import { open, setSpeed, togglePause, useUi } from './store'
 
 export function TopBar({ s }: { s: GameState }) {
@@ -43,6 +44,10 @@ export function Hud({ s }: { s: GameState }) {
       {w.crates.length > 0 && <li>{w.crates.length} {w.crates.length === 1 ? 'crate' : 'crates'} to carry in</li>}
       {w.deliveries.length > 0 && <li>{w.deliveries.length} {w.deliveries.length === 1 ? 'order' : 'orders'} on the way</li>}
       {w.helpers.filter(h => h.stopped).map(h => <li key={h.id} class="neg">{h.name} {h.stopped === 'coal' ? 'is out of coal' : 'is worn out'}</li>)}
+      {w.effects.map(e => <li key={e.id} class={EFFECTS[e.id].good ? 'pos' : 'neg'}>{EFFECTS[e.id].name}: {EFFECTS[e.id].text.toLowerCase()}, {left(e.until - s.tick)}</li>)}
+      {s.champions.filter(c => c.status === 'ready').map(c => <li key={c.id}>{c.name} is ready for a mission</li>)}
+      {s.opportunities.length > 0 && <li>{s.opportunities.length} on the notice board</li>}
+      {cellarOpen(s) && w.cellar.eaten < APPETITE && <li>Something in the cellar is hungry</li>}
       {empty > 0 && <li>{empty} empty shelf {empty === 1 ? 'space' : 'spaces'}</li>}
     </ul>
   </div>

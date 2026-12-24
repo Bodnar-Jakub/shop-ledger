@@ -32,3 +32,16 @@ Deferred minors:
 - A resting golem still burns one piece of coal, and can report being out of it.
 - Log lines say "a" before every name ("a Iron sword"). "Short of materials" also shows when the craft target is met.
 - A few tiny markers are not freed from graphics memory.
+
+## Part 3
+
+- The cellar is a pit under the hatch, not a room you climb down to. You see its eyes in the dark and never get stuck below while customers wait. The hatch can no longer be walked on.
+- The creature has its own dice in the save. Its daily craving comes from the seed and the day, and never touches those dice.
+- Four feedings a day by hand. The chute does at most two each evening, from the storeroom only, with slightly worse odds.
+- Only one blessing or curse is in force at a time; a new one replaces the old.
+- After 12 feedings of one kind the ledger shows its true base odds. Before that it shows only what was seen.
+- Deals and the champion are bought as upgrades, so the start stays quiet. Up to five deals are open, roughly three new ones a day, and nothing refills at once as it did in 2D.
+- Goods bought from deals come by cart an hour later. Loot is in the yard when the champion walks through the back gate.
+- The order runner keeps a tenth of the pay and never takes goods out of your hands. Standing orders skip story missions, which need a choice, and keep tonight's bills back.
+- Missions pay 35% more than in 2D, because a champion has to be bought here.
+- Measured over 25 days with a relaxed player, 20 games each: feeding earns about 7% more, a champion 10%, deals 23%, all together about 41%.

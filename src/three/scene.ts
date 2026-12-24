@@ -1,6 +1,6 @@
 import { AdditiveBlending, BoxGeometry, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, FogExp2, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, Scene, Sprite, SpriteMaterial, type Texture } from 'three'
-import { COUNTER, FENCES, FLOOR, RACK, type Rect, STOREROOM, WALLS, WORKSHOP, YARD, FORGE, ANVIL, BENCH, REST_SPOTS } from '../sim/layout'
-import { anvil, barrel, bed, bench, boarded, brew, coals, counter, forge, flame, hatch, lantern, rack } from './models'
+import { COUNTER, FENCES, FLOOR, RACK, HATCH, type Rect, STOREROOM, WALLS, WORKSHOP, YARD, FORGE, ANVIL, BENCH, REST_SPOTS } from '../sim/layout'
+import { anvil, barrel, bed, bench, boarded, brew, coals, counter, forge, flame, lantern, rack } from './models'
 import { glow, ground, plaster, planks, stones } from './textures'
 
 export const HEIGHT = 3.4
@@ -29,11 +29,13 @@ export function buildStage(): Stage {
     return add(m, false)
   }
   slab(FLOOR, shared.wood, 2.6)
-  slab(STOREROOM, shared.stone, 2.4)
+  // The floor and the ground below it leave a hole for the cellar.
+  const around = (r: Rect, h: Rect): Rect[] => [{ ...r, z1: h.z0 }, { ...r, z0: h.z1 }, { x0: r.x0, x1: h.x0, z0: h.z0, z1: h.z1 }, { x0: h.x1, x1: r.x1, z0: h.z0, z1: h.z1 }]
+  for (const r of around(STOREROOM, HATCH)) slab(r, shared.stone, 2.4)
   slab(WORKSHOP, shared.stone, 2.4, 0.004)
   slab(YARD, shared.dirt, 3)
   slab({ x0: -30, x1: 30, z0: 5, z1: 25 }, shared.cobble, 2.2, -0.01)
-  slab({ x0: -30, x1: 30, z0: -30, z1: 5 }, shared.dirt, 4, -0.02)
+  for (const r of around({ x0: -30, x1: 30, z0: -30, z1: 5 }, HATCH)) slab(r, shared.dirt, 4, -0.02)
   slab(FLOOR, shared.beam, 2.2, HEIGHT, true)
   slab(STOREROOM, shared.beam, 2.2, HEIGHT, true)
   slab(WORKSHOP, shared.beam, 2.2, HEIGHT, true)
@@ -79,7 +81,6 @@ export function buildStage(): Stage {
   for (const [shape, r, turn] of [[coals(), FORGE, 0], [brew(), BENCH, Math.PI]] as const) { const m = new Mesh(shape, new MeshBasicMaterial({ vertexColors: true })); m.position.set(mid(r)[0], 0, mid(r)[1]); m.rotation.y = turn; scene.add(m) }
   for (const [x, z] of [[-11.5, -4.6], [-6.6, -4.5]]) put(barrel(), x, z)
   const straw = REST_SPOTS.map(([x]) => { const m = put(bed(), x, -4.5, Math.PI / 2); m.visible = false; return m })
-  put(hatch(), -0.3, -8.1)
 
   scene.add(new HemisphereLight('#6f80a6', '#3a2a1c', 1.05))
   const moon = new DirectionalLight('#8fa8e0', 1.1)

@@ -1,11 +1,11 @@
-import { COUNTER, FENCES, type Point, RACK, type Rect, SHELVES, shelfRect, WALLS, WORKSHOP_DOOR, WORKSHOP_THINGS } from './layout'
+import { COUNTER, FENCES, HATCH, type Point, RACK, type Rect, SHELVES, shelfRect, WALLS, WORKSHOP_DOOR, WORKSHOP_THINGS } from './layout'
 import type { GameState } from './types'
 
 export const hasWorkshop = (s: GameState) => s.upgrades.includes('workshop')
 const CLOSED = [...WALLS, WORKSHOP_DOOR]
 /** Full-height walls. Until the workshop is opened its doorway is one. */
 export const wallsOf = (s: GameState): Rect[] => (hasWorkshop(s) ? WALLS : CLOSED)
-export const colliders = (s: GameState): Rect[] => [...wallsOf(s), ...FENCES, COUNTER, RACK, ...(hasWorkshop(s) ? WORKSHOP_THINGS : []), ...s.world!.shelves.map((_, i) => shelfRect(SHELVES[i]))]
+export const colliders = (s: GameState): Rect[] => [...wallsOf(s), ...FENCES, COUNTER, RACK, HATCH, ...(hasWorkshop(s) ? WORKSHOP_THINGS : []), ...s.world!.shelves.map((_, i) => shelfRect(SHELVES[i]))]
 
 /** Whether something stands between two points, with some room to spare on each side. */
 export function blocked([ax, az]: Point, [bx, bz]: Point, all: Rect[] = CLOSED, pad = 0): boolean {

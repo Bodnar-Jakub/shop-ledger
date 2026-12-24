@@ -1,6 +1,6 @@
 # Shop Ledger 3D
 
-A dark little fantasy shop you run on foot, in third person. You inherited the shop and its debt, and nobody to help you: order goods, carry them in, fill the shelf, serve and haggle. Later, goblins and golems take over the jobs you hand them, and a workshop lets you craft fine goods yourself. This is part 2. The cellar and the champion come next.
+A dark little fantasy shop you run on foot, in third person. You inherited the shop and its debt, and nobody to help you: order goods, carry them in, fill the shelf, serve and haggle. Later, goblins and golems take over the jobs you hand them, and a workshop lets you craft fine goods yourself. Something in the cellar turns whatever you feed it into luck, a champion goes on missions with gear from your stock, and a notice board brings special orders, auctions and odd finds. This is part 3. The full campaign balance and sound come next.
 
 The original 2D game is on the `build-game` branch. The two keep separate saves.
 
@@ -21,7 +21,7 @@ It has been tested on Linux with software drawing only. The Windows version is b
 | E or click | Use what is marked, or strike while crafting |
 | Q | Put down what you carry |
 | Tab | Open or close the ledger |
-| 1 to 7 | Switch pages while the ledger is open |
+| 1 to 9, 0 | Switch pages while the ledger is open |
 | Space | Stop or start time |
 | 1, 2, 3 | Time at 1x, 2x or 4x while walking |
 | F11 | Full screen |

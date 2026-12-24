@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { deserialize, serialize } from '../sim/save'
+import { tell } from '../sim/cellar'
 import { applyShop, newShop, type ShopCommand, tickShop } from '../sim/shop'
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
@@ -25,7 +26,7 @@ const saves: Saves = (window as unknown as { saves?: Saves }).saves ?? browserSa
 
 /** An eight-minute day at normal speed. */
 const TICKS_PER_SECOND = 1.5
-export const SCREENS = ['Goods', 'Prices', 'Helpers', 'Upgrades', 'Market', 'Reports', 'Settings'] as const
+export const SCREENS = ['Goods', 'Prices', 'Helpers', 'Upgrades', 'Market', 'Reports', 'Deals', 'Champion', 'Cellar', 'Settings'] as const
 export type Screen = (typeof SCREENS)[number]
 export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string }
 export interface Options { quality: Quality; mouse: number; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean }
@@ -40,6 +41,8 @@ export const ui = {
   held: 0 as Speed,
   panel: null as Panel | null,
   screen: 'Goods' as Screen,
+  /** The champion whose page is shown. */
+  hero: '',
   prompt: '',
   notice: null as { text: string; tone: 'bad' | 'good' | 'info' } | null,
   options: stored(),
@@ -143,11 +146,25 @@ export function close(): void {
 function closeStale(): void { if (ui.panel?.kind === 'haggle' && !ui.game?.haggles.length) close() }
 
 /** Carrying takes time, so it waits while time is stopped. Talking and trading do not. */
-const HANDS = new Set(['takeCrate', 'takeStore', 'stow', 'shelve', 'unshelve', 'putDown'])
+const HANDS = new Set(['takeCrate', 'takeStore', 'stow', 'shelve', 'unshelve', 'putDown', 'feed'])
+const PAGES: Partial<Record<string, Screen>> = { deals: 'Deals', champion: 'Champion', cellar: 'Cellar' }
 export function act(a: Act): void {
   if (HANDS.has(a.type) && !ui.speed && !ui.held) return notify('Time is stopped. Press Space to go on.')
-  if (a.type === 'open') return open(a.what === 'shelf' ? { kind: 'shelf', shelf: a.shelf! } : a.what === 'mend' ? { kind: 'mend', helper: a.helper! } : { kind: a.what })
-  if (send(a) && a.type === 'serve' && ui.game!.haggles.length) open({ kind: 'haggle' })
+  if (a.type === 'open') {
+    const page = PAGES[a.what]
+    if (page) { ui.screen = page; if (a.champion) ui.hero = a.champion; return open({ kind: 'ledger' }) }
+    return openMenu(a)
+  }
+  if (!send(a)) return
+  if (a.type === 'serve' && ui.game!.haggles.length) open({ kind: 'haggle' })
+  if (a.type === 'feed') {
+    const f = ui.game!.world!.cellar.history.at(-1)!
+    view.current?.fed(f.outcome)
+    notify(`${tell(f)}.`, f.outcome === 'nothing' ? 'info' : f.outcome === 'curse' ? 'bad' : 'good')
+  }
+}
+function openMenu(a: Extract<Act, { type: 'open' }>): void {
+  open(a.what === 'shelf' ? { kind: 'shelf', shelf: a.shelf! } : a.what === 'mend' ? { kind: 'mend', helper: a.helper! } : { kind: a.what as 'rack' })
 }
 export function useTarget(): void { const t = ui.game && view.current?.retarget(ui.game); if (t) act(t.act) }
 export function putDown(): void {
@@ -159,7 +176,7 @@ export function putDown(): void {
 
 function begin(s: GameState): void {
   if (s.world!.making) applyShop(s, { type: 'giveUp' })
-  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, before: null, notice: null, wonSeen: s.campaign.mode === 'endless', screen: 'Goods' })
+  Object.assign(ui, { game: s, speed: 0, held: 0, resume: 1, panel: null, strike: null, before: null, notice: null, wonSeen: s.campaign.mode === 'endless', screen: 'Goods', hero: '' })
   view.current?.reset()
 }
 export function start(seed: number): void {

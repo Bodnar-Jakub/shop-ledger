@@ -21,8 +21,8 @@ export class Person {
   /** How tall they stand, for what floats above them. */
   readonly height: number
 
-  constructor(look: number, kind: 'customer' | 'keeper' | 'goblin' | 'golem' = 'customer') {
-    const keeper = kind === 'keeper'
+  constructor(look: number, kind: 'customer' | 'keeper' | 'goblin' | 'golem' | 'hero' = 'customer') {
+    const keeper = kind === 'keeper', hero = kind === 'hero'
     this.work = look
     this.height = kind === 'goblin' ? 1.4 : kind === 'golem' ? 2.35 : 2.15
     if (kind === 'goblin') { this.goblin(look); return }
@@ -35,11 +35,15 @@ export class Person {
       [ball(0.024, 6), '#17110d', [-0.06, 1.61, 0.152]], [ball(0.024, 6), '#17110d', [0.06, 1.61, 0.152]],
     ]
     if (keeper) torso.push([box(0.34, 0.62, 0.03), '#d9cba6', [0, 0.92, 0.255], [-0.09, 0, 0]], [ball(0.182, 12), hair, [0, 1.65, -0.035]], [ball(0.12, 8), hair, [0, 1.47, 0.1]])
-    else if (extra === 0) torso.push([cone(0.24, 0.42, 10), cloth, [0, 1.8, -0.04], [-0.12, 0, 0]], [tube(0.23, 0.25, 0.1, 10), cloth, [0, 1.42, 0]])
+    else if (hero) {
+      const cape = ['#7d2b2b', '#2c4a6e', '#3f6140'][look % 3], steel = '#9aa4ab'
+      torso.push([tube(0.23, 0.29, 0.42, 10), steel, [0, 1.13, 0]], [ball(0.19, 12), steel, [0, 1.66, -0.02]], [box(0.05, 0.16, 0.36), cape, [0, 1.86, -0.03]], [box(0.42, 0.95, 0.04), cape, [0, 0.95, -0.27], [0.1, 0, 0]],
+        ...[-1, 1].map((i): Part => [ball(0.13, 9), steel, [i * 0.28, 1.36, 0]]), [box(0.06, 0.95, 0.03), '#c9d2d8', [0.05, 1.2, -0.34], [0, 0, 0.6]], [box(0.26, 0.05, 0.05), '#d9a441', [-0.16, 1.5, -0.34], [0, 0, 0.6]], [tube(0.02, 0.02, 0.2, 6), '#4a3020', [-0.22, 1.6, -0.34], [0, 0, 0.6]])
+    } else if (extra === 0) torso.push([cone(0.24, 0.42, 10), cloth, [0, 1.8, -0.04], [-0.12, 0, 0]], [tube(0.23, 0.25, 0.1, 10), cloth, [0, 1.42, 0]])
     else if (extra === 1) torso.push([tube(0.3, 0.3, 0.025, 14), '#3a2a1c', [0, 1.7, 0]], [cone(0.17, 0.3, 10), '#3a2a1c', [0, 1.85, 0]])
     else torso.push([ball(0.182, 12), hair, [0, 1.65, -0.035]])
-    if (!keeper && extra === 3) torso.push([ball(0.11, 8), hair, [0, 1.46, 0.1]])
-    if (!keeper && extra === 4) torso.push([box(0.3, 0.36, 0.16), '#6e5231', [0, 1.12, -0.28]])
+    if (!keeper && !hero && extra === 3) torso.push([ball(0.11, 8), hair, [0, 1.46, 0.1]])
+    if (!keeper && !hero && extra === 4) torso.push([box(0.3, 0.36, 0.16), '#6e5231', [0, 1.12, -0.28]])
     this.body.add(mesh(torso))
     for (const i of [-1, 1]) {
       const leg = mesh([[tube(0.085, 0.075, 0.62, 8), '#3a2f28', [0, -0.31, 0]], [box(0.15, 0.1, 0.26), '#241a13', [0, -0.67, 0.04]]])
@@ -90,7 +94,7 @@ export class Person {
   }
 
   /** speed in metres per second of real time. */
-  animate(dt: number, speed: number, carrying: boolean, working = false): void {
+  animate(dt: number, speed: number, carrying: boolean, working = false, limp = false): void {
     this.pace += (Math.min(1, speed / 2.2) - this.pace) * Math.min(1, dt * 10)
     this.hold += ((carrying ? 1 : 0) - this.hold) * Math.min(1, dt * 12)
     this.stride += dt * Math.min(speed, 8) * 3.1
@@ -98,6 +102,9 @@ export class Person {
     this.legs.forEach((l, i) => { l.rotation.x = i ? swing : -swing })
     this.arms.forEach((a, i) => { a.rotation.x = (i ? -swing : swing) * 0.8 * (1 - this.hold) - 1.25 * this.hold })
     if (working) this.arms[1].rotation.x = -1.3 + Math.sin(performance.now() * 0.011 + this.work) * 0.75
+    // A bad leg: one hip drops with every other step, and they lean on it standing still.
+    this.body.rotation.z = limp ? 0.07 + Math.max(0, Math.sin(this.stride)) * 0.16 * this.pace : 0
+    if (limp) this.legs[0].rotation.x *= 0.35
     this.body.position.y = Math.abs(Math.cos(this.stride)) * 0.045 * this.pace
   }
   turn(dx: number, dz: number, dt: number): void {

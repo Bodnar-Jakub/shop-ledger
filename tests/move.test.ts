@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest'
-import { INSIDE, SHELVES, START, type Point, WALLS } from '../src/sim/layout'
+import { crateSpot, GATE, HATCH, HATCH_SIDE, HERO_SPOTS, INSIDE, RACK_SPOT, REST_SPOTS, SHELVES, START, TILL_SPOTS, type Point, WALLS } from '../src/sim/layout'
+import { byId } from '../src/sim/catalog'
 import { applyShop, newShop, tickShop } from '../src/sim/shop'
 import { cameraRoom, cameraSide, cameraSpot, colliders, move } from '../src/three/move'
 import { bestTarget, targets } from '../src/three/targets'
 import { suggested } from '../src/sim/shop'
-import { wallsOf } from '../src/sim/paths'
+import { blocked, route, wallsOf } from '../src/sim/paths'
 
 const step = (p: Point, dx: number, dz: number, n: number, s = newShop(1)): Point => { const c = colliders(s); for (let i = 0; i < n; i++) p = move(p, dx, dz, c); return p }
 const hits = (p: Point, s = newShop(1)) => colliders(s).some(r => p[0] > r.x0 - 0.29 && p[0] < r.x1 + 0.29 && p[1] > r.z0 - 0.29 && p[1] < r.z1 + 0.29)
@@ -127,4 +128,31 @@ test('the suggested price for fine work is never below what they already offer',
   const s = newShop(3)
   expect(suggested(s, { side: 'sell', item: 'healing', offer: 48 }, 0.5)).toBeGreaterThanOrEqual(48)
   expect(suggested(s, { side: 'sell', item: 'healing', offer: 20 }, 0)).toBeLessThan(38)
+})
+
+test('the hatch, the notice board and a waiting champion can be used', () => {
+  const s = newShop(3), w = s.world!, find = (at: Point, dir: Point) => bestTarget(targets(s), at, dir, wallsOf(s))
+  w.crates = []
+  const hatch = () => find([-0.3, -6.9], [0, -1])
+  expect(hatch()).toBeNull()
+  s.tick = 3 * 720
+  expect(hatch()?.act).toEqual({ type: 'open', what: 'cellar' })
+  w.hands = { item: 'cap', qty: 2 }
+  expect(hatch()).toMatchObject({ label: `Feed ${byId('cap').name} to whatever is down there`, act: { type: 'feed' } })
+  w.cellar.eaten = 9
+  expect(hatch()?.act).toEqual({ type: 'open', what: 'cellar' })
+  w.hands = null
+  expect(find([-4.3, 3.9], [0, 1])).toBeNull()
+  s.gold = 9999
+  applyShop(s, { type: 'upgrade', id: 'board' }); applyShop(s, { type: 'upgrade', id: 'champion' })
+  expect(find([-4.3, 3.9], [0, 1])?.act).toEqual({ type: 'open', what: 'deals' })
+  expect(find([-5.3, 3.2], [0, 1])?.act).toEqual({ type: 'open', what: 'champion', champion: s.champions[0].id })
+  s.champions[0].status = 'away'
+  expect(find([-5.3, 3.2], [0, 1])?.id).not.toBe(s.champions[0].id)
+})
+test('nobody walks across the hatch, and its gifts can be reached', () => {
+  const s = newShop(3), all = colliders(s)
+  const hits = (from: Point, path: Point[]) => path.some((p, i) => blocked(i ? path[i - 1] : from, p, [HATCH]))
+  for (const spot of [...HATCH_SIDE, RACK_SPOT, GATE, ...HERO_SPOTS, crateSpot(0)]) for (const from of [REST_SPOTS[0], TILL_SPOTS[0], GATE]) expect(hits(from, route(s, from, spot)), `${from} to ${spot}`).toBe(false)
+  for (const p of HATCH_SIDE) expect(all.some(r => p[0] > r.x0 && p[0] < r.x1 && p[1] > r.z0 && p[1] < r.z1)).toBe(false)
 })

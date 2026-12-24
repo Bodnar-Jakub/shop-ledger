@@ -4,12 +4,16 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { FLOOR, onGround, type Point, SHELVES, START, STOREROOM, WORKSHOP } from '../sim/layout'
+import { effect, APPETITE, type Outcome } from '../sim/cellar'
+import { championAt } from '../sim/champion'
+import { dayOf } from '../sim/state'
+import { BOARD, FLOOR, onGround, type Point, SHELVES, START, STOREROOM, WORKSHOP } from '../sim/layout'
 import { hasWorkshop, wallsOf } from '../sim/paths'
 import { whereIs } from '../sim/shop'
 import type { GameState } from '../sim/types'
 import type { Customer, Pile } from '../sim/world'
-import { BOARDS, crate, goods, shelf } from './models'
+import { CellarView } from './cellar'
+import { board, BOARDS, crate, goods, shelf } from './models'
 import { cameraSide, cameraSpot, colliders, move } from './move'
 import { Person } from './people'
 import { buildStage, HEIGHT, solid } from './scene'
@@ -42,6 +46,10 @@ export class GameView {
   private readonly fixed = new Group()
   private readonly walkers = new Map<string, Walker>()
   private readonly crew = new Map<string, Crew>()
+  private readonly heroes = new Map<string, Person>()
+  private readonly cellar = new CellarView(solid)
+  private readonly board = new Mesh(board(0), solid)
+  private papers = 0
   private readonly marker: Mesh
   private readonly frame: LineSegments
   private composer: EffectComposer | null = null
@@ -62,6 +70,9 @@ export class GameView {
     this.marker = new Mesh(new ConeGeometry(0.07, 0.15, 4).rotateX(Math.PI), gold)
     this.frame = new LineSegments(new EdgesGeometry(new BoxGeometry(1, 1, 1)), new LineBasicMaterial({ color: '#ffc861', transparent: true, opacity: 0.5, fog: false }))
     this.stage.scene.add(this.player.root, this.fixed, this.marker, this.frame)
+    this.board.position.set((BOARD.x0 + BOARD.x1) / 2, 0, BOARD.z0)
+    this.board.rotation.y = Math.PI
+    this.stage.scene.add(this.cellar.root, this.board)
     this.load.position.set(0, 0.92, 0.5)
     this.player.root.add(this.load)
     this.quality(quality)
@@ -119,7 +130,7 @@ export class GameView {
       if (x || z) {
         const n = Math.hypot(x, z), sin = Math.sin(this.yaw), cos = Math.cos(this.yaw)
         const dx = (-sin * z + cos * x) / n, dz = (-cos * z - sin * x) / n
-        const pace = (this.keys.run ? RUN : WALK) * (s.world!.boots ? 1.25 : 1)
+        const pace = (this.keys.run ? RUN : WALK) * (s.world!.boots ? 1.25 : 1) * effect(s, 'pace')
         const next = move(this.position, dx * pace * dt, dz * pace * dt, colliders(s))
         speed = Math.hypot(next[0] - this.position[0], next[1] - this.position[1]) / Math.max(dt, 0.001)
         this.position = next
@@ -130,6 +141,9 @@ export class GameView {
     this.player.animate(dt, speed, !!s.world!.hands, crafting)
     this.stage.opened(hasWorkshop(s), s.world!.helpers.filter(h => h.kind === 'goblin').length)
     this.helpers(s, at, dt, running)
+    this.champions(s, at, dt, running)
+    this.cellar.update(dt, this.time, dayOf(s.tick), s.world!.cellar.eaten >= APPETITE, this.position)
+    this.notices(s)
     this.goods(s)
     this.customers(s, at, dt, running)
     this.aim(s)
@@ -149,7 +163,7 @@ export class GameView {
     const t = this.retarget(s)
     this.marker.visible = this.frame.visible = !!t
     if (!t) return
-    const { box: b } = t, top = t.id === 'counter' ? 1.08 : t.y - 0.02, h = t.id.startsWith('b') ? 0.42 : t.id === 'potions' || t.id === 'forge' ? 1 : top
+    const { box: b } = t, top = t.id === 'counter' ? 1.08 : t.y - 0.02, h = t.id === 'hatch' ? 0.1 : t.id === 'board' ? 2.1 : t.id.startsWith('b') ? 0.42 : t.id === 'potions' || t.id === 'forge' ? 1 : top
     this.marker.position.set((b.x0 + b.x1) / 2, t.y + 0.25 + Math.sin(this.time * 4) * 0.05, (b.z0 + b.z1) / 2)
     this.marker.rotation.y = this.time * 1.5
     this.frame.position.set((b.x0 + b.x1) / 2, h / 2, (b.z0 + b.z1) / 2)
@@ -270,6 +284,33 @@ export class GameView {
     for (const [id, v] of this.crew) if (!here.has(id)) { this.empty(v.load); v.person.dispose(); this.crew.delete(id) }
   }
 
+  fed(outcome: Outcome): void { this.cellar.react(outcome) }
+
+  private notices(s: GameState): void {
+    this.board.visible = s.upgrades.includes('board')
+    if (this.papers === s.opportunities.length) return
+    this.papers = s.opportunities.length
+    this.board.geometry.dispose()
+    this.board.geometry = board(this.papers)
+  }
+
+  private champions(s: GameState, at: number, dt: number, running: number): void {
+    const here = new Set<string>()
+    s.champions.forEach((c, i) => {
+      const seen = championAt(s, c)
+      if (!seen.here) return
+      here.add(c.id)
+      let p = this.heroes.get(c.id)
+      if (!p) { p = new Person(i, 'hero'); this.stage.scene.add(p.root); this.heroes.set(c.id, p) }
+      const w = whereIs(seen, at), speed = running && w.walking ? Math.hypot(w.x - p.root.position.x, w.z - p.root.position.z) / Math.max(dt, 0.001) : 0
+      p.root.position.set(w.x, 0, w.z)
+      if (w.walking) p.turn(w.dx, w.dz, dt)
+      else p.turn(0.6, -1, dt)
+      p.animate(dt, speed, false, false, seen.limp)
+    })
+    for (const [id, p] of this.heroes) if (!here.has(id)) { p.dispose(); this.heroes.delete(id) }
+  }
+
   private welcome(c: Customer): Walker {
     const person = new Person(c.look), load = new Group()
     load.position.set(0, 1.02, 0.5)
@@ -286,6 +327,8 @@ export class GameView {
     this.walkers.clear()
     for (const v of this.crew.values()) { this.empty(v.load); v.person.dispose() }
     this.crew.clear()
+    for (const p of this.heroes.values()) p.dispose()
+    this.heroes.clear()
     this.drawn = this.heldKey = ''
     this.empty(this.load)
     this.empty(this.fixed)

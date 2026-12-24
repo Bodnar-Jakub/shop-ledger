@@ -15,7 +15,7 @@ function onDown(e: KeyboardEvent): void {
   if (ui.panel && performance.now() < ui.calm && (e.code === 'KeyE' || e.code === 'Space')) { e.preventDefault(); return }
   const v = view.current
   if (e.code === 'Escape' && ui.panel) close()
-  else if (ui.panel?.kind === 'ledger' && /^Digit[1-7]$/.test(e.code)) show(SCREENS[Number(e.code[5]) - 1])
+  else if (ui.panel?.kind === 'ledger' && /^Digit\d$/.test(e.code)) show(SCREENS[(Number(e.code[5]) + 9) % 10])
   else if (e.code === 'Space') { if (!e.repeat) togglePause() }
   else if (ui.panel) { if (e.code === 'KeyE' && !e.repeat && ui.panel.kind !== 'haggle') close(); else return }
   else if (MOVES[e.code]) { if (v) v.keys[MOVES[e.code]] = true }
