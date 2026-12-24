@@ -6,6 +6,12 @@ import { browseSpot, RACK, START, type Point } from '../sim/layout'
 import { wholesalePrice } from '../sim/market'
 import { applyShop, atCounter, newShop, sellsToYou, ALL_UPGRADES, type ShopCommand, tickShop } from '../sim/shop'
 import { DAY } from '../sim/state'
+import { netByDay } from '../sim/reports'
+import { APPETITE, cellarOpen } from '../sim/cellar'
+import { bestMission, gearPower, SLOTS } from '../sim/champion'
+import { available } from '../sim/stock'
+import { freeSpace } from '../sim/yard'
+import { marketPrice } from '../sim/market'
 import type { GameState } from '../sim/types'
 import { incoming, inStore, onShelves } from '../sim/world'
 
@@ -18,8 +24,9 @@ const CREW_PLAN = ['basket', 'shelf2', 'supplier1', 'nook', 'sign1', 'training',
 
 export interface SoloStats { worked: number; pay: boolean }
 /** Plays the solo shop by hand, walking between everything it does. */
-export function solo(seed: number, days: number, style: { haggles: boolean; idle?: boolean; hires?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
-  const s = newShop(seed), w = s.world!, plan = style.hires ? CREW_PLAN : PLAN
+export function solo(seed: number, days: number, style: { haggles: boolean; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
+  const s = newShop(seed), w = s.world!, plan = [...(style.hires ? CREW_PLAN : PLAN)]
+  plan.splice(3, 0, ...(style.deals ? ['board'] : []), ...(style.hero ? ['champion'] : []))
   let at: Point = START, busy = 0, worked = 0, next: ShopCommand | null = null
   const go = (to: Point, c: ShopCommand, work = 1) => {
     const t = Math.ceil(Math.hypot(to[0] - at[0], to[1] - at[1]) / (PACE * (w.boots ? 1.25 : 1))) + work + (style.slow ?? 0)
@@ -33,6 +40,11 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
     return same >= 0 ? same : onShelves(s, item) ? -1 : w.shelves.findIndex(x => x.some(p => !p))
   }
   const decide = () => {
+    if (style.feeds && cellarOpen(s) && w.cellar.eaten < APPETITE && !atCounter(s)) {
+      if (w.hands && byId(w.hands.item).category === w.cellar.craving) return go([-0.3, -7.2], { type: 'feed' }, 3)
+      const snack = !w.hands && Object.keys(s.stock).filter(i => inStore(s, i) > 0 && byId(i).category === w.cellar.craving).sort((a, b) => byId(b).basePrice - byId(a).basePrice)[0]
+      if (snack) return go(RACK_SPOT, { type: 'takeStore', item: snack }, 2)
+    }
     const c = atCounter(s)
     const h = s.haggles[0]
     if (h) {
@@ -52,7 +64,36 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
     }
     if (w.crates.length) return go([w.crates[0].x, w.crates[0].z], { type: 'takeCrate', crate: w.crates[0].id })
   }
+  /** Deals and missions are settled in the ledger, with time stopped. */
+  const adventures = () => {
+    const keep = dailyBills(s) + 60
+    if (style.deals) for (const o of [...s.opportunities]) {
+      const d = o.data
+      if (d.kind === 'order') {
+        const short = d.qty - available(s, d.item) - w.deliveries.reduce((a, x) => a + (x.item === d.item ? x.qty : 0), 0)
+        if (available(s, d.item) >= d.qty) applyShop(s, { type: 'fillOrder', id: o.id })
+        else if (short > 0 && o.endsAt - s.tick > 110 && s.gold > keep + short * wholesalePrice(s, d.item)) applyShop(s, { type: 'order', item: d.item, qty: short })
+      } else if (d.kind === 'lot' && s.gold > d.guide * 1.05 + keep) applyShop(s, { type: 'bidLot', id: o.id, amount: Math.round(d.guide * 1.05) })
+      else if (d.kind === 'swing') {
+        const qty = d.mode === 'buy' ? Math.min(d.max, freeSpace(s), Math.floor((s.gold - keep) / d.price)) : Math.min(d.max, available(s, d.item))
+        if (qty > 0) applyShop(s, { type: 'takeSwing', id: o.id, qty })
+      } else if (d.kind === 'appraise' && s.gold > keep + d.price + d.fee) {
+        if (!d.revealed) applyShop(s, { type: 'appraise', id: o.id })
+        else if (marketPrice(s, d.real) > d.price * 1.3) applyShop(s, { type: 'buyFind', id: o.id })
+      }
+    }
+    if (style.hero) for (const c of s.champions) if (c.status === 'ready') {
+      for (const kind of Object.keys(SLOTS)) while (c.gear.filter(g => byId(g).category === kind).length < SLOTS[kind]) {
+        const best = Object.keys(s.stock).filter(i => byId(i).category === kind && available(s, i) > 0 && gearPower(i) && byId(i).basePrice < 70).sort((a, b) => gearPower(b) - gearPower(a))[0]
+        if (!best || !applyShop(s, { type: 'equip', champion: c.id, item: best }).ok) break
+      }
+      for (const m of s.missions) if (m.options && m.chosen === undefined) applyShop(s, { type: 'chooseMission', mission: m.id, option: 0 })
+      const b = bestMission(s, c, f => f.expectedValue > 0 && f.cost < s.gold - keep)
+      if (b) applyShop(s, { type: 'sendMission', champion: c.id, mission: b.mission.id })
+    }
+  }
   const manage = () => {
+    adventures()
     const keep = dailyBills(s) + 20
     const up = ALL_UPGRADES.find(u => u.id === plan.find(id => !s.upgrades.includes(id)))
     if (up && s.gold > up.cost + keep + 120) applyShop(s, { type: 'upgrade', id: up.id })
@@ -83,11 +124,13 @@ export function solo(seed: number, days: number, style: { haggles: boolean; idle
   return { s, worked }
 }
 
-const SEEDS = process.argv[1]?.endsWith('solo.ts') ? Array.from({ length: 24 }, (_, i) => i) : []
-if (SEEDS.length) for (const idle of [true, false]) for (const days of [3, 10, 25]) {
-  const med = (f: (x: ReturnType<typeof solo>) => number) => games.map(f).sort((a, b) => a - b)[Math.floor(SEEDS.length / 2)]
-  const games = SEEDS.map(i => solo(i, days, { haggles: true, idle }))
-  const last = (x: { s: GameState }) => x.s.lastStats
-  console.log(idle ? 'idle' : 'solo', `day ${days}`, 'gold', med(g => g.s.gold), 'upgrades', med(g => g.s.upgrades.length), 'milestone', med(g => g.s.campaign.milestone), 'busy', `${Math.round(med(g => g.worked / g.s.tick) * 100)}%`,
-    'visitors', med(g => last(g).visitors), 'sales', med(g => last(g).sales), 'none', med(g => last(g).noStock), 'dear', med(g => last(g).tooDear), 'left', med(g => last(g).leftQueue), 'bankrupt', games.filter(g => g.s.campaign.mode === 'bankrupt').length)
+if (process.argv[1]?.endsWith('solo.ts')) {
+  const [only] = process.argv.slice(2)
+  const kinds = { plain: {}, feeds: { feeds: true }, deals: { deals: true }, hero: { hero: true }, all: { feeds: true, deals: true, hero: true }, crew: { hires: true }, crewall: { hires: true, feeds: true, deals: true, hero: true } }
+  for (const [name, style] of Object.entries(kinds)) if (!only || only === name) for (const days of [8, 25]) {
+    const games = Array.from({ length: 20 }, (_, i) => solo(300 + i, days, { haggles: true, slow: 3, ...style }))
+    const net = games.map(g => netByDay(g.s).reduce((a, d) => a + d.net, 0)).sort((a, b) => a - b), last = games.map(g => netByDay(g.s).slice(-6, -1).reduce((a, d) => a + d.net, 0) / 5).sort((a, b) => a - b)
+    const sum = (kind: string[]) => Math.round(games.reduce((a, g) => a + [...g.s.ledger, ...g.s.totals].filter((e: any) => kind.includes(e.kind ?? e.cause.kind)).reduce((x, e) => x + e.amount, 0), 0) / 20)
+    console.log(name.padEnd(8), `day ${days}`.padEnd(7), 'earned', String(Math.round(net[10])).padStart(6), `(${Math.round(net[2])} to ${Math.round(net[17])})`.padEnd(16), 'a day lately', Math.round(last[10]), 'fed', games[0].s.world!.cellar.history.length, 'missions', games.map(g => g.s.missionReports.length).join(' ').slice(0, 20), 'wins', Math.round(100 * games.reduce((a, g) => a + g.s.missionReports.filter(r => r.success).length, 0) / Math.max(1, games.reduce((a, g) => a + g.s.missionReports.length, 0))) + '%', 'orders', sum(['order']), 'swing', sum(['swing']), 'bankrupt', games.filter(g => g.s.campaign.mode === 'bankrupt').length)
+  }
 }

@@ -79,11 +79,14 @@ export function initChampions(s: GameState): void {
 /** Harder missions pay more than proportionally, so a risk can be the better choice. */
 const missionValue = (difficulty: number) => TUNE.missionBase + TUNE.missionPerPoint * difficulty ** 1.3
 
+/** Bigger shops hear of bigger missions. In the 3D shop a champion costs more to come by, so they bring more. */
+const reach = (s: GameState) => Math.sqrt(scale(s)) * (s.world ? 1.35 : 1)
+
 function job(s: GameState): Mission {
   const best = Math.max(1, ...s.champions.map(c => c.level))
   const difficulty = Math.round(14 + best * 6 + between(s, -2, 20 + best * 6))
   const [name, text] = pick(s, JOBS.filter(j => !s.missions.some(m => m.name === j[0])))
-  const reward = Math.round(missionValue(difficulty) * between(s, 0.85, 1.2) * Math.sqrt(scale(s)))
+  const reward = Math.round(missionValue(difficulty) * between(s, 0.85, 1.2) * reach(s))
   const m: Mission = { id: nextId(s, 'm'), name, text, difficulty, days: pick(s, [0.5, 1, 1, 1.5]), cost: Math.round(reward * between(s, 0.08, 0.16)), reward, endsAt: s.tick + randInt(s, 2, 4) * DAY }
   if (s.contacts < MAX_CONTACTS && rand(s) < 0.12) { m.contact = true; m.reward = Math.round(m.reward * 0.7) }
   return m
@@ -95,7 +98,7 @@ function chainMission(s: GameState): Mission | null {
   const step = chain.steps[s.chain.step]
   const nth = CHAINS.indexOf(chain)
   const difficulty = 20 + nth * 15
-  const reward = Math.round(missionValue(difficulty) * 1.5 * Math.sqrt(scale(s)))
+  const reward = Math.round(missionValue(difficulty) * 1.5 * reach(s))
   return { id: nextId(s, 'm'), name: step.title, text: step.text, difficulty, days: 1, cost: Math.round(reward * 0.1), reward, endsAt: Number.MAX_SAFE_INTEGER, chain: chain.id, step: s.chain.step, options: step.options }
 }
 
