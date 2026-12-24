@@ -2,8 +2,8 @@ import type { Page } from 'playwright'
 import type { Point } from '../src/sim/layout'
 
 export const at = async (page: Page): Promise<Point> => page.getByTestId('world').evaluate(c => [Number((c as HTMLElement).dataset.x), Number((c as HTMLElement).dataset.z)])
-async function press(page: Page, axis: 0 | 1, d: number, ms: number): Promise<void> {
-  const key = axis === 0 ? (d < 0 ? 'KeyW' : 'KeyS') : (d < 0 ? 'KeyD' : 'KeyA')
+const press = (page: Page, axis: 0 | 1, d: number, ms: number) => hold(page, axis === 0 ? (d < 0 ? 'KeyW' : 'KeyS') : (d < 0 ? 'KeyD' : 'KeyA'), ms)
+async function hold(page: Page, key: string, ms: number): Promise<void> {
   await page.keyboard.down(key)
   // Counted in frames, as the game does, which never moves further than a tenth of a second in one. Letting go takes a frame too.
   await page.evaluate(ms => new Promise<void>(done => { let last = performance.now(), sum = 0; const f = () => { const now = performance.now(); sum += Math.min(100, now - last); last = now; if (sum >= ms) done(); else requestAnimationFrame(f) }; requestAnimationFrame(f) }), Math.max(1, ms - 60))
@@ -33,10 +33,10 @@ export async function faceUntil(page: Page, key: string, offer: RegExp): Promise
   const prompt = page.getByTestId('prompt')
   for (let i = 0; i < 15; i++) {
     if (await prompt.count() && offer.test(await prompt.innerText())) return
-    await page.keyboard.down(key)
-    await page.waitForTimeout(200)
-    await page.keyboard.up(key)
+    // By the clock, a slow machine could let go before the game has drawn a single frame.
+    await hold(page, key, 200)
     await page.waitForTimeout(150)
   }
-  throw new Error(`Never offered ${offer}. At ${await at(page)}, offered: ${await prompt.count() ? await prompt.innerText() : 'nothing'}`)
+  const seen = async (css: string) => (await page.locator(css).allInnerTexts()).map(x => x.replace(/\s+/g, ' ').slice(0, 90)).join(' | ')
+  throw new Error(`Never offered ${offer}. At ${await at(page)}, offered: ${await prompt.count() ? await prompt.innerText() : 'nothing'}. Top: ${await seen('header')}. Windows: ${await seen('[role=dialog]')}. Notes: ${await seen('.stopped, .town article')}`)
 }

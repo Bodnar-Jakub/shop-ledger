@@ -62,6 +62,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
 - 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.13.0: 287 of 287 and 27 of 27, in the same way. The new night market test first failed on the packaged app: it held a key for 200 ms by the clock, and with the machine overloaded that seems to have passed between two frames, so the player never moved. It now counts frames, as the other steps do, and passed under a heavier load. Twelve saves from 2.10.0 opened and played on.
 - 2.12.0: 266 of 266 and 26 of 26, in the same way. The new street test first ran out of its 60 seconds, because walking there takes 35 without a graphics card; with the longer limit of the other walking tests it passed. Twelve saves from 2.10.0 opened and played on. On Low, drawn in software at 640 by 360: indoors as before, by the fire about 68 ms a frame against 47, along the street 126 against 98.
 - 2.11.0: 259 of 259 and 25 of 25, in the same way. A new check on the Prices page failed at first because it read a field one frame too early; it now waits, and passed three times running. Twelve saves from 2.10.0 opened and played on.
 - 2.10.0: 256 of 256 and 25 of 25, in the same way, the two tests that each failed once during 2.9.0 included. Haggling rules and saves are as in 2.9.0. One rule test, the pace of achievements, ran past its 30 seconds while pictures were being drawn beside it, and passed alone.
