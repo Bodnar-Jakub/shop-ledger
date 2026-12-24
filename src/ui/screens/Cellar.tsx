@@ -1,3 +1,4 @@
+import { Pic } from '../Pic'
 import { CATEGORIES, type Category, ITEMS } from '../../sim/catalog'
 import { APPETITE, cellarOpen, CHUTE, EFFECTS, type FeedRecord, KINDS_ODDS, OUTCOMES, type Outcome, tell } from '../../sim/cellar'
 import { clockOf, dayOf } from '../../sim/state'
@@ -37,6 +38,6 @@ export function Cellar({ s }: { s: GameState }) {
     </div>
     <div class="record"><Table label="Feeding record" rows={CATEGORIES.map(kind => ({ kind, r: c.record[kind] }))} columns={columns} id={x => x.kind} /></div>
     <p class="hint">{ui.options.advanced ? `After ${LEARNED} feedings of one kind you know its true odds. Until then you see what you got.` : 'Turn on Advanced stats to see what each kind gives, and the odds once you know them.'} A craving and a run of bad luck improve them.</p>
-    <section class="card"><h3>Last feedings</h3>{c.history.length ? <ul class="past">{c.history.slice(ui.options.advanced ? -12 : -5).reverse().map((f, i) => <li key={c.history.length - i}><small>Day {dayOf(f.tick)}, {clockOf(f.tick)}{f.byHand ? '' : ', by chute'}</small> <b>{name(f.fed)}</b>: <span class={f.outcome === 'curse' ? 'neg' : f.outcome === 'nothing' ? 'faint' : 'pos'}>{tell(f)}</span></li>)}</ul> : <p class="hint">You have not fed it yet.</p>}</section>
+    <section class="card"><h3>Last feedings</h3>{c.history.length ? <ul class="past">{c.history.slice(ui.options.advanced ? -12 : -5).reverse().map((f, i) => <li key={c.history.length - i}><small>Day {dayOf(f.tick)}, {clockOf(f.tick)}{f.byHand ? '' : ', by chute'}</small> <Pic item={f.fed} size={20} /><b>{name(f.fed)}</b>: <span class={f.outcome === 'curse' ? 'neg' : f.outcome === 'nothing' ? 'faint' : 'pos'}>{tell(f)}</span></li>)}</ul> : <p class="hint">You have not fed it yet.</p>}</section>
   </>
 }

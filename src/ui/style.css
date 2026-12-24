@@ -127,3 +127,11 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 .versus { width: 100%; border-collapse: collapse; font-size: 14px; } .versus th { text-align: right; color: var(--dim); font-weight: 500; padding: 2px 4px; } .versus td { text-align: right; padding: 3px 4px; border-top: 1px solid var(--line); } .versus th:first-child, .versus td:first-child { text-align: left; }
 .offer { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 7px; } .offer button { justify-self: start; }
 .view > .card { flex: none; }
+.pic { display: inline-block; flex: none; vertical-align: middle; background-image: url('./items.png'); background-repeat: no-repeat; margin-right: 5px; filter: drop-shadow(0 1px 1px #0009); }
+.thing { display: flex; align-items: center; gap: 6px; } .thing small { display: inline !important; } .thing small.low { display: block !important; color: #ffb27a; } [aria-label="Goods"] td small { display: block; white-space: nowrap; }
+.kinds.goods { display: flex; gap: 6px; align-items: center; flex: none; } .goods > button { display: flex; align-items: center; min-height: 36px; gap: 5px; } .goods .pic { margin: 0; } .goods > .on small { color: inherit; }
+.goods .short:not(.on) { border-color: #ffb27a; color: #ffb27a; } .goods .short small { color: inherit; }
+.goods .space { margin-left: auto; display: flex; align-items: center; gap: 6px; white-space: nowrap; } .goods .bar { margin-left: 4px; } .goods .bar i { background: var(--gold); }
+.way { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; min-height: 28px; flex: none; } .way > span:first-child:not(:only-child) { color: var(--dim); }
+.lots { display: inline-flex; gap: 4px; } .lots button { display: grid; justify-items: center; min-width: 50px; padding: 3px 6px; line-height: 1.2; } .lots button:hover:not(:disabled) { background: var(--gold); color: #1c1207; } .lots button:hover:not(:disabled) small { color: inherit; } .lots small { font-size: 11px; }
+.wants { display: flex; align-items: center; gap: 8px; } .bargain { display: flex; align-items: center; gap: 10px; }

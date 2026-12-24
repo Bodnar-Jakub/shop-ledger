@@ -172,3 +172,14 @@ The owner chose this from five ideas. What they were told: walk to a competitor'
 - Three stalls from day 3, each with one bargain a day at 55 to 75% of the supplier's price. Only by hand: something worth doing while the helpers run the shop. For the automated player they were worth about four days.
 - Five new achievements.
 - Known limits: the rival's shop cannot be entered, only its counter. Its customers do not walk there; they are simply standing there when you arrive. The awnings can fill much of the picture when you stand right under them.
+
+## Items and ordering (2.9.0)
+
+The owner asked for a more intuitive ordering page, little pictures of the items, and a rework of how items look.
+
+- All 60 items have a model of their own. Before, potions shared four bottles, vests one shape in three colours, and swords were flat boxes. Class-only and costly goods look the part.
+- The pictures are taken of those models, so what you order looks like what stands on the shelf. Taking them at each start was tried first and made starting much slower without a graphics card, so they ship as one image.
+- The Goods page no longer asks for a quantity first. Each row has buttons for 1, 5 and 10 with the total price on them, greyed out when gold or room is short. One figure for what is in the shop, profit in gold instead of a percentage, and a note when the supplier is cheaper or dearer than usual.
+- Buttons above the list show one kind of goods, or what is running low: sold in the last seven days, with less than a day and a half left. What is on its way is shown above the list, with the time left.
+- Orders of 3 and 20 at a time are gone. Twenty is two clicks.
+- On Low, goods on shelves, stalls and in crates are rougher versions of the same models. Shelf goods cast the shadow of a plain block at every quality. Both keep the new models from costing more than the old ones did.

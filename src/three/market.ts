@@ -1,3 +1,4 @@
+import { goods } from './items'
 import { BoxGeometry, BufferGeometry, CanvasTexture, Group, Mesh, MeshStandardMaterial, PlaneGeometry, type Sprite, SRGBColorSpace, Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { byId } from '../sim/catalog'
@@ -8,7 +9,7 @@ import { fill, HAWK, SILAS } from '../sim/lines'
 import { fortune, RIVAL, rivalOpen, rivalSale, STALLS } from '../sim/rival'
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
-import { BOARDS, box, build, crate, goods, type Part, spotOf, stand, tube } from './models'
+import { BOARDS, box, build, crate, type Part, spotOf, stand, tube } from './models'
 import { Person } from './people'
 import { bubble } from './speech'
 
@@ -67,6 +68,7 @@ export class MarketView {
   private readonly prices = new Written(1, 1.3, 260)
   private readonly wares: { key: string; mesh: Mesh | null }[] = STALLS.map(() => ({ key: '', mesh: null }))
   private readonly step: Mesh
+  private readonly shown: Mesh[]
   private keepers: Speaker[] = []
   private host: Speaker | null = null
   private hosted = ''
@@ -77,11 +79,8 @@ export class MarketView {
     const mid = (RIVAL_FRONT[0] + RIVAL_FRONT[1]) / 2, wide = RIVAL_FRONT[1] - RIVAL_FRONT[0]
     const put = (g: BufferGeometry, x: number, z: number) => { const m = new Mesh(g, material); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; this.root.add(m); return m }
     STALL_SPOTS.forEach(([x, z], i) => put(stall(CLOTHS[i]), x, z))
-    SHOWN.forEach((all, k) => {
-      const parts = [stand('plain', true)]
-      all.forEach((id, i) => { const at = spotOf(i, true); for (let n = 0; n < 6; n++) parts.push(goods(id).clone().rotateY(((n * 7 + i * 5) % 9 - 4) * 0.055).translate(at.x + ((n % 4) - 1.5) * 0.175, BOARDS[at.row], 0.14 - Math.floor(n / 4) * 0.27)) })
-      put(mergeGeometries(parts), mid - 1.35 + k * 2.7, RIVAL_SHOP.z0 + 0.55)
-    })
+    this.shown = SHOWN.map((_, k) => put(new BufferGeometry(), mid - 1.35 + k * 2.7, RIVAL_SHOP.z0 + 0.55))
+    this.restock()
     this.awning = put(awning(wide), mid, FRONT + 0.1)
     this.boards = put(shutters(wide), mid, FRONT + 0.12)
     this.step = put(crate(), mid, FRONT - 1.05)
@@ -91,6 +90,17 @@ export class MarketView {
     frame.position.set(this.prices.mesh.position.x, 1.45, PRICE_BOARD.z0 + 0.045)
     this.root.add(this.sign.mesh, this.prices.mesh, frame)
     this.root.visible = false
+  }
+
+  /** Puts all goods out anew, after the graphics setting changed how finely they are made. */
+  restock(): void {
+    SHOWN.forEach((all, k) => {
+      const parts = [stand('plain', true)]
+      all.forEach((id, i) => { const at = spotOf(i, true); for (let n = 0; n < 6; n++) parts.push(goods(id).clone().rotateY(((n * 7 + i * 5) % 9 - 4) * 0.055).translate(at.x + ((n % 4) - 1.5) * 0.175, BOARDS[at.row], 0.14 - Math.floor(n / 4) * 0.27)) })
+      this.shown[k].geometry.dispose()
+      this.shown[k].geometry = mergeGeometries(parts)
+    })
+    for (const w of this.wares) w.key = ''
   }
 
   /** `said` is told every line, so that what is heard can be known outside the picture. */

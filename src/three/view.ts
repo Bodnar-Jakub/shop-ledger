@@ -1,3 +1,4 @@
+import { goods, rougher, shadowOf } from './items'
 import { type ClassId, classOf, suits } from '../sim/classes'
 import { byId } from '../sim/catalog'
 import { AmbientLight, BackSide, CanvasTexture, BoxGeometry, BufferGeometry, ConeGeometry, Float32BufferAttribute, Group, HalfFloatType, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, Sprite, SRGBColorSpace, SpriteMaterial, type Texture, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three'
@@ -19,7 +20,7 @@ import type { Customer, Pile } from '../sim/world'
 import { CellarView } from './cellar'
 import { MarketView } from './market'
 import { GRADE, ScenePass } from './finish'
-import { board, BOARDS, corners, crate, goods, plain, spotOf, stand } from './models'
+import { board, BOARDS, corners, crate, plain, spotOf, stand } from './models'
 import { cameraRoom, cameraSide, cameraSpot, colliders, move } from './move'
 import { Person, type Pose } from './people'
 import { buildStage, HEIGHT, solid } from './scene'
@@ -48,6 +49,9 @@ const NOTICED = 3
 const GRAB = 0.42
 /** How far along a reach is, a moment after it began. */
 const grabbing = (g: Grab) => (g.age < GRAB ? Math.sin((Math.PI * g.age) / GRAB) ** 0.7 : 0)
+
+/** Casts a shadow without being drawn itself. */
+const unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false })
 
 export class GameView {
   readonly keys: Keys = { forward: false, back: false, left: false, right: false, run: false }
@@ -111,8 +115,15 @@ export class GameView {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * look.scale)
     this.renderer.shadowMap.enabled = look.shadows > 0
     this.stage.shadows(look.shadows, look.size)
+    this.fixed.traverse(o => { if (o instanceof Mesh && o.material === unseen) o.visible = look.shadows > 0 })
     this.stage.rich(look.rich)
     plain(!look.rich)
+    if (rougher(!look.rich)) {
+      for (const x of this.shelves) if (x) x.key = ''
+      for (const x of this.crates.values()) x.key = ''
+      this.heldKey = '-'
+      this.market.restock()
+    }
     this.stage.scene.environment = look.rich ? this.around : null
     this.stage.scene.environmentIntensity = 0.5
     this.stage.scene.traverse(o => { if (o instanceof Mesh) for (const m of [o.material].flat()) m.needsUpdate = true })
@@ -277,7 +288,8 @@ export class GameView {
         const old = this.shelves[i]
         if (old?.key === key) return
         if (old) { this.empty(old.root); old.root.removeFromParent() }
-        const p = SHELVES[i], g = new Group(), all = [stand(kind, wide)]
+        const p = SHELVES[i], g = new Group(), all = [stand(kind, wide)], dark = [all[0].clone()]
+        for (const name of ['normal', 'color', 'surf']) dark[0].deleteAttribute(name)
         this.shelves[i] = { key, root: g }
         g.position.set(p.x, 0, p.z)
         g.rotation.y = Math.atan2(p.dx, p.dz)
@@ -286,10 +298,15 @@ export class GameView {
           const at = spotOf(k, wide), deep = pile.qty > across * 2 ? 0.19 : 0.27
           for (let n = 0; n < pile.qty; n++) {
             // Nobody lines things up perfectly.
-            all.push(goods(pile.item).clone().rotateY((((n * 7 + k * 5) % 9) - 4) * 0.055).translate(at.x + ((n % across) - (across - 1) / 2) * (wide ? 0.175 : 0.205), BOARDS[at.row], (deep < 0.2 ? 0.19 : 0.14) - Math.floor(n / across) * deep))
+            for (const [to, shape] of [[all, goods(pile.item)], [dark, shadowOf(pile.item)]] as const) to.push(shape.clone().rotateY((((n * 7 + k * 5) % 9) - 4) * 0.055).translate(at.x + ((n % across) - (across - 1) / 2) * (wide ? 0.175 : 0.205), BOARDS[at.row], (deep < 0.2 ? 0.19 : 0.14) - Math.floor(n / across) * deep))
           }
         })
-        g.add(this.join(all))
+        const seen = this.join(all), cast = new Mesh(mergeGeometries(dark), unseen)
+        for (const d of dark) d.dispose()
+        seen.castShadow = false
+        cast.castShadow = true
+        cast.visible = this.renderer.shadowMap.enabled
+        g.add(seen, cast)
         this.fixed.add(g)
     })
     const seen = new Set<string>()
@@ -524,7 +541,7 @@ export class GameView {
 }
 
 /** What metal and glass mirror: a dark room with a few warm lights and one cold window. */
-function around(renderer: WebGLRenderer): Texture {
+export function around(renderer: WebGLRenderer): Texture {
   const room = new Scene(), make = (color: string, power: number, size: [number, number, number], at: [number, number, number]) => { const m = new Mesh(new BoxGeometry(...size), new MeshBasicMaterial({ color })); m.material.color.multiplyScalar(power); m.position.set(...at); room.add(m) }
   const shell = new Mesh(new BoxGeometry(20, 10, 20), new MeshBasicMaterial({ color: '#2b1d13', side: BackSide }))
   room.add(shell, new AmbientLight())

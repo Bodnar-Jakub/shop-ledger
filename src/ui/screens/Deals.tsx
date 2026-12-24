@@ -1,3 +1,4 @@
+import { Pic } from '../Pic'
 import { useEffect, useState } from 'preact/hooks'
 import { marketPrice, wholesalePrice } from '../../sim/market'
 import { type Opportunity, RUNNER_CUT } from '../../sim/opportunities'
@@ -17,7 +18,7 @@ function Lot({ s, id, d }: { s: GameState; id: string; d: Of<'lot'> }) {
   const count = d.contents.reduce((a, l) => a + l.qty, 0), known = d.contents.filter(l => l.known).reduce((a, l) => a + l.qty * marketPrice(s, l.item), 0), free = freeSpace(s)
   const place = () => send({ type: 'bidLot', id, amount: bid as never })
   return <>
-    <ul class="contents">{d.contents.map((l, i) => l.known ? <li key={i}><span>{l.qty} x {name(l.item)}</span><b>{gold(l.qty * marketPrice(s, l.item))}</b></li> : <li key={i} class="faint"><span>Unopened crate</span><b>?</b></li>)}</ul>
+    <ul class="contents">{d.contents.map((l, i) => l.known ? <li key={i}><span><Pic item={l.item} />{l.qty} x {name(l.item)}</span><b>{gold(l.qty * marketPrice(s, l.item))}</b></li> : <li key={i} class="faint"><span>Unopened crate</span><b>?</b></li>)}</ul>
     <dl class="facts"><dt>Known value</dt><dd class={known >= d.guide ? 'pos' : ''}>{gold(known)}</dd><dt>Guide price</dt><dd>{gold(d.guide)}</dd><dt>Space</dt><dd class={count > free ? 'neg' : 'pos'}>{count} needed, {free} free</dd><dt>Bids left</dt><dd>{d.tries}</dd></dl>
     <div class="row"><Draft label="Your bid" value={bid} set={setBid} enter={place} /><button class="primary" onClick={place}>Place bid</button></div>
     <p class="hint">Rivals usually stop near the guide price. The highest bid wins.</p>
@@ -28,7 +29,7 @@ function Order({ s, id, d, ends }: { s: GameState; id: string; d: Of<'order'>; e
   const have = available(s, d.item), coming = s.world!.deliveries.reduce((a, x) => a + (x.item === d.item ? x.qty : 0), 0), short = Math.max(0, d.qty - have - coming)
   const late = ends - s.tick <= SOLO.delivery, can = sellsToYou(s, d.item)
   return <>
-    <dl class="facts"><dt>Wanted</dt><dd>{d.qty} x {name(d.item)}</dd><dt>In the shop</dt><dd class={have < d.qty ? 'neg' : 'pos'}>{have}{coming > 0 && `, and ${coming} on the way`}</dd><dt>Pays</dt><dd><b class={sign(d.reward - d.qty * marketPrice(s, d.item))}>{gold(d.reward)}</b>, against {gold(d.qty * marketPrice(s, d.item))} at market</dd></dl>
+    <dl class="facts"><dt>Wanted</dt><dd><Pic item={d.item} />{d.qty} x {name(d.item)}</dd><dt>In the shop</dt><dd class={have < d.qty ? 'neg' : 'pos'}>{have}{coming > 0 && `, and ${coming} on the way`}</dd><dt>Pays</dt><dd><b class={sign(d.reward - d.qty * marketPrice(s, d.item))}>{gold(d.reward)}</b>, against {gold(d.qty * marketPrice(s, d.item))} at market</dd></dl>
     <div class="row"><button class="primary" disabled={have < d.qty} onClick={() => send({ type: 'fillOrder', id })}>Hand it over</button>
       {short > 0 && can && <button onClick={() => send({ type: 'order', item: d.item, qty: short })}>Order {short} more for {gold(short * wholesalePrice(s, d.item))}</button>}</div>
     {short > 0 && <p class="hint">{!can ? 'No supplier sells you this yet.' : late ? 'A delivery ordered now would arrive too late.' : 'A delivery would arrive in time.'}</p>}

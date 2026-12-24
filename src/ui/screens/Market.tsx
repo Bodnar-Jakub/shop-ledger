@@ -1,3 +1,4 @@
+import { Pic } from '../Pic'
 import { useState } from 'preact/hooks'
 import { type Item, ITEMS } from '../../sim/catalog'
 import { marketPrice, priceHistory } from '../../sim/market'
@@ -15,7 +16,7 @@ export function Market({ s }: { s: GameState }) {
   const [item, setItem] = useState('iron_sword')
   const change = (i: Item) => { const h = priceHistory(s, i.id); const then = h[Math.max(0, h.length - 8)]; return (marketPrice(s, i.id) - then) / then }
   const columns: Column<Item>[] = [
-    { id: 'item', label: 'Item', text: true, value: i => i.name, show: i => <>{i.name} <Mark s={s} kind={i.category} /><Only item={i.id} /></> },
+    { id: 'item', label: 'Item', text: true, value: i => i.name, show: i => <><Pic item={i.id} size={30} />{i.name} <Mark s={s} kind={i.category} /><Only item={i.id} /></> },
     { id: 'category', label: 'Type', text: true, extra: true, value: i => title(i.category) },
     { id: 'price', label: 'Price', value: i => marketPrice(s, i.id), show: i => gold(marketPrice(s, i.id)) },
     { id: 'usual', label: 'Usual', extra: true, value: i => i.basePrice },

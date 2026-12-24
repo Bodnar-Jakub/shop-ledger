@@ -1,3 +1,4 @@
+import { Pic } from './Pic'
 import { advice } from '../sim/advice'
 import { nextPayment } from '../sim/campaign'
 import { APPETITE, cellarOpen, EFFECTS } from '../sim/cellar'
@@ -42,7 +43,7 @@ export function Hud({ s }: { s: GameState }) {
       {speed === 0 && held === 0 && guide < 0 && <p class="stopped">Time is stopped. Click or press <kbd>Space</kbd> to go on.</p>}
       {speed > 0 && !captured && !panel && guide < 0 && <p class="stopped">Click to look around with the mouse.</p>}
       {prompt && !panel && <p class="prompt" data-testid="prompt"><kbd>E</kbd> {prompt}</p>}
-      {w.hands && <p class="hands" data-testid="hands">Carrying {name(w.hands.item)} x{w.hands.qty} <small><kbd>Q</kbd> put down</small></p>}
+      {w.hands && <p class="hands" data-testid="hands"><Pic item={w.hands.item} size={30} />Carrying {name(w.hands.item)} x{w.hands.qty} <small><kbd>Q</kbd> put down</small></p>}
     </div>
     <ul class="needs" aria-label="To do">
       {next && <li class={s.gold >= next.cost ? 'gold' : ''}>{next.id === 'debt' ? `${s.gold >= next.cost ? 'You can make' : 'Save for'} ${next.name}` : `${s.gold >= next.cost ? 'You can buy' : 'Save for'} ${next.name}`}: {gold(next.cost)}</li>}

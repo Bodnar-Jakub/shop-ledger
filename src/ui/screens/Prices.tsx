@@ -1,3 +1,4 @@
+import { Pic } from '../Pic'
 import { CATEGORIES, type Item, ITEMS } from '../../sim/catalog'
 import { marketPrice } from '../../sim/market'
 import { profitBy } from '../../sim/reports'
@@ -17,7 +18,7 @@ export function Prices({ s }: { s: GameState }) {
   const margin = (i: Item) => { const p = listPrice(s, i.id); return (p - avgCost(s, i.id)) / p }
   const seen = rivalOpen(s) ? s.world!.rival.seen : null
   const columns: Column<Item>[] = [
-    { id: 'item', label: 'Item', text: true, value: i => i.name, show: i => <>{i.name} <Mark s={s} kind={i.category} /></> },
+    { id: 'item', label: 'Item', text: true, value: i => i.name, show: i => <><Pic item={i.id} size={30} />{i.name} <Mark s={s} kind={i.category} /></> },
     { id: 'category', label: 'Type', text: true, extra: true, value: i => title(i.category) },
     { id: 'cost', label: 'Avg cost', extra: true, value: i => avgCost(s, i.id), show: i => gold(avgCost(s, i.id)) },
     { id: 'market', label: 'Market', value: i => marketPrice(s, i.id), show: i => gold(marketPrice(s, i.id)) },

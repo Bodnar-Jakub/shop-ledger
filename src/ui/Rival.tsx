@@ -1,3 +1,4 @@
+import { Pic } from './Pic'
 import { byId, CATEGORIES, ITEMS } from '../sim/catalog'
 import { classOf, TRADES } from '../sim/classes'
 import { FOLK } from '../sim/folk'
@@ -33,7 +34,7 @@ export function RivalMenu({ s }: { s: GameState }) {
     {both.length ? <>
       <p>They are cheaper on <b class={tint(dearer / both.length, 0.2, 0.6)}>{dearer}</b> of the {both.length} goods you both have out.</p>
       <table class="versus" aria-label="Prices compared"><thead><tr><th>Item</th><th>Theirs</th><th>Yours</th></tr></thead>
-        <tbody>{both.map(i => <tr key={i.id}><td>{i.name}</td><td>{gold(r.seen!.tags[i.id])}</td><td><b class={tint(r.seen!.tags[i.id] - listPrice(s, i.id), 0, -1)}>{gold(listPrice(s, i.id))}</b></td></tr>)}</tbody></table>
+        <tbody>{both.map(i => <tr key={i.id}><td><Pic item={i.id} />{i.name}</td><td>{gold(r.seen!.tags[i.id])}</td><td><b class={tint(r.seen!.tags[i.id] - listPrice(s, i.id), 0, -1)}>{gold(listPrice(s, i.id))}</b></td></tr>)}</tbody></table>
     </> : <p class="hint">You have nothing on your shelves that they sell too.</p>}
     <p class="hint">The Prices page now shows these beside yours.</p>
     <div class="offer"><p>{RIVAL.keeper} would sell the shop for <b class={s.gold >= price ? 'pos' : 'neg'}>{gold(price)}</b>. Everyone comes back to you, and it pays you about <b class="pos">{gold(branchPay(s))}</b> each night.</p>
@@ -49,7 +50,7 @@ export function StallMenu({ s, stall }: { s: GameState; stall: number }) {
   const buy = (qty: number) => { if (send({ type: 'buyStall', stall, qty }) && !s.world!.rival.stalls[stall].left) close() }
   return <div class="menu" role="dialog" aria-label={who.name}><h3>{who.name} <small>{who.keeper}</small></h3>
     {b.left ? <>
-      <p><b>{name}</b> <Only item={b.item} /> for <b>{gold(b.price)}</b> each, {b.left} left.</p>
+      <p class="bargain"><Pic item={b.item} size={72} /><span><b>{name}</b> <Only item={b.item} /> for <b>{gold(b.price)}</b> each, {b.left} left.</span></p>
       <p>{sellsToYou(s, b.item) ? 'Your supplier asks' : 'No supplier sells it to you yet. The usual price is'} {gold(usual)}, so you save <b class="pos">{percent(1 - b.price / usual)}</b>.</p>
       <div class="row">{[1, 5].filter(n => n < b.left).map(n => <button key={n} disabled={n > most} onClick={() => buy(n)}>Buy {n} for {gold(n * b.price)}</button>)}<button class="primary" disabled={b.left > most} onClick={() => buy(b.left)}>Buy all {b.left} for {gold(b.left * b.price)}</button></div>
       <p class="hint">A boy carries it to your yard in a moment. There is something new every morning.</p>

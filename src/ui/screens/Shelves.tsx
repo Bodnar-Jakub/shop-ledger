@@ -1,3 +1,4 @@
+import { Pic } from '../Pic'
 import { ITEMS } from '../../sim/catalog'
 import { sellsToYou } from '../../sim/shop'
 import { holds, KINDS, misplaced, planned, REFIT_COST, SHOWN, SLOTS, type Stand, STANDS, takes, WIDE, WIDEN_COST } from '../../sim/stands'
@@ -17,7 +18,7 @@ function Place({ s, shelf, slot }: { s: GameState; shelf: number; slot: number }
   const w = s.world!, st = w.stands[shelf], pile = w.shelves[shelf][slot], plan = st.plan[slot], label = `shelf ${shelf + 1}, place ${slot + 1}`
   const set = (item: string | null, keep?: unknown) => send({ type: 'setPlace', shelf, slot, item, keep: keep as never })
   return <li class={plan ? 'planned' : ''}>
-    <span>{pile ? <><b>{name(pile.item)}</b> {pile.qty} of {holds(st)}</> : <span class="faint">Empty</span>}</span>
+    <span>{pile ? <><Pic item={pile.item} /><b>{name(pile.item)}</b> {pile.qty} of {holds(st)}</> : <span class="faint">Empty</span>}</span>
     <select aria-label={`Goods for ${label}`} value={plan?.item ?? ''} onChange={e => set(e.currentTarget.value || null)}>
       <option value="">Anything</option>{choices(s, st).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
     </select>

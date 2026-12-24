@@ -1,12 +1,14 @@
 // Runs in the browser for photos.ts.
+import { takePictures } from './pictures'
+import { goods } from '../src/three/items'
 import { GameView } from '../src/three/view'
 import { Person } from '../src/three/people'
 import { Vector3, AmbientLight, Color, DirectionalLight, PerspectiveCamera, Scene, WebGLRenderer, Mesh, MeshStandardMaterial, ACESFilmicToneMapping } from 'three'
-import { goods, surfaces } from '../src/three/models'
+import { surfaces } from '../src/three/models'
 import { NEWCOMER } from '../src/sim/folk'
 import { tickShop } from '../src/sim/shop'
 import { CLASSES } from '../src/sim/classes'
-import { ITEMS } from '../src/sim/catalog'
+import { CATEGORIES, ITEMS } from '../src/sim/catalog'
 const w = window as any
 const stage = () => {
   const c = document.querySelector('canvas')!, r = new WebGLRenderer({ canvas: c, antialias: true }), s = new Scene(), a = new DirectionalLight('#ffe0b8', 3), b = new DirectionalLight('#9db8ff', 1)
@@ -32,6 +34,18 @@ w.study = () => {
   shot('talk', row(9, 0.95, i => new Person(81, 'customer', 'townsfolk', false), (p, i) => { p.root.rotation.y = 0.5; for (let n = 0; n < 40 + i * 77; n++) p.animate(0.03, 0, { pose: 'talk', speaking: true }) }), [0, 1.4, 8.6], [0, 0.95, 0])
   return out
 }
+/** Every item, one kind to a picture, with its number of triangles. */
+w.items = () => {
+  const { c, r, s, cam } = stage(), out: Record<string, string> = {}, m = surfaces(0.24)
+  cam.position.set(0, 0.62, 2.45); cam.lookAt(0, 0.3, 0); cam.fov = 26; cam.updateProjectionMatrix()
+  CATEGORIES.forEach(k => {
+    const all = ITEMS.filter(i => i.category === k).map((it, i) => { const q = new Mesh(goods(it.id), m); q.position.set((i % 5 - 2) * 0.46, i < 5 ? 0.42 : -0.12, 0); q.rotation.y = -0.45; s.add(q); return q })
+    r.render(s, cam); out[k] = c.toDataURL(); s.remove(...all)
+  })
+  console.warn(ITEMS.map(i => `${i.id} ${goods(i.id).getAttribute('position').count / 3}`).join(', '))
+  return out
+}
+w.sheet = () => { const from = performance.now(), sheet = takePictures(); console.warn('ms', Math.round(performance.now() - from), 'bytes', sheet.length); return { sheet } }
 w.lineup = () => {
   const c = document.querySelector('canvas')!, r = new WebGLRenderer({ canvas: c, antialias: true }), out: Record<string, string> = {}
   r.toneMapping = ACESFilmicToneMapping; r.setSize(1500, 640, false)
@@ -50,9 +64,6 @@ w.lineup = () => {
   const f = new Scene(); light(f)
   for (let i = 0; i < 22; i++) { const p = new Person(NEWCOMER + [3, 330, 702, 1003, 1322, 1750, 2204, 2590, 3011, 3477, 3902][i % 11] + (i > 10 ? 4217 : 0), 'customer', i < 11 ? 'townsfolk' : CLASSES[1 + (i % 6)]); p.root.position.set(-4.6 + (i % 11) * 0.92, i < 11 ? 1.05 : -1.05, 0); p.root.rotation.y = 0.35; for (let n = 0; n < 40; n++) p.animate(0.03, 0); f.add(p.root) }
   cam.position.set(0, 1.1, 9.6); cam.lookAt(0, 1.05, 0); r.render(f, cam); out.newcomers = c.toDataURL()
-  const g = new Scene(); light(g); const m = surfaces(0.24)
-  ITEMS.forEach((it, i) => { const q = new Mesh(goods(it.id), m); q.position.set(-1.65 + (i % 12) * 0.3, 0.75 - Math.floor(i / 12) * 0.36, 0); q.rotation.y = 0.4; g.add(q) })
-  cam.position.set(0, 0.5, 3.6); cam.lookAt(0, 0.12, 0); r.render(g, cam); out.goods = c.toDataURL()
   return out
 }
 w.shoot = (s: any, spots: any[], quality: any) => {
@@ -67,7 +78,7 @@ w.shoot = (s: any, spots: any[], quality: any) => {
     if (name === 'title') v.backdrop(0.05)
     if (name === 'counter') { v.earned(141); v.render(s, at, 0.3, false, 1); v.earned(1204); v.earned(-60); v.render(s, at, 0.3, false, 1) }
     out[name] = c.toDataURL('image/png')
-    out['draws ' + name] = c.dataset.draws!
+    out['draws ' + name] = `${c.dataset.draws} calls, ${Math.round(v.renderer.info.render.triangles / 1000)}k triangles`
   }
   return out
 }

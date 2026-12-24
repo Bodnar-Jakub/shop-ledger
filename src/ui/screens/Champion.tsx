@@ -1,3 +1,4 @@
+import { Pic } from '../Pic'
 import { useState } from 'preact/hooks'
 import { byId, ITEMS } from '../../sim/catalog'
 import { forecast, gearPower, type Mission, power, SLOTS } from '../../sim/champion'
@@ -24,7 +25,7 @@ export function Champion({ s }: { s: GameState }) {
         const worn = hero.gear.filter(g => byId(g).category === category)
         const options = gear.filter(i => i.category === category).sort((a, b) => gearPower(b.id) - gearPower(a.id))
         return <div class="slot" key={category}><h4>{title(category)}</h4>
-          {worn.map((g, i) => <p key={i}>{name(g)} <small>+{gearPower(g)}</small> <button class="small" aria-label={`Take back ${name(g)}`} disabled={hero.status === 'away'} onClick={() => send({ type: 'unequip', champion: hero.id, item: g })}>Take back</button></p>)}
+          {worn.map((g, i) => <p key={i}><Pic item={g} />{name(g)} <small>+{gearPower(g)}</small> <button class="small" aria-label={`Take back ${name(g)}`} disabled={hero.status === 'away'} onClick={() => send({ type: 'unequip', champion: hero.id, item: g })}>Take back</button></p>)}
           {worn.length < slots && <select aria-label={`Add ${category}`} disabled={hero.status === 'away' || !options.length} value="" onChange={e => { const item = e.currentTarget.value; e.currentTarget.value = ''; if (item) send({ type: 'equip', champion: hero.id, item }) }}>
             <option value="">{options.length ? 'Give from stock...' : 'None in stock'}</option>{options.map(i => <option key={i.id} value={i.id}>{i.name} +{gearPower(i.id)}, sells for {gold(marketPrice(s, i.id))}</option>)}</select>}
         </div>

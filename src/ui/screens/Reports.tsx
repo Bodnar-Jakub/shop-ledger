@@ -1,3 +1,4 @@
+import { Pic } from '../Pic'
 import { useState } from 'preact/hooks'
 import { type ClassId, TRADES } from '../../sim/classes'
 import { netByDay, profitBy, type ProfitRow } from '../../sim/reports'
@@ -29,7 +30,7 @@ export function Reports({ s }: { s: GameState }) {
   const net = netByDay(s).slice(-60)
   const row = rows.find(r => r.key === open)
   const columns: Column<ProfitRow>[] = [
-    { id: 'key', label: KEYS[key], text: true, value: r => (key === 'hour' ? r.key.padStart(2, '0') : label(s, key, r)), show: r => label(s, key, r) },
+    { id: 'key', label: KEYS[key], text: true, value: r => (key === 'hour' ? r.key.padStart(2, '0') : label(s, key, r)), show: r => <>{key === 'item' && <Pic item={r.key} />}{label(s, key, r)}</> },
     { id: 'count', label: 'Entries', extra: true, value: r => r.entries.length },
     { id: 'revenue', label: 'Revenue', value: r => r.revenue, show: r => gold(r.revenue) },
     { id: 'cost', label: 'Cost of goods', extra: true, value: r => r.cost, show: r => gold(r.cost) },

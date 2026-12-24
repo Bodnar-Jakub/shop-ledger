@@ -1,3 +1,4 @@
+import { Pic } from './Pic'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { byId } from '../sim/catalog'
 import { atForge, missing, PARTS_COST, quality, qualityName, RECIPES } from '../sim/craft'
@@ -55,7 +56,7 @@ export function Workbench({ s, forge }: { s: GameState; forge: boolean }) {
   useUi()
   const [making, setMaking] = useState<string | null>(null)
   const title = forge ? 'Forge' : 'Potion bench'
-  if (making) return <div class="menu" role="dialog" aria-label={title}><h3>{name(making)}</h3>
+  if (making) return <div class="menu" role="dialog" aria-label={title}><h3><Pic item={making} size={44} />{name(making)}</h3>
     <Timing verb={forge ? 'Strike' : 'Stir'} done={skill => { send({ type: 'craft', item: making, skill }); endStrikes(); setMaking(null) }} />
     <button onClick={() => { endStrikes(); setMaking(null) }}>Give up</button><p class="hint">Your materials are set aside, and only used when you finish.</p></div>
   const list = RECIPES.filter(i => atForge(i.id) === forge)
@@ -64,7 +65,7 @@ export function Workbench({ s, forge }: { s: GameState; forge: boolean }) {
     <ul class="slots">{list.map(i => {
       const why = missing(s, i.id), cost = Object.entries(byId(i.id).recipe!).reduce((a, [m, n]) => a + n * (avgCost(s, m) || byId(m).basePrice * 0.62), 0)
       const fine = s.world!.fine[i.id] ?? []
-      return <li key={i.id} class="recipe"><span><b>{i.name}</b> sells for about {gold(marketPrice(s, i.id))}
+      return <li key={i.id} class="recipe"><span><Pic item={i.id} /><b>{i.name}</b> sells for about {gold(marketPrice(s, i.id))}
         <small>{Object.entries(i.recipe!).map(([m, n]) => <span key={m} class={inStore(s, m) < n ? 'neg' : ''}>{n} {name(m)} ({inStore(s, m)}) </span>)}</small>
         <small>Materials cost about {gold(cost)}{fine.length > 0 && `. In stock: ${fine.map(qualityName).join(', ')}`}</small></span>
         <button class="small" aria-label={`Make ${i.name}`} disabled={!!why} title={why} onClick={() => { if (send({ type: 'beginCraft', item: i.id })) setMaking(i.id) }}>Make</button></li>

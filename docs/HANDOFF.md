@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.8.1 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.8.1 | The same as `main` |
+| `rename` | 2.9.0 | New item models, pictures in the ledger and a new Goods page, not yet approved for `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -52,11 +52,13 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.7.0**: less clutter in the ledger, with an "Advanced stats" switch for the rest. The owner asked for a switch or for hiding stats; which figures went behind it was our choice.
 - **2.8.0**: a rival shop down the street, and three market stalls. The owner chose it from five ideas: walk there, read their prices, be undercut, lose regulars, and answer with prices, better goods or a buyout. Names, numbers and looks were our choice.
 - **2.8.1**: closing the ledger or any other window always starts time again. The owner asked for it: having to unpause felt clunky.
+- **2.9.0**: every item remodelled, small pictures of them all over the ledger, and the Goods page rebuilt around ordering. The owner asked for all three; the design was our choice.
 
 ### Tested
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
 - 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.9.0: 256 of 256 rule tests; the app tests were still running at this commit. The rules did not change, so saves are as in 2.8.1.
 - 2.8.1: 253 of 253 and 25 of 25, in the same way. The rules did not change, so saves are as in 2.8.0.
 - 2.8.0: 253 of 253 and 24 of 24, in the same way. Twelve saves from 2.7.0 opened and played on.
 - 2.7.0: 240 of 240 and 23 of 23, in the same way. The rules did not change, so saves are as in 2.6.0.
@@ -87,6 +89,10 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **The floor plan** is all in `src/sim/layout.ts`, but the turning points in `src/sim/paths.ts` and the coordinates in `e2e/` must be moved with it. Places in a save belong to the plan in `world.plan`; moving walls or furniture again needs a new number and a step like `spread` in `paths.ts`.
 - **The 2D rules still use `src/sim/events.ts`**, and its balance tests depend on it. The 3D shop never does, except to turn an older save's event into news.
 - **Achievements give no gold**, so they never change the balance. An older save is quietly given what it had already done, dated the day it is first opened.
+- **Items** (`src/three/items.ts`) are the only source of how goods look. The pictures in the ledger are one image, `src/ui/items.png`, taken of those models. After changing a model, run `npx tsx tools/photos.ts any sheet`; a test fails until you do. `npx tsx tools/photos.ts x items` shows them large. Another test checks that each fits its place on a shelf and stays under 3,300 triangles.
+- **Rough goods**: on Low, shelves, stalls and crates use the same models with about half as many sides (`goods(id, true)`, `sides` in `models.ts`), 505 triangles on average instead of 1,243. Without them Low took about 38% longer per frame than 2.8.1 on full shelves; with them about the same (560 and 556 ms, drawn in software). Pictures always use the full models.
+- **Styles are global.** A rule for `td small` meant for the Goods page once covered the Buy buttons on the Upgrades page in small windows. Name the table in the rule, and look at every page after changing `style.css`.
+- **Shadows of goods on shelves** come from plain blocks (`shadowOf`), not from the models. Without that a full shop costs twice the triangles.
 - **The rival** (`src/sim/rival.ts`) has its own dice, from the seed and the day, like the news. The share of visitors you lose is exactly the people in `rival.won`, who also never come in, so the two must stay together (`loyal` and `visit`). Following prices keeps your own markup in `rival.usual` and gives it back; anything that ends following must go through `unfollow`.
 - **Balance of the rival**, automated player, middle of 16 games: 71 days in 2.7.0; 79 when it ignores the rival; 72 with stalls and a buyout; 73.5 with a price war as well. Undercutting them everywhere and for good, without buying them out, was slower than ignoring them.
 - **The market** (`src/three/market.ts`, and the end of `buildStage`) is drawn only when you are near the front of the shop or outside. Its light is lent by four lamps from rooms you cannot see from there, so no lamps were added. A new lamp costs every pixel on screen, also indoors.
@@ -94,7 +100,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **Colours**: green is good, red is bad, and numbers that are neither stay plain. Use `tint` and `sign` from `src/ui/format.ts`.
 - **Low must stay light.** The app tests run on it, as do PCs without a graphics card. Such PCs start on Low unless a quality was chosen. New effects belong in Medium or High.
 - **The title page shows the live shop**, but turns into a still picture when drawing is slow. It must be redrawn after a resize and after leaving a game (`redraw` in `src/ui/store.ts`).
-- The game ships no picture, model or sound files. All of it is made in code.
+- The game ships no model or sound files, and one picture, `items.png`, taken of its own models. All else is made in code.
 
 The reasons behind everything else are in [decisions-3d.md](decisions-3d.md). The 2D game's are in [decisions.md](decisions.md), and its balance in [balance.md](balance.md).
 
@@ -129,6 +135,7 @@ PACKAGED_APP=$PWD/release/linux-unpacked/shop-ledger xvfb-run -a npx vitest run 
 - Without `PACKAGED_APP` the tests start the app from `dist`, so run `npm run build` first.
 - There are twelve test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
 - `e2e/walk.ts` walks with real keys and counts **game frames, not milliseconds**. Keep it so. Timed key taps get lost or overshoot when frames are slow.
+- `e2e/rival.spec.ts` once ended with "Never offered Talk to Silas Crook" while testing 2.9.0 and passed every other time but one, when it ran out of time beside other tests. The cause was not found. It needs about 140 of its 170 seconds, so give it a quiet machine.
 - A loaded game starts with time stopped. Press 1 to start it, or close any window.
 - Before sending, check that `app.asar` is the same in the zip, `release/win-unpacked/resources` and `release/linux-unpacked/resources` (compare with `sha256sum`), and that `unzip -t` finds no errors.
 - Commit trailers are given by the session. Follow those.
@@ -141,11 +148,11 @@ Look at the game after any change to drawing:
 npx tsx tools/photos.ts after high counter,street
 ```
 
-The form is `tools/photos.ts <folder> [low|medium|high|lineup|study|live] [comma list of spots]`, and pictures go to `shots/`. Spots: counter, shop, shelves, store, faces, queue, gobs, hatch, work, yard, street, east, market, rival, prices, stall, home, door, till, title. `lineup` shows the characters and every kind of goods on a plain background, `study` faces, steps and gestures. `live` plays on from a saved shop, photographs customers from close by and counts anyone who jumps. Take pictures before and after, and check Low and Medium as well as High.
+The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|live] [comma list of spots]`, and pictures go to `shots/`. Spots: counter, shop, shelves, store, faces, queue, gobs, hatch, work, yard, street, east, market, rival, prices, stall, home, door, till, title. `lineup` shows the characters on a plain background, `items` all goods, `sheet` takes the ledger pictures anew, `study` faces, steps and gestures. `live` plays on from a saved shop, photographs customers from close by and counts anyone who jumps. Take pictures before and after, and check Low and Medium as well as High.
 
 ## Open
 
-- **Waiting on the owner**: how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.
+- **Waiting on the owner**: whether the new Goods page is easier to order from, and how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.
 - **Waiting on the owner**: whether news and talk come at the right rate, and whether the split of class goods feels right.
 - **Waiting on the owner**: whether the shop is now large enough, and whether they like the new ledger sounds. We cannot hear them.
 - **Waiting on the owner**: whether the right figures went behind Advanced stats.
