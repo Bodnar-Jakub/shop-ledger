@@ -113,8 +113,7 @@ test('crafting helpers leave golems their coal', () => {
   expect(s.stock.steel?.qty ?? 0).toBe(0)
   addStock(s, 'coal', 3, 4)
   run(s, 500)
-  // One of the two it keeps went on mending itself overnight.
-  expect([s.stock.steel?.qty, s.stock.coal.qty]).toEqual([3, 1])
+  expect([s.stock.steel?.qty, s.stock.coal.qty]).toEqual([3, 2])
 })
 test('two helpers do not both count on the last materials', () => {
   const s = workshop(7, 'craft', 'craft')

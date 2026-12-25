@@ -40,7 +40,7 @@ function late(seed: number): void {
     while (dayOf(s.tick) <= first + DAYS) { tickShop(s); if (s.gold < 5000) s.gold += 1e5 }
     return netByDay(s).filter(d => d.day > first && d.day <= first + DAYS).reduce((a, d) => a + d.net, 0) / DAYS
   }
-  for (let luck = 0; luck < 4; luck++) { const none = run(luck); note('no golem', none); for (const b of BODIES) note(b, run(luck, b) - none) }
+  for (let luck = 0; luck < 2; luck++) { const none = run(luck); note('no golem', none); for (const b of BODIES) note(b, run(luck, b) - none) }
 }
 for (let seed = from; seed < to; seed++) (process.argv[2] === 'late' ? late : middle)(seed)
 for (const [k, v] of Object.entries(sums)) { const mean = v.reduce((a, b) => a + b, 0) / v.length; console.log(k.padEnd(28), Math.round(mean), 'a day, give or take', Math.round(Math.sqrt(v.reduce((a, x) => a + (x - mean) ** 2, 0) / v.length / Math.max(1, v.length - 1)))) }
