@@ -193,9 +193,9 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 .case { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; list-style: none; margin: 8px 0; padding: 0; }
 .case li { display: grid; gap: 7px; justify-items: center; align-content: center; text-align: center; min-height: 170px; padding: 10px; border: 1px dashed #6b4f2e; border-radius: 8px; background: #1a1410; }
 .case li.full { border-style: solid; border-color: var(--gold); align-content: start; } .case li button { justify-self: center; }
-.medal { display: inline-grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; font: 700 19px Georgia, serif; color: hsl(var(--hue) 70% 88%); background: radial-gradient(circle at 35% 30%, hsl(var(--hue) 45% 46%), hsl(var(--hue) 50% 18%)); border: 2px solid hsl(var(--hue) 45% 58%); }
 .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 10px 0 4px; } .meters dt { color: var(--gold); font-weight: 650; } .meters dd { margin: 2px 0 0; font-size: 13px; opacity: .8; }
 .collection { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; list-style: none; margin: 8px 0; padding: 0; }
 .collection li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 11px; align-items: center; padding: 9px; border: 1px solid var(--line); border-radius: 7px; } .collection li small { display: block; } .collection li.picked { border-color: var(--gold); }
 .relics .pips { display: inline-flex; gap: 4px; } .relics .pips i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--gold); } .relics .pips i.on { background: var(--gold); }
 .earnings { columns: 3 220px; list-style: none; margin: 6px 0; padding: 0; } .earnings li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 12px 2px 0; }
+.shrine { flex: none; overflow: visible; filter: drop-shadow(0 3px 5px #000a); } .case li.full .shrine { margin-top: 4px; }
