@@ -4,7 +4,7 @@ import { classOf, suits } from './classes'
 import { hash } from './folk'
 import { applyWorldOrder, atCounter, letGo, sellsToYou, whereIs } from './shop'
 import { dailyBills, wageOf } from './costs'
-import { craftSpot, make, MARK, missing, PARTS_COST, RECIPES, useMaterials } from './craft'
+import { craftSpot, make, made, MARK, missing, PARTS_COST, RECIPES, useMaterials } from './craft'
 import { sell } from './customers'
 import { browseSpot, type Point, RACK_SPOT, REST_SPOTS, TILL_SPOTS } from './layout'
 import { post } from './ledger'
@@ -17,6 +17,7 @@ import { clamp, nextId } from './state'
 import { available, release, space, takeStock } from './stock'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
+import { applyGoblin, briskness, comesDouble, craftBonus, goblinNight, type GoblinCommand, isOff, jobOf, knows, learn, loadOf, MEALS, newSoul, quickness, slipOf, someone, type Soul, soulFits } from './goblins'
 import { fillPlan, fillShelf, freeFor, holds, misplaced, planned, planShelf, takes } from './stands'
 import { type Customer, incoming, inStore, onShelves, type Pile, settle, tidy } from './world'
 
@@ -51,8 +52,9 @@ export interface Helper {
   /** Estimated gold their work was worth, and what they cost beyond wages. */
   worth: number
   spent: number
+  soul: Soul
 }
-export type HelperCommand =
+export type HelperCommand = GoblinCommand
   | { type: 'hire'; id: string } | { type: 'buildGolem' } | { type: 'dismiss'; helper: string }
   | { type: 'setJob'; helper: string; job: Job | 'any' | 'rest' } | { type: 'setPriorities'; order: Job[] }
   | { type: 'setCraft'; item: string; target: number } | { type: 'setHidden'; item: string; hidden: boolean } | { type: 'setLeaveHaggles'; on: boolean }
@@ -62,7 +64,7 @@ export const GOLEM_COST = 280
 /** Working ticks per piece of coal, and wear per working tick. */
 const COAL_TICKS = 260, WEAR = 0.05
 /** How fast golems wear down while they work, in points of 100 a tick. */
-export const wearOf = (s: GameState) => WEAR * (has(s, 'plating') ? 0.6 : 1) * (has(s, 'embers') ? 0.5 : 1)
+export const wearOf = (s: GameState) => WEAR * (has(s, 'plating') ? 0.6 : 1) * (has(s, 'embers') ? 0.5 : 1) * (someone(s, 'tuner') ? 0.7 : 1)
 /** Golems take their time, unless their fire never goes out. */
 const slowness = (s: GameState, h: Helper) => (h.kind === 'golem' && !has(s, 'embers') ? 1.5 : 1)
 /** Ticks to serve someone. */
@@ -92,7 +94,7 @@ const GOLEMS = ['Basalt', 'Cinder', 'Old Tom', 'Marl', 'Ingot', 'Gravel', 'Anvil
 
 function blank(s: GameState, kind: Helper['kind'], name: string): Helper {
   const at = REST_SPOTS[(s.world?.helpers.length ?? 0) % REST_SPOTS.length]
-  return { id: nextId(s, 'w'), kind, name, look: randInt(s, 0, 99_999), quirk: 'none', job: 'rest', speed: 1.75, load: 5, error: 0.03, wage: 0, hands: null, task: null, path: [at], t0: s.tick, t1: s.tick, until: 0, fuel: 0, wear: 0, stopped: '', since: s.tick, done: 0, worth: 0, spent: 0 }
+  return { id: nextId(s, 'w'), kind, name, look: randInt(s, 0, 99_999), quirk: 'none', job: 'rest', speed: 1.75, load: 5, error: 0.03, wage: 0, hands: null, task: null, path: [at], t0: s.tick, t1: s.tick, until: 0, fuel: 0, wear: 0, stopped: '', since: s.tick, done: 0, worth: 0, spent: 0, soul: newSoul() }
 }
 function goblin(s: GameState): Helper {
   const taken = [...s.world!.helpers, ...s.world!.candidates].map(h => h.name), free = GOBLINS.filter(n => !taken.includes(n))
@@ -121,12 +123,13 @@ export function jobLocked(s: GameState, job: Helper['job']): string {
 
 /** Goblins with shoes run while anyone waits at the counter. */
 const RUN = 1.6, busyShop = (s: GameState) => s.world!.customers.some(c => c.place >= 0)
-export const paceOf = (s: GameState, h: Helper) => h.speed * effect(s, 'pace') * (h.kind === 'goblin' && has(s, 'shoes') ? (busyShop(s) ? RUN : 1.2) : 1) * (has(s, 'plating') ? 1 : 1 - 0.4 * clamp((h.wear - 50) / 50, 0, 1))
+export const paceOf = (s: GameState, h: Helper) => h.speed * briskness(s, h) * effect(s, 'pace') * (h.kind === 'goblin' && has(s, 'shoes') ? (busyShop(s) ? RUN : 1.2) : 1) * (has(s, 'plating') ? 1 : 1 - 0.4 * clamp((h.wear - 50) / 50, 0, 1))
 const at = (s: GameState, h: Helper): Point => { const p = whereIs(h, s.tick); return [p.x, p.z] }
 
 export function applyHelper(s: GameState, c: HelperCommand): Result {
   const w = s.world!
   switch (c.type) {
+    case 'talent': case 'answer': case 'bonus': case 'setMeals': case 'setTurns': return applyGoblin(s, c)
     case 'hire': case 'buildGolem': {
       if (c.type === 'hire' && !has(s, 'nook')) return fail('Make a goblin nook first, so they have somewhere to sleep.')
       if (c.type === 'buildGolem' && !has(s, 'golems')) return fail('You do not know how to build golems yet.')
@@ -242,7 +245,7 @@ function craft(s: GameState, h: Helper): Task | null {
   return next ? { do: 'craft', item: next.id } : null
 }
 function repair(s: GameState, h: Helper): Task | null {
-  if (h.kind === 'golem' || s.gold < PARTS_COST) return null
+  if (h.kind === 'golem' || (s.gold < PARTS_COST && !knows(h, 'scrounger'))) return null
   const g = others(s, h).filter(x => x.kind === 'golem' && x.wear >= 50 && !others(s, h).some(y => y.task?.do === 'repair' && y.task.helper === x.id)).sort((a, b) => b.wear - a.wear)[0]
   return g ? { do: 'repair', helper: g.id } : null
 }
@@ -251,7 +254,7 @@ const FIND: Record<Job, (s: GameState, h: Helper) => Task | null> = { carry, cou
 function decide(s: GameState, h: Helper): Task | null {
   // Whatever the job, full hands are emptied first.
   if (h.hands) return carry(s, h)
-  if (h.job === 'rest') return null
+  if (h.job === 'rest' || isOff(s, h)) return null
   for (const job of h.job === 'any' ? s.world!.priorities : [h.job]) {
     if (jobLocked(s, job)) continue
     const t = FIND[job](s, h)
@@ -269,15 +272,15 @@ function placeOf(s: GameState, h: Helper, t: Task): Point | null {
     case 'serve': return TILL_SPOTS[w.helpers.indexOf(h) % TILL_SPOTS.length]
     case 'craft': return craftSpot(t.item)
     case 'repair': { const g = w.helpers.find(x => x.id === t.helper); return g ? at(s, g) : null }
-    case 'wait': return h.job === 'counter' ? TILL_SPOTS[w.helpers.indexOf(h) % TILL_SPOTS.length] : REST_SPOTS[w.helpers.indexOf(h) % REST_SPOTS.length]
+    case 'wait': return h.job === 'counter' && !isOff(s, h) ? TILL_SPOTS[w.helpers.indexOf(h) % TILL_SPOTS.length] : REST_SPOTS[w.helpers.indexOf(h) % REST_SPOTS.length]
   }
 }
 /** Ticks of work once there. Golems take their time. */
 function workOf(s: GameState, h: Helper, t: Task): number {
   const slow = slowness(s, h)
-  if (t.do === 'serve') return Math.round(serveTime(s) * slow)
-  if (t.do === 'craft') return Math.round((24 + byId(t.item).basePrice * 0.25) * slow)
-  if (t.do === 'repair') return 45
+  if (t.do === 'serve') return Math.max(1, Math.round(serveTime(s) * slow * quickness(h, 'counter')))
+  if (t.do === 'craft') return Math.round((24 + byId(t.item).basePrice * 0.25) * slow * quickness(h, 'craft'))
+  if (t.do === 'repair') return Math.round(45 * quickness(h, 'repair'))
   return t.do === 'wait' ? 0 : 2
 }
 
@@ -298,7 +301,7 @@ function go(s: GameState, h: Helper, t: Task): boolean {
 }
 
 function pickUp(h: Helper, from: Pile): void {
-  const n = Math.min(h.load, from.qty)
+  const n = Math.min(loadOf(h), from.qty)
   h.hands = { item: from.item, qty: n }
   from.qty -= n
 }
@@ -315,7 +318,7 @@ function drop(s: GameState, h: Helper): void {
 }
 
 function finish(s: GameState, h: Helper, t: Task): void {
-  const w = s.world!, slip = h.error > 0 && rand(s) < h.error
+  const w = s.world!, slip = h.error > 0 && rand(s) < slipOf(h, jobOf(t))
   switch (t.do) {
     case 'take': { const c = w.crates.find(x => x.id === t.crate); if (!c) return; pickUp(h, c); tidy(w); if (slip) drop(s, h); break }
     case 'fetch': { const n = inStore(s, t.item); if (n < 1) return; pickUp(h, { item: t.item, qty: n }); if (slip) drop(s, h); break }
@@ -345,38 +348,43 @@ function finish(s: GameState, h: Helper, t: Task): void {
         log(s, 'bad', `${h.name} ruined ${byId(t.item).name}`, -Math.round(cogs))
       } else {
         const cost = Object.entries(byId(t.item).recipe!).reduce((a, [m, n]) => a + s.stock[m].avgCost * n, 0)
-        make(s, t.item, has(s, 'mark') ? MARK : 0)
+        const twice = comesDouble(s, h) && space(s) > 0
+        make(s, t.item, (has(s, 'mark') ? MARK : 0) + craftBonus(s, h))
+        if (twice) { made(s, t.item, 0, 0); log(s, 'good', `${h.name} got two ${byId(t.item).name} out of one`) }
         h.worth += marketPrice(s, t.item) * 0.7 - cost
         log(s, 'info', `${h.name} made ${byId(t.item).name}`)
       }
       break
     case 'repair': {
       const g = w.helpers.find(x => x.id === t.helper)
-      if (!g || s.gold < PARTS_COST) return
+      const parts = knows(h, 'scrounger') ? 0 : PARTS_COST
+      if (!g || s.gold < parts) return
       const [ax, az] = at(s, g), [bx, bz] = at(s, h)
       // It may have walked on while they came over.
       if (Math.hypot(ax - bx, az - bz) > 1.6) return
-      post(s, -PARTS_COST, { kind: 'repair', ref: g.id, note: `Parts for ${g.name}` })
-      g.spent += PARTS_COST
-      g.wear = Math.round(g.wear * 0.25)
+      if (parts) post(s, -parts, { kind: 'repair', ref: g.id, note: `Parts for ${g.name}` })
+      g.spent += parts
+      g.wear = knows(h, 'oiler') ? 0 : Math.round(g.wear * 0.25)
       h.worth += 12
-      log(s, 'info', `${h.name} mended ${g.name}`, -PARTS_COST)
+      log(s, 'info', `${h.name} mended ${g.name}`, ...(parts ? [-parts] : []))
       break
     }
     case 'wait': return
   }
   h.done++
+  learn(s, h, t)
 }
 
 /** A helper's sale: fair enough, but no feel for haggling. */
 function sellFor(s: GameState, h: Helper, slip: boolean): void {
   const c = atCounter(s)!, item = c.item!, name = byId(item).name
   release(s, item, c.qty)
-  let unit = c.unit * (QUIRKS[h.quirk].price ?? 1)
+  let unit = c.unit * (QUIRKS[h.quirk].price ?? 1) * (knows(h, 'silver') ? 1.06 : 1)
   if (c.haggles) {
     const most = marketPrice(s, item) * (1 + (c.fine[0] ?? 0)) * between(s, 0.9, 1.05) * effect(s, 'pay')
     if (floorPrice(s, item) > most * 1.1) { log(s, 'info', `No deal between ${h.name} and ${c.name}`); return letGo(s, c, false) }
-    unit = Math.max(floorPrice(s, item), Math.min(unit, most))
+    const push = knows(h, 'haggler') ? 1.1 : 1
+    unit = Math.max(floorPrice(s, item), Math.min(unit * push, most * push))
   }
   if (slip) unit *= 0.8
   const total = Math.max(1, Math.round(unit * c.qty))
@@ -385,13 +393,13 @@ function sellFor(s: GameState, h: Helper, slip: boolean): void {
   h.worth += (total - cost) * 0.4
   s.reputation = clamp(s.reputation + 0.2, 0, 100)
   log(s, slip ? 'bad' : 'sale', slip ? `${h.name} gave too much change for ${name}` : `${c.name} bought ${name}${c.qty > 1 ? ` x${c.qty}` : ''}`, total)
-  if (has(s, 'abacus')) another(s, h, c, item, total)
+  if (has(s, 'abacus') || knows(h, 'patter')) another(s, h, c, item, total)
   letGo(s, c, true)
 }
 /** Counting frames leave time to point at the shelves: now and then a customer takes one more thing, at your price. */
 function another(s: GameState, h: Helper, c: Customer, not: string, spent: number): void {
   const key = hash(`${c.id} another`)
-  if ((key >>> 8) % 100 >= EXTRA * 100) return
+  if ((key >>> 8) % 100 >= EXTRA * 100 * (+has(s, 'abacus') + +knows(h, 'patter'))) return
   const who = classOf(s, c.name), fair = (id: string) => listPrice(s, id) <= Math.min(marketPrice(s, id) * 1.2, Math.max(20, spent))
   const p = s.world!.shelves.flat().filter((p): p is Pile => !!p && p.item !== not && suits(who, p.item) && fair(p.item)).sort((a, b) => listPrice(s, b.item) - listPrice(s, a.item) || (a.item < b.item ? -1 : 1))[0]
   if (!p) return
@@ -442,7 +450,24 @@ export function orderBook(s: GameState): void {
   }
 }
 
+/** A night owl fills the shelves from the storeroom while everyone sleeps. */
+const OWL = 30
+function nightOwl(s: GameState): void {
+  const w = s.world!
+  let left = OWL
+  for (const { id: item } of ITEMS) for (let n = 0; n < 40 && left > 0; n++) {
+    const have = Math.min(left, inStore(s, item)), plan = planned(w, item)
+    const shelf = have < 1 ? -1 : plan ? planShelf(w, item) : keptBack(s, item) || onShelves(s, item) >= FULL ? -1 : shelfWith(s, item)
+    if (shelf < 0) break
+    const qty = plan ? have : Math.min(have, FULL - onShelves(s, item)), over = plan ? fillPlan(w, shelf, item, qty) : fillShelf(w, shelf, item, qty)
+    if (over === qty) break
+    left -= qty - over
+  }
+}
+
 export function nightly(s: GameState): void {
+  goblinNight(s)
+  for (const h of s.world!.helpers) if (knows(h, 'owl') && h.job !== 'rest') nightOwl(s)
   for (const h of s.world!.helpers) if (QUIRKS[h.quirk].eats) {
     const food = ITEMS.find(i => i.category === 'food' && inStore(s, i.id) + onShelves(s, i.id) > 0)
     if (!food) continue
@@ -484,7 +509,7 @@ const TASKS: Record<string, (t: any, shelves: number) => boolean> = {
   serve: t => typeof t.customer === 'string', craft: t => isItem(t.item) && !!byId(t.item).recipe, repair: t => typeof t.helper === 'string', wait: () => true,
 }
 function helperFits(h: any, shelves: number): boolean {
-  return isMap(h) && ['id', 'name'].every(k => typeof h[k] === 'string') && (h.kind === 'goblin' || h.kind === 'golem') && Object.hasOwn(QUIRKS, String(h.quirk)) && [...JOBS, 'any', 'rest'].includes(h.job as Job)
+  return isMap(h) && soulFits(h.soul) && ['id', 'name'].every(k => typeof h[k] === 'string') && (h.kind === 'goblin' || h.kind === 'golem') && Object.hasOwn(QUIRKS, String(h.quirk)) && [...JOBS, 'any', 'rest'].includes(h.job as Job)
     && ['look', 'speed', 'load', 'error', 'wage', 't0', 't1', 'until', 'fuel', 'wear', 'since', 'done', 'worth', 'spent'].every(k => num(h[k])) && ['', 'coal', 'worn'].includes(h.stopped as string)
     && Array.isArray(h.path) && h.path.length > 0 && h.path.every(p => Array.isArray(p) && p.length === 2 && p.every(num))
     && (h.hands === null || (isMap(h.hands) && isItem(h.hands.item as string) && num(h.hands.qty)))
@@ -493,7 +518,7 @@ function helperFits(h: any, shelves: number): boolean {
 /** Whether everything part 2 added to a save can be trusted. */
 export function helpersFit(w: any): boolean {
   const all = (x: unknown, ok: (id: string, v: any) => boolean) => isMap(x) && Object.entries(x).every(([k, v]) => ok(k, v))
-  return [w.helpers, w.candidates].every(x => Array.isArray(x) && x.every(h => helperFits(h, w.shelves.length))) && num(w.slots) && typeof w.leaveHaggles === 'boolean'
+  return [w.helpers, w.candidates].every(x => Array.isArray(x) && x.every(h => helperFits(h, w.shelves.length))) && num(w.slots) && typeof w.leaveHaggles === 'boolean' && typeof w.turns === 'boolean' && MEALS.includes(w.meals)
     && all(w.crafts, (k, v) => isItem(k) && !!byId(k).recipe && num(v)) && all(w.hidden, k => isItem(k)) && all(w.fine, (k, v) => isItem(k) && Array.isArray(v) && v.every(num))
     && Array.isArray(w.priorities) && w.priorities.length === JOBS.length && JOBS.every(j => w.priorities.includes(j)) && (w.making === null || (isItem(w.making) && !!byId(w.making).recipe))
 }

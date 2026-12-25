@@ -1,3 +1,4 @@
+import { openTalents, WISHES } from '../sim/goblins'
 import { byId, CATEGORIES, ITEMS } from '../sim/catalog'
 import { ONLY } from '../sim/classes'
 import { nextPayment } from '../sim/campaign'
@@ -146,6 +147,10 @@ export function solo(seed: number, days: number, style: { haggles: boolean; /** 
     if (up && s.gold > up.cost + keep + 120) applyShop(s, { type: 'upgrade', id: up.id })
     if (style.far && !s.campaign.milestone && s.upgrades.length >= 8 && s.gold > nextPayment(s) + keep + 100) applyShop(s, { type: 'payDebt', amount: nextPayment(s) })
     if (!up || s.gold > 900) { const due = nextPayment(s); if (due && s.gold > due + 400) applyShop(s, { type: 'payDebt', amount: due }) }
+    for (const h of w.helpers) {
+      for (const t of openTalents(h)) applyShop(s, { type: 'talent', helper: h.id, id: t.pair[Math.max(0, side)].id })
+      if (h.soul.ask) applyShop(s, { type: 'answer', helper: h.id, yes: h.soul.ask.id === 'raise' ? h.soul.mood < 50 : (WISHES[h.soul.ask.id].cost?.(h.soul.ask) ?? 0) * 10 < s.gold - keep })
+    }
     if (style.hires && w.candidates.length && w.helpers.length < w.slots && s.gold > HIRE_FEE + keep + 100) {
       applyShop(s, { type: 'hire', id: w.candidates[0].id })
       const n = w.helpers.length

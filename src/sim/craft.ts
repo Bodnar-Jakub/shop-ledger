@@ -39,8 +39,12 @@ export function useMaterials(s: GameState, id: string): number {
   }, 0)
 }
 export function make(s: GameState, id: string, bonus: number): void {
+  made(s, id, useMaterials(s, id), bonus)
+}
+/** Sets one finished piece down by the workshop. */
+export function made(s: GameState, id: string, cost: number, bonus: number): void {
   const w = s.world!
-  addStock(s, id, 1, useMaterials(s, id))
+  addStock(s, id, 1, cost)
   if (bonus) (w.fine[id] ??= []).push(bonus)
   const spots = [0, 1, 2, 3, 4, 5].map(madeSpot)
   const here = w.crates.find(c => c.item === id && c.qty < CRATE_SIZE && spots.some(([x, z]) => c.x === x && c.z === z))

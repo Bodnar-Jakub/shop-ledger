@@ -11,6 +11,7 @@ import { award } from './feats'
 import { newGame } from './engine'
 import { bought, calm, feel, FOLK, FRIEND, greet, GRUDGE, hash, lookOf, regardOf, regularOf, talked, temperOf, warmth } from './folk'
 import { applyHaggle, type HaggleCommand, say, startHaggle } from './haggle'
+import { SOOTHE, someone } from './goblins'
 import { applyHelper, type HelperCommand, nightly, refreshGoblins, tickHelpers } from './helpers'
 import { ASIDE, browseSpot, DOOR, INSIDE, onGround, OUTSIDE, type Point, QUEUE_PLACES } from './layout'
 import { post, rollUp } from './ledger'
@@ -339,7 +340,7 @@ function choose(s: GameState, c: Customer): void {
   reserve(s, c.item, c.qty)
   c.state = 'toQueue'
   c.place = place
-  c.until = s.tick + SOLO.patience + randInt(s, 0, 40) + calm(s, c.name)
+  c.until = s.tick + SOLO.patience + randInt(s, 0, 40) + calm(s, c.name) + (someone(s, 'soother') ? SOOTHE : 0)
   walk(s, c, ...(place < 3 ? [[ASIDE[0], QUEUE_PLACES[place][1]] as Point] : []), QUEUE_PLACES[place])
 }
 
@@ -614,7 +615,7 @@ export function applyShop(s: GameState, c: ShopCommand): Result {
     case 'setMarkup': case 'setPrice': case 'setMinMargin': case 'setRestock': return applyRule(s, c)
     case 'payDebt': return applyCampaign(s, c)
     case 'choose': return applyChoice(s, c)
-    case 'hire': case 'buildGolem': case 'dismiss': case 'setJob': case 'setPriorities': case 'setCraft': case 'setHidden': case 'setLeaveHaggles': return applyHelper(s, c)
+    case 'hire': case 'buildGolem': case 'dismiss': case 'setJob': case 'setPriorities': case 'setCraft': case 'setHidden': case 'setLeaveHaggles': case 'talent': case 'answer': case 'bonus': case 'setMeals': case 'setTurns': return applyHelper(s, c)
     case 'refit': case 'widen': case 'setPlace': case 'planAsIs': case 'clearPlan': return applyStand(s, c)
     case 'feed': case 'setFeeding': return applyCellar(s, c)
     case 'equip': case 'unequip': case 'sendMission': case 'chooseMission': return applyChampion(s, c)

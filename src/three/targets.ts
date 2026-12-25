@@ -1,3 +1,4 @@
+import { openTalents } from '../sim/goblins'
 import { classOf, TRADES } from '../sim/classes'
 import { byId } from '../sim/catalog'
 import { APPETITE, cellarOpen } from '../sim/cellar'
@@ -10,7 +11,7 @@ import { STANDS, takes } from '../sim/stands'
 import type { GameState } from '../sim/types'
 import { blocked, hasWorkshop } from '../sim/paths'
 
-export type Act = ShopCommand | { type: 'open'; what: 'shelf' | 'rack' | 'haggle' | 'forge' | 'bench' | 'mend' | 'cellar' | 'deals' | 'champion' | 'rival' | 'stall' | 'night'; shelf?: number; helper?: string; champion?: string; stall?: number }
+export type Act = ShopCommand | { type: 'open'; what: 'shelf' | 'rack' | 'haggle' | 'forge' | 'bench' | 'mend' | 'goblin' | 'cellar' | 'deals' | 'champion' | 'rival' | 'stall' | 'night'; shelf?: number; helper?: string; champion?: string; stall?: number }
 export interface Target { id: string; label: string; box: Rect; /** Height of the marker. */ y: number; act: Act; behind?: boolean; /** Gives way to a customer at the counter. */ yields?: boolean }
 
 const REACH = 1.5
@@ -32,6 +33,7 @@ export function targets(s: GameState): Target[] {
     out.push({ id: 'potions', y: 1.9, box: BENCH, label: 'Work at the potion bench', act: { type: 'open', what: 'bench' } })
   }
   for (const h of s.world!.helpers) if (h.kind === 'golem' && h.wear >= 25) { const p = whereIs(h, s.tick); out.push({ id: h.id, yields: true, y: 2.2, box: rect(p.x, p.z, 0.8, 0.8), label: `Mend ${h.name} (${Math.round(h.wear)}% worn)`, act: { type: 'open', what: 'mend', helper: h.id } }) }
+  for (const h of s.world!.helpers) if (h.kind === 'goblin' && (h.soul.ask || openTalents(h).length)) { const p = whereIs(h, s.tick); out.push({ id: h.id, yields: true, y: 1.7, box: rect(p.x, p.z, 0.7, 0.7), label: `Talk to ${h.name}`, act: { type: 'open', what: 'goblin', helper: h.id } }) }
   if (cellarOpen(s)) {
     const full = s.world!.cellar.eaten >= APPETITE
     out.push({ id: 'hatch', y: 0.7, box: HATCH, ...(hands && !full ? { label: `Feed ${held} to whatever is down there`, act: { type: 'feed' } } : { label: full ? 'It is full until tomorrow' : 'Look into the cellar', act: { type: 'open', what: 'cellar' } }) })

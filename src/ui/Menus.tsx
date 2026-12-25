@@ -1,3 +1,4 @@
+import { GoblinMenu } from './Goblin'
 import { Pic } from './Pic'
 import { ITEMS } from '../sim/catalog'
 import { listPrice } from '../sim/rules'
@@ -31,6 +32,7 @@ export function Menu({ s, panel }: { s: GameState; panel: Panel }) {
   if (panel.kind === 'rival') return <RivalMenu s={s} />
   if (panel.kind === 'stall') return <StallMenu s={s} stall={panel.stall} />
   if (panel.kind === 'night') return <NightMenu s={s} />
+  if (panel.kind === 'goblin') return <GoblinMenu s={s} id={panel.helper} />
   if (panel.kind === 'nightover') return <NightOver s={s} />
   return panel.kind === 'mend' ? <Mend s={s} id={panel.helper} /> : null
 }

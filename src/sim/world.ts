@@ -1,3 +1,4 @@
+import type { Meals } from './goblins'
 import type { Category } from './catalog'
 import { type Cellar, newCellar } from './cellar'
 import type { Helper, Job } from './helpers'
@@ -71,6 +72,9 @@ export interface World {
   /** What an overseer has helpers do first. */
   priorities: Job[]
   leaveHaggles: boolean
+  /** What goblins get for supper, and whether they take turns having a day off. */
+  meals: Meals
+  turns: boolean
   /** What the player is making. Its materials are set aside. */
   making: string | null
   cellar: Cellar
@@ -95,7 +99,7 @@ export interface World {
   plan: number
 }
 export const NEW_WORLD = (seed: number, day = 1): Omit<World, 'shelves' | 'crates' | 'deliveries' | 'hands' | 'carry' | 'fame' | 'suppliers' | 'boots' | 'customers'> =>
-  ({ helpers: [], candidates: [], slots: 0, crafts: {}, second: null, cry: null, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {}, rival: newRival(day), night: newNight(), stands: [], plan: 2 })
+  ({ helpers: [], candidates: [], slots: 0, crafts: {}, second: null, cry: null, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, meals: 'plain', turns: false, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {}, rival: newRival(day), night: newNight(), stands: [], plan: 2 })
 
 const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
 /** Units out of the storeroom but not in a customer's arms. Those are reserved. */

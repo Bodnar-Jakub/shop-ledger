@@ -259,3 +259,13 @@ The owner found the upgrades page lackluster, was given five ideas and chose thr
 ## More storage (2.14.1)
 
 The owner found storage short late in the game. It ended at 270, while four plain shelves hold 288 and four widened ones 432, and what stands on shelves, materials and orders on the way all count. The storeroom rack now adds 90 instead of 60, and the stone storeroom 320 instead of 120, so storage ends at 500. Prices and rent stay as they were. Older saves are given the room when they open.
+
+## Goblins with a life of their own (2.15.0)
+
+- Goblins earn points in each job by doing it, from level 1 to 5 at 60, 220, 600 and 1300 points. Levels 3 and 5 give one talent of two, for good. Golems stay as they were.
+- Mood runs from 0 to 100 and moves toward a target each night: supper raises it, going hungry, long stretches without a day off and unpaid wages lower it. Between 35 and 70 it changes nothing, so a goblin that gets the cheapest food every night never needs attention. After four nights below 20 they leave.
+- Supper comes from the storeroom or the shelves, never from food that is kept back. The cheapest food is the default, also for older saves.
+- One goblin at a time may ask for something, about every third day. Not answering costs 5 mood.
+- Wishes, fine pieces and doubles use the hash, never the main dice.
+- Older saves turn the jobs a goblin has done into points in its present job.
+- The debt is paid on day 69 and day 68 on average in eight automated games each, as in 2.14.1.

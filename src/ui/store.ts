@@ -39,7 +39,7 @@ export const PAGE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-',
 const PAGE_CODES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `Digit${n}`).concat('Minus', 'Equal')
 export const pageFor = (code: string): Screen | undefined => SCREENS[PAGE_CODES.indexOf(code)]
 export type Screen = (typeof SCREENS)[number]
-export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend'; helper: string } | { kind: 'rival' } | { kind: 'stall'; stall: number } | { kind: 'night' } | { kind: 'nightover' }
+export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend' | 'goblin'; helper: string } | { kind: 'rival' } | { kind: 'stall'; stall: number } | { kind: 'night' } | { kind: 'nightover' }
 export interface Options { quality: Quality; mouse: number; /** 0 to 10. */ volume: number; /** Shows frames per second. */ fps: boolean; pauseLedger: boolean; pauseTalk: boolean; pauseWarning: boolean; pauseDay: boolean; pauseNews: boolean; /** Speech over customers' heads. */ chatter: boolean; /** Music, hooves and animals outside. */ outdoors: boolean; /** Every figure in the ledger, and the shop log beside it. */ advanced: boolean }
 const DEFAULTS: Options = { quality: 'high', mouse: 5, volume: 6, fps: false, pauseLedger: true, pauseTalk: true, pauseWarning: true, pauseDay: false, pauseNews: false, chatter: true, outdoors: true, advanced: false }
 export const choseQuality = () => /"quality"/.test(localStorage.getItem('options') ?? '')
@@ -238,7 +238,7 @@ export function act(a: Act): void {
   }
 }
 function openMenu(a: Extract<Act, { type: 'open' }>): void {
-  open(a.what === 'shelf' ? { kind: 'shelf', shelf: a.shelf! } : a.what === 'stall' ? { kind: 'stall', stall: a.stall! } : a.what === 'mend' ? { kind: 'mend', helper: a.helper! } : { kind: a.what as 'rack' })
+  open(a.what === 'shelf' ? { kind: 'shelf', shelf: a.shelf! } : a.what === 'stall' ? { kind: 'stall', stall: a.stall! } : a.what === 'mend' || a.what === 'goblin' ? { kind: a.what, helper: a.helper! } : { kind: a.what as 'rack' })
 }
 export function useTarget(): void { const t = ui.game && view.current?.retarget(ui.game); if (t) act(t.act) }
 export function putDown(): void {

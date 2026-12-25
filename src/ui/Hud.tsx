@@ -1,3 +1,4 @@
+import { GRUMPY, moodName, openTalents } from '../sim/goblins'
 import { Pic } from './Pic'
 import { openChoices } from '../sim/choices'
 import { advice } from '../sim/advice'
@@ -52,6 +53,9 @@ export function Hud({ s }: { s: GameState }) {
       {waiting > 0 && <li class="gold">{waiting} at the counter</li>}
       {w.crates.length > 0 && <li>{w.crates.length} {w.crates.length === 1 ? 'crate' : 'crates'} to carry in</li>}
       {w.deliveries.length > 0 && <li>{w.deliveries.length} {w.deliveries.length === 1 ? 'order' : 'orders'} on the way</li>}
+      {w.helpers.filter(h => h.soul.ask).map(h => <li key={`${h.id}a`} class="gold">{h.name} wants a word</li>)}
+      {w.helpers.filter(h => openTalents(h).length).slice(0, 2).map(h => <li key={`${h.id}t`} class="gold">{h.name} can learn a talent</li>)}
+      {w.helpers.filter(h => h.kind === 'goblin' && h.soul.mood < GRUMPY).map(h => <li key={`${h.id}m`} class="neg">{h.name} is {moodName(h.soul.mood).toLowerCase()}</li>)}
       {w.helpers.filter(h => h.stopped).map(h => <li key={h.id} class="neg">{h.name} {h.stopped === 'coal' ? 'is out of coal' : 'is worn out'}</li>)}
       {w.effects.map(e => <li key={e.id} class={EFFECTS[e.id].good ? 'pos' : 'neg'}>{EFFECTS[e.id].name}: {EFFECTS[e.id].text.toLowerCase()}, {left(e.until - s.tick)}</li>)}
       {s.champions.filter(c => c.status === 'ready').map(c => <li key={c.id}>{c.name} is ready for a mission</li>)}
