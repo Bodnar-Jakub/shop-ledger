@@ -50,7 +50,7 @@ export function Goods({ s }: { s: GameState }) {
     return <button key={n} aria-label={`Order ${n} ${i.name}`} disabled={!!why} title={why || `Order ${n} for ${gold(price)} gold`} onClick={() => send({ type: 'order', item: i.id, qty: n })}><b>+{n}</b><small>{gold(price)}</small></button>
   })}</span>
   const columns: Column<Item>[] = [
-    { id: 'item', label: 'Item', text: true, value: i => i.name, show: i => <span class="thing"><Pic item={i.id} size={42} /><span><b>{i.name}</b> <Mark s={s} kind={i.category} /><Only item={i.id} />
+    { id: 'item', label: 'Item', text: true, value: i => i.name, show: i => <span class="thing"><Pic item={i.id} size={42} /><span><b>{i.name}</b> <Mark s={s} kind={i.category} /><Only item={i.id} />{w.stars.showcase?.item === i.id && <small class="gold"> Showcase</small>}
       {low(i) && <small class="low">{lasts(i) ? 'Running low' : 'Sold out'}</small>}</span></span> },
     { id: 'have', label: 'In the shop', hint: 'On shelves and in the storeroom', value: here, show: i => { const n = here(i), out = onShelves(s, i.id); return <><b>{count(n)}</b>{n > 0 && (out ? <small>{out} on shelves</small> : <small class="neg" title="You have some, but customers cannot see it">none on shelves</small>)}</> } },
     ...(full ? [{ id: 'yard', label: 'Crates', value: yard, show: (i: Item) => count(yard(i)) }, { id: 'coming', label: 'On the way', value: coming, show: (i: Item) => count(coming(i)) }]

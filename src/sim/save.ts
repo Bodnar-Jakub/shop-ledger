@@ -9,10 +9,13 @@ import { adventuresFit, campaignFits, cellarFits } from './checks'
 import { COOP, FIRESIDE, HATCH, HATCH_SIDE } from './layout'
 import { spread } from './paths'
 import { dayOf } from './state'
-import { award, featsFit } from './feats'
+import { award, featsFit, learnPast, starsKnown, tidyFeats } from './feats'
 import { helpersFit, refreshGoblins } from './helpers'
 import { ensoul } from './goblins'
 import { adopt, townFits } from './news'
+import { relicsFit } from './relics'
+import { starsFit } from './stars'
+import { trialsFit } from './trials'
 import { folkFit } from './folk'
 import { rivalFits } from './rival'
 import { nightFits } from './night'
@@ -47,12 +50,14 @@ function check(text: string): Loaded {
     if (!w.shelves.every(Array.isArray) || !w.crates.every(c => isItem(c.item) && [c.qty, c.x, c.z].every(Number.isFinite))) return { ok: false, error: 'This save is damaged (goods).' }
     if (w.stands === undefined) w.stands = w.shelves.map(x => newStand(x.length))
     if (!standsFit(w)) return { ok: false, error: 'This save is damaged (shelves).' }
-    const early = w.helpers === undefined, unmarked = w.feats === undefined, untold = w.town === undefined, cramped = w.plan === undefined
+    const early = w.helpers === undefined, unmarked = w.trials === undefined, untold = w.town === undefined, cramped = w.plan === undefined
     Object.assign(w, { ...NEW_WORLD(state.seed, dayOf(state.tick)), ...w })
     for (const c of w.customers) c.fine ??= []
     ensoul(state)
     if (!helpersFit(w) || !w.customers.every(c => Array.isArray(c.fine))) return { ok: false, error: 'This save is damaged (helpers).' }
     if (!featsFit(w.feats)) return { ok: false, error: 'This save is damaged (achievements).' }
+    if (!trialsFit(w.trials) || !starsFit(w.stars) || !starsKnown(w.stars)) return { ok: false, error: 'This save is damaged (stars).' }
+    if (!relicsFit(w.relics)) return { ok: false, error: 'This save is damaged (relics).' }
     if (!townFits(w.town) || !folkFit(w.folk)) return { ok: false, error: 'This save is damaged (town).' }
     if (!rivalFits(w.rival)) return { ok: false, error: 'This save is damaged (rival shop).' }
     if (!nightFits(w.night)) return { ok: false, error: 'This save is damaged (night market).' }
@@ -71,7 +76,8 @@ function check(text: string): Loaded {
     if (cramped) spread(state)
     if (early) refreshGoblins(state)
     // An older shop is given what it had already done, without a word for each.
-    if (unmarked) award(state, true)
+    tidyFeats(state)
+    if (unmarked) { learnPast(state); award(state, true) }
   }
   return { ok: true, state }
 }

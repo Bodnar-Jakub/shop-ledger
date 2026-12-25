@@ -1,5 +1,6 @@
 import { post } from './ledger'
 import { log } from './log'
+import { perk } from './stars'
 import { clamp } from './state'
 import { TUNE } from './tuning'
 import { fail, type GameState, OK, type Result } from './types'
@@ -9,7 +10,7 @@ import { wholeNumber } from './validate'
 export type LoanCommand = { type: 'takeLoan'; amount: number } | { type: 'repayLoan'; amount: number }
 
 /** The 3D shop starts smaller and pays for its shelves and storage upgrades instead of districts. */
-const soloRent = (s: GameState) => Math.round(23.2 + (s.upgrades.includes('rack') ? 4.8 : 0) + (s.upgrades.includes('vault') ? 9.6 : 0) + (s.world!.shelves.length - 1) * 6 + s.world!.shelves.filter(x => x.length > 6).length * 3)
+const soloRent = (s: GameState) => Math.round((1 - perk(s.world, 'thrifty')) * (23.2 + (s.upgrades.includes('rack') ? 4.8 : 0) + (s.upgrades.includes('vault') ? 9.6 : 0) + (s.world!.shelves.length - 1) * 6 + s.world!.shelves.filter(x => x.length > 6).length * 3))
 export const rent = (s: GameState) => s.world ? soloRent(s) : Math.round(TUNE.rent + s.shop.capacity * 0.08 + s.shop.districts.length * 28 + (s.shop.shops - 1) * 70)
 export const interest = (s: GameState) => Math.ceil(s.loan * 0.02)
 export const loanLimit = (s: GameState) => 500 + s.campaign.milestone * 700

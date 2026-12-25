@@ -7,6 +7,8 @@ import { marketPrice, recordTrade, WHOLESALE } from './market'
 import { between, pick, rand, randInt } from './rng'
 import { listPrice } from './rules'
 import { clamp, DAY, dayOf } from './state'
+import { perk } from './stars'
+import { reach, step } from './trials'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
 import { onShelves } from './world'
@@ -65,6 +67,7 @@ export type RivalCommand =
   | { type: 'readPrices' }
   | { type: 'buyStall'; stall: number; qty: number }
   | { type: 'buyOut' }
+  | { type: 'handBack' }
   | { type: 'setFollow'; category: Category; on: boolean }
   | { type: 'setFollowFloor'; percent: number }
 
@@ -112,6 +115,7 @@ function sway(s: GameState): void {
   const back = all.filter(x => here.has(x.name) && x.by < -0.02).sort((a, b) => a.by - b.by).slice(0, 3).map(x => x.name)
   r.won = [...r.won.filter(n => !back.includes(n)), ...gone]
   r.back = [...r.back.filter(n => !gone.includes(n)), ...back]
+  for (const _ of back) step(s, 'winback', 10)
   if (gone.length) log(s, 'bad', `${listed(gone)} now ${gone.length === 1 ? 'shops' : 'shop'} at ${RIVAL.name}`)
   if (back.length) log(s, 'good', `${listed(back)} ${back.length === 1 ? 'is' : 'are'} back from ${RIVAL.name}`)
 }
@@ -143,7 +147,7 @@ function lay(s: GameState, dice: { rng: number }): void {
   of(s).stalls = STALLS.map(({ kinds }) => {
     const all = ITEMS.filter(i => kinds.includes(i.category) && i.basePrice <= cap), good = all.filter(i => i.basePrice >= cap * 0.15)
     const { id } = pick(dice, good.length ? good : all), price = Math.max(1, Math.round(marketPrice(s, id) * WHOLESALE * between(dice, 0.55, 0.75)))
-    return { item: id, price, left: clamp(Math.round((cap * between(dice, 0.6, 1)) / price), 2, 12) }
+    return { item: id, price, left: clamp(Math.round((cap * between(dice, 0.6, 1)) / price), 2, 12) + perk(s.world, 'early') }
   })
 }
 
@@ -165,6 +169,7 @@ export function rivalDaily(s: GameState): void {
     // What yesterday brought in, less their bills. Someone else pays most of those while the shop is new.
     const margin = CATEGORIES.reduce((a, c) => a + theirs(s, c), 0) / CATEGORIES.length - 0.8
     r.purse = Math.round(clamp(r.purse + r.won.length * 210 * margin - 280 * Math.min(1, (day - r.opens) / 20), 0, RIVAL.rich))
+    if (r.purse <= 0) reach(s, 'starve')
     const least = r.purse <= RIVAL.poor ? 1 : 0.92
     for (const c of CATEGORIES) r.asks[c] += clamp(clamp(yours(s, c) - RIVAL.under, least, 1.03) - r.asks[c], -0.02, 0.02)
   }
@@ -232,6 +237,13 @@ export function applyRival(s: GameState, c: RivalCommand): Result {
       for (const c of r.follow) unfollow(s, c)
       Object.assign(r, { bought: s.tick, won: [], sale: null })
       log(s, 'good', `${RIVAL.name} is yours`, -price)
+      return OK
+    }
+    case 'handBack': {
+      if (r.bought === null) return fail('It is not yours to give.')
+      for (const c of r.follow) unfollow(s, c)
+      Object.assign(r, { ...newRival(dayOf(s.tick)), haul: r.haul, stalls: r.stalls, back: r.back })
+      log(s, 'info', `You handed ${RIVAL.name} back to ${RIVAL.keeper}. He opens again on day ${r.opens}`)
       return OK
     }
     case 'setFollow':

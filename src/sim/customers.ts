@@ -5,10 +5,13 @@ import { post } from './ledger'
 import { log } from './log'
 import { marketPrice, recordTrade } from './market'
 import { countSale, newsOn } from './news'
+import { type Sale, relicSale } from './relics'
 import { rand, randInt } from './rng'
 import { floorPrice, listPrice } from './rules'
 import { clamp, DAY } from './state'
+import { perk } from './stars'
 import { available, takeStock } from './stock'
+import { reach } from './trials'
 import { TUNE } from './tuning'
 import type { GameState } from './types'
 
@@ -18,8 +21,9 @@ const QUEUE = 4
 /** What kind of goods someone comes in for. `habits` replaces the usual shares for one person. */
 /** How many more want what the town crier shouts about. */
 export const CRY = 1.8
+export const cryShare = (s: GameState) => CRY + perk(s.world, 'loud')
 export function wantedCategory(s: GameState, habits?: Record<Category, number>): Category {
-  const wants = WANTS.map(([c, w]): [Category, number] => [c, (habits?.[c] ?? w) * newsOn(s, 'want', c) * (s.world?.cry === c ? CRY : 1)])
+  const wants = WANTS.map(([c, w]): [Category, number] => [c, (habits?.[c] ?? w) * newsOn(s, 'want', c) * (s.world?.cry === c ? cryShare(s) : 1)])
   let r = rand(s) * (s.world ? wants.reduce((a, [, w]) => a + w, 0) : 1)
   for (const [c, w] of wants) if ((r -= w) < 0) return c
   return 'food'
@@ -44,11 +48,15 @@ function choose(s: GameState): string | null {
   return options[options.length - 1].id
 }
 
-export function sell(s: GameState, id: string, qty: number, total: number, cause: { kind: string; note: string; clerk?: string; ref?: string; buyer?: ClassId }): void {
+export function sell(s: GameState, id: string, qty: number, total: number, cause: { kind: string; note: string; clerk?: string; ref?: string; buyer?: ClassId }, exact = false): void {
+  if (!cause.clerk && total / qty <= marketPrice(s, id) / 2) reach(s, 'generous')
   const cogs = takeStock(s, id, qty)
   post(s, total, { ...cause, item: id, qty, cogs })
   recordTrade(s, id, qty)
-  if (s.world) countSale(s, byId(id).category, qty, total)
+  if (!s.world) return
+  countSale(s, byId(id).category, qty, total)
+  const sale: Sale = { item: id, qty, total, mine: !cause.clerk, kind: cause.kind, exact }
+  relicSale(s, sale)
 }
 
 function serve(s: GameState): void {

@@ -3,12 +3,13 @@ import { Pic } from './Pic'
 import { openChoices } from '../sim/choices'
 import { advice } from '../sim/advice'
 import { nextPayment } from '../sim/campaign'
-import { APPETITE, cellarOpen, EFFECTS } from '../sim/cellar'
+import { appetite, cellarOpen, EFFECTS } from '../sim/cellar'
 import { dailyBills } from '../sim/costs'
 import { netByDay } from '../sim/reports'
 import { clockOf, dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import { gold, left, name, sign, signed, tint } from './format'
+import { awake, luckOf, marksNeeded } from '../sim/relics'
 import { rivalOpen } from '../sim/rival'
 import { TownCorner } from './News'
 import { open, setSpeed, togglePause, useUi } from './store'
@@ -50,6 +51,8 @@ export function Hud({ s }: { s: GameState }) {
     <ul class="needs" aria-label="To do">
       {next && <li class={s.gold >= next.cost ? 'gold' : ''}>{next.id === 'debt' ? `${s.gold >= next.cost ? 'You can make' : 'Save for'} ${next.name}` : `${s.gold >= next.cost ? 'You can buy' : 'Save for'} ${next.name}`}: {gold(next.cost)}</li>}
       {openChoices(s).slice(0, 1).map(c => <li key={c.title} class="gold">Upgrades: choose {c.pair[0].name} or {c.pair[1].name}</li>)}
+      {awake(w) && <li class="gold" data-testid="tally">Tally {w.relics.marks} / {marksNeeded(w)}{w.relics.embers > 0 && `, ${w.relics.embers} embers`}{luckOf(w) > 0 && `, luck ${luckOf(w)}`}</li>}
+      {w.relics.places.some(p => !p.id) && Object.keys(w.relics.owned).length > w.relics.places.filter(p => p.id).length && <li>A free place in your display case</li>}
       {waiting > 0 && <li class="gold">{waiting} at the counter</li>}
       {w.crates.length > 0 && <li>{w.crates.length} {w.crates.length === 1 ? 'crate' : 'crates'} to carry in</li>}
       {w.deliveries.length > 0 && <li>{w.deliveries.length} {w.deliveries.length === 1 ? 'order' : 'orders'} on the way</li>}
@@ -60,7 +63,7 @@ export function Hud({ s }: { s: GameState }) {
       {w.effects.map(e => <li key={e.id} class={EFFECTS[e.id].good ? 'pos' : 'neg'}>{EFFECTS[e.id].name}: {EFFECTS[e.id].text.toLowerCase()}, {left(e.until - s.tick)}</li>)}
       {s.champions.filter(c => c.status === 'ready').map(c => <li key={c.id}>{c.name} is ready for a mission</li>)}
       {s.opportunities.length > 0 && <li>{s.opportunities.length} on the notice board</li>}
-      {cellarOpen(s) && w.cellar.eaten < APPETITE && (!w.cellar.history.length || w.hands) && <li>Something in the cellar is hungry</li>}
+      {cellarOpen(s) && w.cellar.eaten < appetite(s) && (!w.cellar.history.length || w.hands) && <li>Something in the cellar is hungry</li>}
       {rivalOpen(s) && !w.rival.seen && <li>Read the prices down the street</li>}
       {bargains > 0 && <li>{bargains} {bargains === 1 ? 'bargain' : 'bargains'} at the market</li>}
       {empty > 0 && <li>{empty} empty shelf {empty === 1 ? 'space' : 'spaces'}</li>}

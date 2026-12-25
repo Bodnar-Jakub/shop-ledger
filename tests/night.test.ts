@@ -98,7 +98,7 @@ test('an evening by hand: every number adds up, and the leftovers are yours agai
   expect(units(s)).toBeLessThanOrEqual(start)
   for (const id of hot) expect(s.stock[id]?.reserved ?? 0).toBe(s.world!.customers.filter(c => c.item === id && c.place >= 0).reduce((a, c) => a + c.qty, 0))
   at(s, s.tick + 15)
-  expect(s.world!.feats.nights1).toBeDefined()
+  expect(s.world!.feats['core-street-1']).toBeDefined()
 })
 
 test('left alone the goblin sells, for less; a standing order does the rest too', () => {
