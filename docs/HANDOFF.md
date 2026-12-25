@@ -103,6 +103,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - 2.18.0 of the look: 313 of 313 rule tests; the app tests were stopped after 17 of 29, all passed, when 2.18.1 replaced it.
 - 2.18.1: 421 of 421 rule tests. App tests: 20 passed, three ran out of time beside other work and the rest were not run. All of them passed on 2.19.0.
 - 2.19.0: 448 of 449 rule tests on the packaged commit; the last one, about goblin wishes, hung on one lucky game and now plays three. 32 of 32 app tests on the packaged Linux app, one at a time with nothing beside them. Six older saves opened and played on for 120 days. 32 shops of 25 days played at random without a broken rule. **Before this the random player never owned a workshop**, so crafting and golems had never been played at random.
+- 2.19.1: 449 of 449 and 32 of 32 on the packaged Linux app, one at a time, all on the first run. Every ledger page was measured in the smallest window, with stand-ins for the two Windows fonts.
 
 ### Never tested
 
