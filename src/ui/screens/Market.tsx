@@ -6,7 +6,7 @@ import { dayOf } from '../../sim/state'
 import type { GameState } from '../../sim/types'
 import { Chart } from '../Chart'
 import { gold, title } from '../format'
-import { Mark, TownPage } from '../News'
+import { Mark, SeasonCard, TownPage } from '../News'
 import { NightCard } from '../Night'
 import { RivalCard } from '../Rival'
 import { ui } from '../store'
@@ -27,6 +27,7 @@ export function Market({ s }: { s: GameState }) {
   const h = priceHistory(s, item)
   const today = dayOf(s.tick)
   return <>
+    <SeasonCard s={s} />
     <TownPage s={s} />
     <NightCard s={s} />
     <RivalCard s={s} />

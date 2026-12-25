@@ -1,6 +1,7 @@
 import { byId } from './catalog'
 import { log } from './log'
 import { post } from './ledger'
+import { keeping } from './seasons'
 import { DAY } from './state'
 import type { GameState } from './types'
 
@@ -57,8 +58,9 @@ export function release(s: GameState, id: string, qty: number): void {
 
 export function spoilDaily(s: GameState): void {
   for (const id of Object.keys(s.stock)) {
-    const life = byId(id).shelfLife
-    if (!life) continue
+    const { shelfLife, category } = byId(id)
+    if (!shelfLife) continue
+    const life = shelfLife * (category === 'food' ? keeping(s) : 1)
     let old = 0
     for (const b of s.stock[id].batches) if (s.tick - b.tick > life * DAY) old += b.qty
     old = Math.min(old, available(s, id))

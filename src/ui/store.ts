@@ -9,6 +9,7 @@ import type { GameState } from '../sim/types'
 import type { Act } from '../three/targets'
 import type { GameView, Quality } from '../three/view'
 import { morning } from '../sim/news'
+import { seasonNews } from '../sim/seasons'
 import { NIGHT_STALL } from '../sim/layout'
 import { nightNews, phase } from '../sim/night'
 import { rivalNews } from '../sim/rival'
@@ -125,7 +126,7 @@ let nights = 0
 /** The results wait until no other window is open. */
 function showTally(): void { if (ui.tally && !ui.panel && !ui.strike) { ui.tally = false; open({ kind: 'nightover' }) } }
 
-const news = (s: GameState) => { const { over, begun, soon } = morning(s); return over.length + begun.length + soon.length > 0 || !!rivalNews(s) || !!nightNews(s) }
+const news = (s: GameState) => { const { over, begun, soon } = morning(s); return over.length + begun.length + soon.length > 0 || !!seasonNews(s) || !!rivalNews(s) || !!nightNews(s) }
 let crierTimer = 0
 /** Long enough to read, then it folds itself away. The corner of the screen keeps the short version. */
 function tellNews(day: number): void {

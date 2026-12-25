@@ -11,6 +11,7 @@ import type { GameState } from '../sim/types'
 import { gold, left, name, sign, signed, tint } from './format'
 import { awake, luckOf, marksNeeded } from '../sim/relics'
 import { rivalOpen } from '../sim/rival'
+import { seasonOf, SEASONS } from '../sim/seasons'
 import { TownCorner } from './News'
 import { open, setSpeed, togglePause, useUi } from './store'
 
@@ -18,7 +19,7 @@ export function TopBar({ s }: { s: GameState }) {
   const { speed } = useUi()
   const today = netByDay(s).at(-1)!.net
   return <header class="top">
-    <div class="when"><b>Day {dayOf(s.tick)}</b> <span data-testid="clock">{clockOf(s.tick)}</span></div>
+    <div class="when"><b>Day {dayOf(s.tick)}</b> <small data-testid="season">{SEASONS[seasonOf(s)].name}</small> <span data-testid="clock">{clockOf(s.tick)}</span></div>
     <div class="speeds" role="group" aria-label="Speed">
       <button class={speed === 0 ? 'on' : ''} title="Space" onClick={togglePause}>{speed === 0 ? 'Stopped' : 'Stop'}</button>
       {([1, 2, 4] as const).map(x => <button key={x} class={speed === x ? 'on' : ''} onClick={() => setSpeed(x)}>{x}x</button>)}
