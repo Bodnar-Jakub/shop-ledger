@@ -114,31 +114,33 @@ test('the case opens with the third debt payment, once, and soon holds something
   const s = newShop(3); s.campaign.milestone = 2; tickShop(s); expect(R(s).open).toBe(false); expect(applyShop(s, { type: 'buyPlace' }).ok).toBe(false)
   s.campaign.milestone = 3; tickShop(s); expect([R(s).open, R(s).places.length, Object.keys(R(s).owned).length]).toEqual([true, 2, 1])
   tickShop(s); expect(Object.keys(R(s).owned).length).toBe(1)
-  for (let i = 0; i < 6; i++) relicsDaily(s); expect(Object.values(R(s).owned).reduce((a, b) => a + b, 0)).toBe(4)
+  for (let i = 0; i < 4; i++) relicsDaily(s); expect(Object.values(R(s).owned).reduce((a, b) => a + b, 0)).toBe(1)
+  relicsDaily(s); expect(Object.values(R(s).owned).reduce((a, b) => a + b, 0)).toBe(2)
+})
+test('finds are rare, and no more than one a day', () => {
+  let days = 0, n = 0
+  for (let seed = 1; seed < 60; seed++) { const s = shop('whistle', ''); R(s).rng = seed * 991; for (let d = 0; d < 20; d++) { const had = Object.values(R(s).owned).reduce((a, b) => a + b, 0); relicsDaily(s); const dawn = Object.values(R(s).owned).reduce((a, b) => a + b, 0); for (let i = 0; i < 4; i++) relicFed(s, true); relicMission(s, true); const now = Object.values(R(s).owned).reduce((a, b) => a + b, 0); expect(now - dawn).toBeLessThan(2); days++; n += now - had } }
+  expect(n / days).toBeGreaterThan(0.2); expect(n / days).toBeLessThan(0.36)
 })
 test('each is as likely as every other, and one at its best is not found again', () => {
   const n: Record<string, number> = {}
   for (let seed = 1; seed <= 4100; seed++) { const s = newShop(seed); s.campaign.milestone = 3; openCase(s); const id = Object.keys(R(s).owned)[0]; n[id] = (n[id] ?? 0) + 1 }
   expect(Object.keys(n).length).toBe(41); expect(Math.min(...Object.values(n))).toBeGreaterThan(60); expect(Math.max(...Object.values(n))).toBeLessThan(145)
   const s = shop('tally'); for (const x of RELICS) R(s).owned[x.id] = 3; R(s).owned.bill = 2
-  for (let i = 0; i < 9; i++) relicsDaily(s); expect(R(s).owned.bill).toBe(3); expect(Object.values(R(s).owned).every(x => x === 3)).toBe(true); expect(R(s).offers).toEqual([])
+  for (let i = 0; i < 9; i++) relicsDaily(s); expect(R(s).owned.bill).toBe(3); expect(Object.values(R(s).owned).every(x => x === 3)).toBe(true)
 })
 test('places: filled freely, changed once a day, never the same thing twice', () => {
   const s = shop('tally', ''), put = (place: number, id: string | null) => applyRelics(s, { type: 'showRelic', place, id }).ok; R(s).owned.bell = 1
   expect([put(1, 'tally'), put(1, 'scales'), put(5, 'bell'), put(1, null), put(1, 'bell'), put(1, null)]).toEqual([false, false, false, false, true, false])
   s.tick += DAY; expect([put(1, null), put(1, 'bell'), put(1, null)]).toEqual([true, true, false])
 })
-test('more places and the dealer cost gold, and are refused without it', () => {
+test('more places cost gold, and are refused without it', () => {
   const s = shop('tally', ''); s.gold = 9999; const buy = () => applyRelics(s, { type: 'buyPlace' }).ok; expect(buy()).toBe(false)
   s.gold = 95_000; expect([buy(), buy(), buy(), buy(), s.gold, R(s).places.length]).toEqual([true, true, true, false, 0, 5])
-  s.tick = 2 * DAY; relicsDaily(s); expect(R(s).offers.length).toBe(2); const { id } = R(s).offers[0], had = R(s).owned[id] ?? 0
-  expect(applyRelics(s, { type: 'buyRelic', id }).ok).toBe(false); s.gold = 4000
-  expect(applyRelics(s, { type: 'buyRelic', id }).ok).toBe(true); expect([s.gold, R(s).owned[id], applyRelics(s, { type: 'buyRelic', id }).ok]).toEqual([0, had + 1, false])
-  s.tick += DAY; relicsDaily(s); expect(R(s).offers).toEqual([])
 })
 test('saved as they are, given to older saves, and refused when damaged', () => {
   const s = shop('tally', 'bell'); sale(s); const text = serialize(s), a = deserialize(text); expect(a.ok && serialize(a.state)).toBe(text)
   const x = JSON.parse(text), r = x.world.relics; delete x.world.relics; const old = deserialize(JSON.stringify(x)); expect(old.ok && old.state.world!.relics.open).toBe(false)
   if (old.ok) { tickShop(old.state); expect(old.state.world!.relics.open).toBe(true) }
-  for (const bad of [null, {}, { ...r, places: [] }, { ...r, owned: { tally: 4, bell: 1 } }, { ...r, owned: {} }, { ...r, places: [{ id: 'tally', day: 0 }, { id: 'tally', day: 0 }] }, { ...r, offers: [{ id: 'no', price: 1 }] }, { ...r, marks: 'x' }]) expect(deserialize(JSON.stringify({ ...x, world: { ...x.world, relics: bad } })).ok).toBe(false)
+  for (const bad of [null, {}, { ...r, places: [] }, { ...r, owned: { tally: 4, bell: 1 } }, { ...r, owned: {} }, { ...r, places: [{ id: 'tally', day: 0 }, { id: 'tally', day: 0 }] }, { ...r, marks: 'x' }]) expect(deserialize(JSON.stringify({ ...x, world: { ...x.world, relics: bad } })).ok).toBe(false)
 })

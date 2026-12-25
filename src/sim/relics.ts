@@ -61,10 +61,8 @@ export const relicOf = (id: string) => BY.get(id)
 
 /** What each further place in the case costs. The first two come with it. */
 export const PLACES = [0, 0, 10_000, 25_000, 60_000]
-/** The dealer comes on every third day. */
-const VISIT = 3, FIRST_PRICE = 4000, DEARER = 1000
 /** How often each deed turns up a relic, how many a day at most, and how many dawns may pass without one. */
-const FIND = { mission: 0.3, feed: 0.05, night: 0.5, limit: 0.06, craft: 0.03 }, FINDS = 2, DRY = 2
+const FIND = { mission: 0.12, feed: 0.015, night: 0.25, limit: 0.02, craft: 0.01 }, FINDS = 1, DRY = 5
 export const OPENS_AT = 3
 
 export interface Relics {
@@ -100,12 +98,10 @@ export interface Relics {
   count: number
   found: number
   dry: number
-  bought: number
-  offers: { id: string; price: number }[]
 }
 export const newRelics = (seed: number): Relics => ({
   rng: (seed * 40503 + 7717) | 0, open: false, places: [], owned: {}, earned: {}, fresh: [], marks: 0, embers: 0, luck: 0, row: 0, kind: null, same: 0, bell: 0, idol: 0, nail: false,
-  banner: 0, night: 0, carry: 0, sold: [], count: 0, found: 0, dry: 0, bought: 0, offers: [],
+  banner: 0, night: 0, carry: 0, sold: [], count: 0, found: 0, dry: 0,
 })
 
 type Has = Pick<World, 'relics'> | undefined
@@ -231,7 +227,7 @@ export const relicLimit = (s: GameState) => { if (s.world) seek(s, 'limit') }
 // Finding them
 
 /** Every relic is as likely as every other. One that cannot grow further is left out. */
-const possible = (r: Relics, not: string[] = []) => RELICS.filter(x => (r.owned[x.id] ?? 0) < LEVELS && !not.includes(x.id))
+const possible = (r: Relics) => RELICS.filter(x => (r.owned[x.id] ?? 0) < LEVELS)
 function gain(s: GameState, id: string, how: string): void {
   const r = s.world!.relics, level = (r.owned[id] = (r.owned[id] ?? 0) + 1)
   r.fresh = [...r.fresh.filter(x => x !== id), id]
@@ -258,13 +254,6 @@ export function relicsDaily(s: GameState): void {
   Object.assign(r, { luck: 0, sold: [], count: 0, found: 0, carry: r.night, night: 0 })
   fuel(s, relicGives(s.world, 'flint'))
   if (++r.dry >= DRY) find(s, 'A relic lay on your doorstep')
-  r.offers = []
-  if (dayOf(s.tick) % VISIT) return
-  for (let i = 0; i < 2; i++) {
-    const all = possible(r, r.offers.map(o => o.id))
-    if (all.length) r.offers.push({ id: pick(r, all).id, price: FIRST_PRICE + DEARER * r.bought })
-  }
-  if (r.offers.length) log(s, 'good', 'The relic dealer is in town until morning')
 }
 export function openCase(s: GameState): void {
   const r = s.world!.relics
@@ -277,7 +266,7 @@ export function openCase(s: GameState): void {
 
 // What you do
 
-export type RelicCommand = { type: 'showRelic'; place: number; id: string | null } | { type: 'buyPlace' } | { type: 'buyRelic'; id: string } | { type: 'seenRelics' }
+export type RelicCommand = { type: 'showRelic'; place: number; id: string | null } | { type: 'buyPlace' } | { type: 'seenRelics' }
 export function applyRelics(s: GameState, c: RelicCommand): Result {
   const r = s.world!.relics, today = dayOf(s.tick)
   if (!r.open) return fail(`Opens with debt payment ${OPENS_AT}.`)
@@ -306,17 +295,6 @@ export function applyRelics(s: GameState, c: RelicCommand): Result {
       log(s, 'good', 'Your display case has another place', -cost)
       return OK
     }
-    case 'buyRelic': {
-      const o = r.offers.find(x => x.id === c.id)
-      if (!o) return fail('The dealer does not have that.')
-      if ((r.owned[o.id] ?? 0) >= LEVELS) return fail('It cannot grow any further.')
-      if (o.price > s.gold) return fail('Not enough gold.')
-      post(s, -o.price, { kind: 'upgrade', ref: 'relic', note: `Bought ${BY.get(o.id)!.name}` })
-      r.offers = r.offers.filter(x => x !== o)
-      r.bought++
-      gain(s, o.id, 'Bought from the dealer')
-      return OK
-    }
   }
 }
 
@@ -324,9 +302,8 @@ export function applyRelics(s: GameState, c: RelicCommand): Result {
 
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x), map = (x: unknown): x is Record<string, any> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const known = (x: unknown) => typeof x === 'string' && BY.has(x)
-export const relicsFit = (r: any): boolean => map(r) && [r.rng, r.marks, r.embers, r.luck, r.row, r.same, r.bell, r.idol, r.banner, r.night, r.carry, r.count, r.found, r.dry, r.bought].every(num) && typeof r.open === 'boolean' && typeof r.nail === 'boolean'
+export const relicsFit = (r: any): boolean => map(r) && [r.rng, r.marks, r.embers, r.luck, r.row, r.same, r.bell, r.idol, r.banner, r.night, r.carry, r.count, r.found, r.dry].every(num) && typeof r.open === 'boolean' && typeof r.nail === 'boolean'
   && map(r.owned) && Object.entries(r.owned).every(([k, n]) => known(k) && Number.isInteger(n) && n >= 1 && n <= LEVELS) && map(r.earned) && Object.values(r.earned).every(num)
   && Array.isArray(r.fresh) && r.fresh.every(known) && Array.isArray(r.sold) && r.sold.every((x: unknown) => typeof x === 'string') && (r.kind === null || typeof r.kind === 'string')
   && Array.isArray(r.places) && r.places.length <= PLACES.length && (r.open ? r.places.length >= 2 : !r.places.length) && r.places.every((p: any) => map(p) && num(p.day) && (p.id === null || (known(p.id) && !!r.owned[p.id])))
   && new Set(r.places.flatMap((p: any) => (p.id ? [p.id] : []))).size === r.places.filter((p: any) => p.id).length
-  && Array.isArray(r.offers) && r.offers.every((o: any) => map(o) && known(o.id) && num(o.price) && o.price > 0)

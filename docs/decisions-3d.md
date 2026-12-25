@@ -289,7 +289,7 @@ The owner found storage short late in the game. It ended at 270, while four plai
 ### Relics (2.17.0)
 
 - The case opens with the third debt payment, with two places and one relic. Three more places cost 10,000, 25,000 and 60,000.
-- About one relic a day turns up. After two dawns without one, the next is certain. A dealer comes every third day with two, at 4,000 and 1,000 more for each one bought.
+- At most one relic a day turns up. After five dawns without one, the next comes by itself. They cannot be bought: the owner had the dealer taken out and finds made rarer in 2.17.1.
 - A second of the same makes it stronger, up to level 3.
 - A free place can always be filled. What was put in stays until morning.
 - Ten late days of two automated shops were replayed with about 1,000 random sets of five. They added 13% to income at level 1 and 22% at level 3 in the middle, and 81 to 84% at best. A search for the best set at level 3 added 214 to 246%, before a person's own choices of what to sell when. That is strong, and the first thing to look at if the late game gets too easy.

@@ -645,7 +645,7 @@ function obey(s: GameState, c: ShopCommand): Result {
     case 'payDebt': return applyCampaign(s, c)
     case 'choose': return applyChoice(s, c)
     case 'collect': case 'collectAll': case 'buyPerk': case 'dropPerk': case 'setShowcase': return applyStars(s, c)
-    case 'showRelic': case 'buyPlace': case 'buyRelic': case 'seenRelics': return applyRelics(s, c)
+    case 'showRelic': case 'buyPlace': case 'seenRelics': return applyRelics(s, c)
     case 'hire': case 'buildGolem': case 'dismiss': case 'setJob': case 'setPriorities': case 'setCraft': case 'setHidden': case 'setLeaveHaggles': case 'talent': case 'answer': case 'bonus': case 'setMeals': case 'setTurns': return applyHelper(s, c)
     case 'refit': case 'widen': case 'setPlace': case 'planAsIs': case 'clearPlan': return applyStand(s, c)
     case 'feed': case 'setFeeding': return applyCellar(s, c)

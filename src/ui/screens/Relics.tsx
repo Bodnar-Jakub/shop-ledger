@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { applyShop } from '../../sim/shop'
 import { EMBER, LEVELS, luckOf, marksNeeded, MOST_EMBERS, OPENS_AT, PLACES, type Relic, relicOf, RELICS, RING } from '../../sim/relics'
-import { DAY, dayOf } from '../../sim/state'
+import { dayOf } from '../../sim/state'
 import type { GameState } from '../../sim/types'
 import { gold } from '../format'
 import { hear, send, ui } from '../store'
@@ -32,13 +32,11 @@ export function Relics({ s }: { s: GameState }) {
         <div><dt>Embers <b data-testid="embers">{r.embers} / {MOST_EMBERS}</b></dt><dd>Each sale you make yourself burns one, if you have any, and pays {EMBER * 100}% more.</dd></div>
         <div><dt>Luck <b data-testid="luck">{luck}</b></dt><dd>The chance in 100 that a sale is lucky and pays double.</dd></div></dl>
       {!any && <p class="hint">None of these work while the case is empty.</p>}</section>
-    {r.offers.length > 0 && <section class="card full rewards" aria-label="The relic dealer"><h3>The relic dealer <small>in town for {Math.ceil((DAY - (s.tick % DAY)) / 60)} more hours</small></h3>
-      <ul>{r.offers.map(o => { const x = relicOf(o.id)!, level = (r.owned[o.id] ?? 0) + 1; return <li key={o.id}><span><b>{x.name}</b> <small>{level > 1 ? `You have it. This makes it level ${level}: ` : ''}{x.text(x.by[Math.min(LEVELS, level) - 1])}</small></span><span /><button class="primary" disabled={s.gold < o.price} aria-label={`Buy ${x.name}`} onClick={() => { if (send({ type: 'buyRelic', id: o.id })) hear('milestone') }}>{gold(o.price)} gold</button></li> })}</ul></section>}
     <section class="card full"><h3>Found <small data-testid="found">{mine.length} of {RELICS.length}</small></h3>
       <ul class="collection">{mine.map(x => { const n = r.owned[x.id]; return <li key={x.id} class={picked === x.id ? 'picked' : ''}><Medal x={x} /><span><b>{x.name}</b> <Level n={n} />{r.fresh.includes(x.id) && <em class="tabcount">New</em>}<small>{x.text(x.by[n - 1])}</small>{n < LEVELS && <small class="hint">Next level: {x.text(x.by[n])}</small>}</span>
         {shown.has(x.id) ? <small class="pos">On show</small> : <button class="small" aria-label={`Pick ${x.name}`} aria-pressed={picked === x.id} onClick={() => setPicked(picked === x.id ? null : x.id)}>{picked === x.id ? 'Picked' : 'Put on show'}</button>}</li> })}</ul>
       {picked && !r.places.some(p => !p.id) && <p class="hint">Take something out of the case first.</p>}
-      <p class="hint">Relics turn up on missions, in the cellar, at the night market, at the counter and at the workbench. Each is as likely as any other. A second one of the same makes it stronger.</p></section>
+      <p class="hint">Relics are rare. They turn up on missions, in the cellar, at the night market, at the counter and at the workbench. Each is as likely as any other. A second one of the same makes it stronger.</p></section>
     {earned.length > 0 && <section class="card full"><h3>What they have earned</h3><ul class="earnings">{earned.map(([id, n]) => <li key={id}><span>{SHARED[id] ?? relicOf(id)?.name}</span><b class="pos">{gold(Math.round(n))}</b></li>)}</ul></section>}
   </div>
 }
