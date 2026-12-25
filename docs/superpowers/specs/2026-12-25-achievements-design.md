@@ -9,8 +9,15 @@ unusual or inefficient ways for a while. The model is the existing "win a missio
 under 40%": the owner lowered their odds on purpose, and wanted a reward for it.
 
 ## What was asked for
-- Stars to spend on perks (A), prizes for finishing a group (C), and collecting
-  rewards by hand (D).
+- Stars to spend on perks, and collecting rewards by hand.
+- Perks are small additions. None may remove a cost or a risk, or change how the game
+  is played. The owner's example: missions that cost nothing when they fail would be
+  sent mindlessly.
+- One core achievement in each group, with several tiers. It gives a buff that grows
+  with each tier, and no stars. The owner chose this over prizes for finishing a whole
+  group, which come too late to matter.
+- The fifth cellar feeding stays as a perk.
+- How perks unlock had to change. How is a proposal, see Perks.
 - All 32 tricky achievements below, worth 3, 2 or 1 stars.
 - Balance is not a concern now. After the third debt payment nearly everything can
   be bought and nothing is left to optimize. Known, and not to be solved here.
@@ -19,19 +26,20 @@ under 40%": the owner lowered their odds on purpose, and wanted a reward for it.
 Gold rewards, trophies or titles, and any repair of the late game.
 
 ## Approaches
-1. **Stars, group prizes and collecting: chosen.** Gives something to choose and
+1. **Stars, core achievements and collecting: chosen.** Gives something to choose and
    optimize that gold cannot buy. More to build: perks touch many rules.
 2. A fixed reward for each big achievement. Simple, but nothing to decide.
 3. Trophies and titles. Only for looks, and the owner does not care for decorating.
 
 ## Stars
-- 85 achievements: the 54 there are and 31 new ones (number 15 exists already).
-- New: 14 x 3, 9 x 2 and 8 x 1, 68 stars. Existing: 65 stars (proposal). "Against the
-  odds" gives 2, and so do these ten: One of each, Known by everyone, A day to
-  remember, Free and clear, Nothing left to buy, Beloved, Master maker, Names in
-  songs, The whole tale, A face they know. The other 43 give 1.
-- 133 stars in all. The perks cost 172, so nobody ever has everything.
-- An earned achievement waits with a Collect button. Stars count once collected.
+- 74 achievements: 6 core ones, 37 of the present 54, and 31 new ones (number 15
+  exists already). The other 17 count the same things as the core ones and go: the
+  series for sales, best day, upgrades, night markets, crafting and mission wins.
+- New: 14 x 3, 9 x 2 and 8 x 1, 68 stars. Kept: 42 stars (proposal). "Against the
+  odds", One of each, Free and clear, Beloved and The whole tale give 2, the rest 1.
+- 110 stars in all. The perks cost 141, so nobody ever has everything.
+- An earned achievement waits with a Collect button. Stars count once collected. Core
+  tiers are collected the same way, and their buff starts then.
 
 ## The achievements
 Days run from midnight to midnight, profit is as on the Reports page.
@@ -85,67 +93,79 @@ Three of these would otherwise close for good. (proposals)
   stays earned. It asks before it does it.
 
 ## Perks
-Bought with stars on the tab. Costs are proposals. Once a day any of them may be taken
-back for all its stars.
+Unlocking (proposal): each perk belongs to a group, and opens with that group's core
+achievement. Tier 1 opens level 1 of its perks, tier 2 level 2, tier 3 level 3. Levels
+are bought in order for 1, 3 and 5 stars. Once a day any perk may be taken back for all
+its stars. Numbers are proposals.
 
-| Perk | Cost | What it does |
+| Group | Perk | Level 1 / 2 / 3 |
 | --- | --- | --- |
-| Good judge | 5 | You read a customer's temper from the first haggle |
-| Sharp eye | 5 | Finds show what they really are, for no fee |
-| Second helping | 8 | A fifth cellar feeding a day |
-| Early word | 8 | Town news is heard two days ahead |
-| Two criers | 8 | The town crier shouts about two kinds of goods |
-| Its favorite | 10 | You choose what the cellar craves each day |
-| Last word | 10 | The first price a customer refuses costs no patience |
-| Bigger cart | 10 | 10 more goods at the night market |
-| Good master | 10 | No goblin's mood falls below content |
-| Safe road | 12 | A failed mission costs no gear and no injury |
-| Long shot | 12 | Missions under 40% pay 60% more |
-| Gifted | 15 | One goblin may know both talents of every pair |
-| Showcase | 16 | Goods of your choice, one a day, sell for 25% more |
-| Theme shop | 18 | While all shelves hold one kind, customers pay 20% more |
-| Both gifts | 25 | Keep the second gift from one debt milestone |
+| Trade | Patient ear | 5 / 10 / 15% chance that a refused price costs no patience |
+| Trade | Showcase | One item you pick each day sells for 3 / 5 / 8% more |
+| Trade | Friendly face | What customers think of you fades 14 / 13 / 12% a visit, not 15% |
+| Money | Thrifty | Rent is 2 / 4 / 6% lower |
+| Money | Quick carts | Orders arrive 5 / 10 / 15% sooner |
+| Shop | Theme shop | Customers pay 2 / 4 / 6% more while all shelves hold one kind |
+| Shop | Loud crier | 85 / 90 / 95% more people want what he shouts about, not 80% |
+| Shop | Spare corner | Storage +5 / 10 / 20 |
+| Down the street | Bigger cart | 1 / 2 / 4 more goods at the night market |
+| Down the street | Early bird | 1 / 2 / 3 more pieces of each stall's bargain |
+| Helpers and craft | Good master | Goblin moods drop 5 / 10 / 15% slower |
+| Helpers and craft | Oiled joints | Golems wear 5 / 10 / 15% slower |
+| Cellar, champion and deals | Sturdy straps | Chance to lose each piece of gear on a failed mission 28 / 26 / 24%, not 30% |
+| Cellar, champion and deals | Danger pay | Missions under 40% pay 5 / 10 / 15% more |
+| Cellar, champion and deals | Sharp eye | Checking a find costs 15 / 30 / 50% less |
+| Cellar, champion and deals | Second helping | A fifth cellar feeding a day. One level, 6 stars, opens with tier 2 |
 
-Taking back "Gifted" makes the goblin forget the second talents. "Both gifts" can only
-be taken back while the beds it gave are free. "Good master" blocks number 20 while
-it is on, and says so.
+"Spare corner" can only be taken back while the shop has that much room free.
 
-## Group prizes
-Given when every achievement in a group is collected. They cost nothing and stay.
+## Core achievements
+One at the top of each group. The buff replaces that of the tier before. Numbers are
+proposals.
 
-| Group | Prize |
-| --- | --- |
-| Trade | Once a day, see a haggler's exact limit |
-| Money | Every perk costs a fifth less, rounded up (141 in all, still more than 133) |
-| Shop | Special furniture earns 12% more instead of 6% |
-| Down the street | Your night market streak grows to 50% instead of 25% |
-| Helpers and craft | New goblins arrive at level 3 in the job they know best |
-| Cellar, champion and deals | Once a day the cellar rolls twice and you keep the better result |
+| Group | Counts | Tiers | Buff |
+| --- | --- | --- | --- |
+| Trade | Sales, haggles included | 100 / 1,000 / 3,000 / 6,000 | Customers accept 1 / 2 / 3 / 4% more |
+| Money | Best profit in a day | 500 / 1,000 / 2,000 / 4,000 | Orders cost 1 / 2 / 3 / 4% less |
+| Shop | Upgrades bought | 5 / 12 / 20 / all | Special furniture earns 7 / 8 / 10 / 12% more, not 6% |
+| Down the street | Night markets with a stall | 1 / 3 / 6 / 10 | Sales streak reaches 28 / 32 / 36 / 40%, not 25% |
+| Helpers and craft | Goods crafted | 25 / 100 / 250 / 500 | Goblins learn 5 / 10 / 15 / 20% faster |
+| Cellar, champion and deals | Missions won | 5 / 15 / 30 / 60 | Mission odds +1 / 2 / 3 / 4 points |
+
+**Bug to fix with it:** mission wins are added up from each champion's `wins`, which go
+back to 0 at every level up, so "Win 25 missions" takes far more than 25. Wins get a
+count of their own. For an older save it is worked out exactly: a champion at level L
+has won L x (L - 1) missions plus their present `wins`.
 
 ## The tab
-    Stars  7 to spend, 24 of 133 collected             All | To get | Earned
+    Stars  7 to spend, 24 of 110 collected             All | To get | Earned
     READY TO COLLECT
       * On the brink            4 nights in the red      [Collect 3 stars]
-    PERKS      Good judge 5 [Buy]   Second helping 8 [Take back]  ...
-    TRADE  9 of 17      Prize: once a day, see a haggler's exact limit
-      * First coin     Day 1
-      o Mind reader    3 stars   1 of 3 in a row
-      o Charity day    2 stars   Last try: sold bread at a profit
+    TRADE
+      A growing trade   tier 2 of 4   1,240 / 3,000 sales
+                        Now: customers accept 2% more.  Next: 3%
+      Perks   Patient ear 1/3 [Next: 3 stars]   Showcase 0/3 [1 star]
+      * One smooth day    Day 12
+      o Mind reader       3 stars   1 of 3 in a row
+      o Charity day       2 stars   Last try: sold bread at a profit
 
-The filter is a proposal, because 85 rows are too many for one list. Collecting plays
-the milestone sound. The tab's name shows when something is waiting.
+The filter is a proposal, because the list is long. Collecting plays the milestone
+sound. The tab's name shows when something is waiting. A level that is not open yet
+says which tier opens it.
 
 ## Saves
-- Older saves open. All they had earned waits to be collected.
+- Older saves open. All they had earned waits to be collected, core tiers included. The
+  17 achievements that go leave nothing behind but what the core ones count.
 - New achievements are given only where the save proves them, such as number 27. The
   rest start counting from the day the save is opened.
 
 ## For the builder
 - Progress lives in a new part of the world, checked on loading like the others.
-- Nothing may roll the main dice. A game with no perks and no prizes plays as before.
+- Nothing may roll the main dice. A game with no perks and no core tiers collected plays as
+  before.
 - Counting must not depend on log lines or on lists that are cut short.
 - Every new achievement has a test that earns it and one that just misses it. Every
-  perk has a test with it on, off and taken back.
+  perk and core tier has a test with it on and off, and every perk one with it taken back.
 
 ## Not known yet
 How hard each one is. Number 7 (1,000 from food), 11 and 14 are the likeliest to need
