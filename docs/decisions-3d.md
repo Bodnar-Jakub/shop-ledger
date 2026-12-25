@@ -280,7 +280,7 @@ The owner found storage short late in the game. It ended at 270, while four plai
 
 ### Achievements (2.16.0)
 
-- A perk can be changed once a day, and so can the showcase item. Stars come back whole.
+- A perk bought today can be taken back from tomorrow on, and its stars come back whole. The showcase item is picked once a day.
 - A core tier counts from the moment it is collected.
 - "Last try" shows for a whole day only when it came close.
 - Once all stories are told they start over, so "The hard way" can be tried again. A rival you bought can be handed back for nothing; his purse and opening day start afresh.
