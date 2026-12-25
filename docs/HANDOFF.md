@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.14.1 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.15.0 | `main` plus goblins with skills, talents, moods and wishes. Waiting for the owner's yes |
+| `rename` | 2.15.1 | `main` plus goblins with skills, talents, moods and wishes. Waiting for the owner's yes |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -55,6 +55,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.9.0**: every item remodelled, small pictures of them all over the ledger, and the Goods page rebuilt around ordering. The owner asked for all three; the design was our choice.
 - **2.10.0**: the haggle window stands in the middle of the screen, with a price scale. The owner asked to centre and improve it; the design was our choice.
 - **2.12.0**: life outside the shop: passers-by, a fire with music, a pony cart, animals, flowers and a sign. The owner asked for a livelier area around the shop; everything in it was our choice.
+- **2.15.1**: what hard testing the goblins turned up: talents that earned nothing or lost money, a wish that never came, cards that ran out of their frame.
 - **2.15.0**: goblins learn by working, pick talents, have a mood and ask for things (`src/sim/goblins.ts`). The owner wants to test this one hard afterwards.
 - **2.14.1**: more storage from the two storage upgrades. The owner asked for a bit more late in the game; the numbers were our choice.
 - **2.14.0**: weak upgrades do something new, one of two gifts at each debt milestone, and a new Upgrades page. The owner chose these from a list of ideas; the numbers were our choice.
@@ -65,6 +66,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
 - 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.15.1: 310 of 310 and 29 of 29, two of them on a second run: the achievements pace test ran out of time on a busy machine, and the night market test missed a 5 second click (every step there now has 30). Also 48 shops of 25 days played at random without a broken rule. Twelve saves from 2.10.0 opened and played on.
 - 2.15.0: 307 of 307 and 29 of 29, in the same way. Twelve saves from 2.10.0 opened and played on.
 - 2.14.1: 298 of 298 and 28 of 28, in the same way. Twelve saves from 2.10.0 opened and played on. Automated games paid the debt on day 70 and day 67 on average, as before.
 - 2.14.0: 297 of 297 and 28 of 28, in the same way, with four tests run a second time. Three of them looked for something on the first tab of the Upgrades page that now stands on another tab; the tests were changed, the game was not. The night market test ran out of 5 seconds at the last click with two apps drawing at once; that click now has 30, and it passed. Twelve saves from 2.10.0 opened and played on.

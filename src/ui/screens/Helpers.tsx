@@ -1,4 +1,4 @@
-import { isOff, loadOf, slipOf } from '../../sim/goblins'
+import { isOff, loadOf, openTalents, slipOf } from '../../sim/goblins'
 import { GoblinCard, MoodName } from '../Goblin'
 import { Pic } from '../Pic'
 import { useState } from 'preact/hooks'
@@ -18,7 +18,7 @@ const TITLES: Record<Helper['job'], string> = { carry: 'Carry and shelve', count
 const speed = (s: GameState, h: Helper) => (paceOf(s, h) * 1.5).toFixed(1)
 
 const Speed = ({ s, h }: { s: GameState; h: Helper }) => <span class={tint(paceOf(s, h) * 1.5, 3.2, 2.2)}>{speed(s, h)}</span>
-const Load = ({ h }: { h: Helper }) => <span class={tint(loadOf(h), 8, 3)}>{loadOf(h)}</span>
+const Load = ({ s, h }: { s: GameState; h: Helper }) => <span class={tint(loadOf(s, h), 8, 3)}>{loadOf(s, h)}</span>
 /** Chance of a mistake at the job they are on. */
 const mistakes = (h: Helper) => slipOf(h, h.job === 'any' || h.job === 'rest' ? 'carry' : h.job)
 const Mistakes = ({ h }: { h: Helper }) => <span class={tint(mistakes(h), 0.015, 0.06)}>{mistakes(h) ? `${(mistakes(h) * 100).toFixed(1)}%` : 'Never'}</span>
@@ -33,7 +33,7 @@ export function Helpers({ s }: { s: GameState }) {
     { id: 'name', label: 'Name', text: true, value: h => h.name, show: h => <><b>{h.name}</b><small>{h.kind === 'golem' ? 'Golem' : `Goblin, ${QUIRKS[h.quirk].name.toLowerCase()}`}</small></> },
     { id: 'job', label: 'Job', text: true, value: h => h.job, show: h => <select style="max-width:170px" title="Locked jobs open on the Upgrades page" aria-label={`Job for ${h.name}`} value={h.job} onChange={e => { if (!send({ type: 'setJob', helper: h.id, job: e.currentTarget.value as Helper['job'] })) e.currentTarget.value = h.job }}>{([...JOBS, 'any', 'rest'] as const).map(j => <option key={j} value={j} disabled={!!jobLocked(s, j) || (h.kind === 'golem' && j === 'repair')}>{TITLES[j]}{jobLocked(s, j) ? ' (locked)' : ''}</option>)}</select> },
     { id: 'speed', label: 'Speed', extra: true, hint: 'Metres per second at 1x', value: h => paceOf(s, h), show: h => <Speed s={s} h={h} /> },
-    { id: 'load', label: 'Carries', extra: true, value: h => loadOf(h), show: h => <Load h={h} /> },
+    { id: 'load', label: 'Carries', extra: true, value: h => loadOf(s, h), show: h => <Load s={s} h={h} /> },
     { id: 'error', label: 'Mistakes', extra: true, hint: 'Chance per job of breaking or miscounting something', value: h => mistakes(h), show: h => <Mistakes h={h} /> },
     { id: 'state', label: 'Condition', value: h => (h.kind === 'golem' ? h.wear : 100 - h.soul.mood), show: doing },
     { id: 'jobs', label: 'Jobs', extra: true, hint: 'Jobs done per day', value: h => st(h).jobs, show: h => gold(st(h).jobs) },
@@ -42,16 +42,20 @@ export function Helpers({ s }: { s: GameState }) {
     { id: 'net', label: 'Net', hint: 'Gold a day: what they bring in, less what they cost', value: h => st(h).worth - st(h).cost, show: h => <b class={st(h).worth < st(h).cost ? 'neg' : 'pos'}>{signed(st(h).worth - st(h).cost)}</b> },
     { id: 'go', label: '', value: () => 0, show: h => sure === h.id ? <button class="small" onClick={() => { send({ type: 'dismiss', helper: h.id }); setSure('') }}>Really let go</button> : <button class="small" aria-label={`Let ${h.name} go`} onClick={() => setSure(h.id)}>Let go</button> },
   ]
+  /** Whoever waits for you stands above the table, so nobody has to be looked for. */
+  const waits = (h: Helper) => !!h.soul.ask || openTalents(h).length > 0
+  const cards = (hs: Helper[]) => hs.length > 0 && <div class="cards goblins">{hs.map(h => <section key={h.id} class="card" aria-label={h.name}><h3>{h.name}</h3><GoblinCard s={s} h={h} /></section>)}</div>
   const shift = (j: Job, by: number) => { const order = [...w.priorities], i = order.indexOf(j), k = i + by; if (k < 0 || k >= order.length) return; [order[i], order[k]] = [order[k], order[i]]; send({ type: 'setPriorities', order }) }
   return <>
     <div class="tools"><span>Helpers <b>{w.helpers.length} / {w.slots}</b></span>
       <label class="check"><input type="checkbox" checked={w.leaveHaggles} onChange={e => send({ type: 'setLeaveHaggles', on: e.currentTarget.checked })} /> Leave hagglers for me until they are about to go</label>
       {goblins.length > 0 && <><label>Supper <select aria-label="Supper" value={w.meals} onChange={e => send({ type: 'setMeals', meals: e.currentTarget.value as never })}><option value="none">None</option><option value="plain">Your cheapest food</option><option value="fine">Your best food</option></select></label>
       <label class="check"><input type="checkbox" checked={w.turns} onChange={e => send({ type: 'setTurns', on: e.currentTarget.checked })} /> Goblins take turns having a day off</label></>}</div>
+    {cards(goblins.filter(waits))}
     {w.helpers.length > 0 && <div class="crew"><Table label="Helpers" rows={w.helpers} columns={columns} id={h => h.id} /></div>}
-    {goblins.length > 0 && <div class="cards goblins">{goblins.map(h => <section key={h.id} class="card" aria-label={h.name}><h3>{h.name}</h3><GoblinCard s={s} h={h} /></section>)}</div>}
+    {cards(goblins.filter(h => !waits(h)))}
     <div class="cards">
-      <section class="card"><h3>Looking for work</h3>{has('nook') ? <table aria-label="Looking for work"><tbody>{w.candidates.map(h => <tr key={h.id}><td class="text"><b>{h.name}</b>, {QUIRKS[h.quirk].name.toLowerCase()}<small>{QUIRKS[h.quirk].text}. Speed <Speed s={s} h={h} />, carries <Load h={h} />, <Mistakes h={h} /> mistakes</small></td><td>{wageOf(s, h)} a night</td><td><button class="small" aria-label={`Hire ${h.name}`} disabled={full || s.gold < HIRE_FEE} onClick={() => send({ type: 'hire', id: h.id })}>Hire for {HIRE_FEE}</button></td></tr>)}</tbody></table> : <p>Goblins would work here if they had somewhere to sleep. Buy the Goblin nook on the Upgrades page.</p>}
+      <section class="card"><h3>Looking for work</h3>{has('nook') ? <table aria-label="Looking for work"><tbody>{w.candidates.map(h => <tr key={h.id}><td class="text"><b>{h.name}</b>, {QUIRKS[h.quirk].name.toLowerCase()}<small>{QUIRKS[h.quirk].text}. Speed <Speed s={s} h={h} />, carries <Load s={s} h={h} />, <Mistakes h={h} /> mistakes</small></td><td>{wageOf(s, h)} a night</td><td><button class="small" aria-label={`Hire ${h.name}`} disabled={full || s.gold < HIRE_FEE} onClick={() => send({ type: 'hire', id: h.id })}>Hire for {HIRE_FEE}</button></td></tr>)}</tbody></table> : <p>Goblins would work here if they had somewhere to sleep. Buy the Goblin nook on the Upgrades page.</p>}
         {has('nook') && <p class="hint">{full ? 'There is no room for more. More beds are on the Upgrades page.' : 'New goblins come by every other day.'}</p>}</section>
       <section class="card"><h3>Golems</h3>{has('golems') ? <><p>Slow, but strong and never wrong. No wage: they burn coal and wear down, and stop until someone mends them.</p><div class="row"><button disabled={full || s.gold < GOLEM_COST} onClick={() => send({ type: 'buildGolem' })}>Build a golem for {gold(GOLEM_COST)}</button></div></> : <p>You need Golem plans from the Upgrades page.</p>}</section>
       {has('overseer') && <section class="card"><h3>What matters most</h3><ol class="order">{w.priorities.map((j, i) => <li key={j}><span>{i + 1}. {TITLES[j]}</span><button class="small" aria-label={`${TITLES[j]} up`} disabled={!i} onClick={() => shift(j, -1)}>Up</button><button class="small" aria-label={`${TITLES[j]} down`} disabled={i === w.priorities.length - 1} onClick={() => shift(j, 1)}>Down</button></li>)}</ol><p class="hint">Helpers on Overseer's choice do the first of these that needs doing.</p></section>}

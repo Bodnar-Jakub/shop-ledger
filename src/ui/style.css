@@ -177,6 +177,6 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 12px; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pair .upgrade { width: auto; } .cry select { width: 100%; }
 .hands .under { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--line); }
 .cards.goblins { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); flex: none; }
-.wish { display: grid; gap: 7px; padding: 9px; border: 1px solid var(--gold); border-radius: 6px; } .wish p { margin: 0; } .wish > button { text-align: left; } .wish button small { display: block; color: var(--dim); }
+.wish { display: grid; gap: 7px; padding: 9px; border: 1px solid var(--gold); border-radius: 6px; } .wish p { margin: 0; } .wish > button { text-align: left; white-space: normal; } .goblins .card, .menu.goblin, .wish { grid-template-columns: minmax(0, 1fr); } .wish button small { display: block; color: var(--dim); }
 .skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .skills li { display: grid; grid-template-columns: 1fr 20px 110px; gap: 8px; align-items: center; } .skills .bar i { display: block; height: 100%; background: var(--gold); }
 .talent { margin: 0; } .talent small { display: block; color: var(--dim); } .row.mood { justify-content: space-between; align-items: center; }

@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
+import { effect } from '../src/sim/cellar'
+import { orderPrice } from '../src/sim/market'
 import { dailyBills } from '../src/sim/costs'
-import { briskness, levelOf, LEVELS, loadOf, openTalents, quickness, slipOf, TALENTS, WISHES, wishText } from '../src/sim/goblins'
-import { type Helper, JOBS, paceOf, wearOf } from '../src/sim/helpers'
+import { briskness, levelOf, LEVELS, loadOf, openTalents, quickness, slipOf, SOOTHE, TALENTS, WISHES, wishText } from '../src/sim/goblins'
+import { type Helper, JOBS, paceOf, refreshGoblins, wearOf } from '../src/sim/helpers'
 import { deserialize, serialize } from '../src/sim/save'
 import { applyShop, newShop, type ShopCommand, tickShop } from '../src/sim/shop'
 import { DAY, dayOf } from '../src/sim/state'
@@ -51,7 +53,7 @@ test('levels 3 and 5 give one talent of two, for good', () => {
   h.soul.xp.carry = LEVELS[1]
   no(s, { type: 'talent', helper: h.id, id: 'runner' })
   ok(s, { type: 'talent', helper: h.id, id: 'pack' })
-  expect(loadOf(h)).toBe(9)
+  expect(loadOf(s, h)).toBe(9)
   no(s, { type: 'talent', helper: h.id, id: 'sure' })
   for (const j of JOBS) h.soul.xp[j] = LEVELS[3]
   expect(openTalents(h)).toHaveLength(7)
@@ -60,7 +62,7 @@ test('levels 3 and 5 give one talent of two, for good', () => {
   expect(openTalents(h)).toEqual([])
   expect(briskness(s, h)).toBeCloseTo(pace * 1.25)
   expect(quickness(h, 'craft')).toBeCloseTo(craft * 0.7)
-  expect(wearOf(s)).toBeCloseTo(wear * 0.7)
+  expect(wearOf(s)).toBeCloseTo(wear * 0.5)
   expect(new Set(TALENTS.flatMap(t => t.pair.map(p => p.id))).size).toBe(16)
 })
 test('a night owl fills the shelves, and nothing appears or is lost', () => {
@@ -164,4 +166,41 @@ test('supper comes off the shelves when the storeroom is empty, but never from w
     expect(ate).toBe(!hidden)
     expect(inStore(s, 'bread')).toBeGreaterThanOrEqual(0)
   }
+})
+test('talents pay their way: cheaper orders, better prices, more customers, scrap and finds', () => {
+  const s = shop(), h = goblin(s), other = goblin(s)
+  const pay = effect(s, 'pay'), visits = effect(s, 'visits'), order = orderPrice(s, 'iron_sword', 10)
+  h.soul.talents = ['pack', 'runner']; other.soul.talents = ['sure', 'scrounger', 'owl']
+  expect(effect(s, 'pay')).toBeCloseTo(pay * 1.03)
+  expect(effect(s, 'visits')).toBeCloseTo(visits * 1.08)
+  expect(orderPrice(s, 'iron_sword', 10)).toBeLessThan(order)
+  h.soul.talents.push('sure')
+  expect(effect(s, 'pay')).toBeCloseTo(pay * 1.03)
+  night(s)
+  expect(s.ledger.filter(e => e.cause.note === `Scrap ${other.name} sold`).map(e => e.amount)).toEqual([40])
+  expect(s.log.some(l => l.text.startsWith(`${other.name} brought home`))).toBe(true)
+})
+test('soothed customers do not make helpers wait longer with a haggler', () => {
+  const left = (talents: string[]) => {
+    const s = shop(), h = goblin(s, 'counter')
+    h.soul.talents = talents
+    run(s, 1)
+    w(s).customers = [{ id: 'c1', name: 'Odile', look: 1, want: 'weapons', state: 'queue', path: [[5, 0]], t0: 0, t1: 0, until: s.tick + 100 + (talents.length ? SOOTHE : 0), shelf: 0, tried: [], place: 0, item: 'dagger', qty: 1, unit: 20, fine: [], haggles: true, haggle: null, mood: 'none' }]
+    s.stock.dagger.reserved = 1
+    for (let i = 0; i < 200; i++) { tickShop(s); if (h.task?.do === 'serve') return i }
+    return 999
+  }
+  expect(Math.abs(left(['soother']) - left([]))).toBeLessThanOrEqual(2)
+  expect(left([])).toBeLessThan(100)
+})
+test('a cousin shares a bed, once', () => {
+  const s = shop(), h = goblin(s)
+  while (w(s).helpers.length < w(s).slots) goblin(s)
+  const n = w(s).slots
+  refreshGoblins(s)
+  expect(WISHES.cousin.fits(s, h)).toBe(true)
+  h.soul.ask = { id: 'cousin', until: s.tick + 900, sum: 0, item: '' }
+  ok(s, { type: 'answer', helper: h.id, yes: true })
+  expect([w(s).slots, w(s).helpers.length]).toEqual([n + 1, n + 1])
+  expect(WISHES.cousin.fits(s, h)).toBe(false)
 })

@@ -1,3 +1,4 @@
+import { crewEffect } from './goblins'
 import { byId, CATEGORIES, type Category, isItem, ITEMS } from './catalog'
 import { HATCH_SIDE } from './layout'
 import { post } from './ledger'
@@ -78,7 +79,7 @@ const LASTING: [id: string, what: 'visits' | 'pace' | 'pay', by: number][] = [
 ]
 /** Everything a blessing, a curse or town news changes goes through here, and what makes customers pay more for good. */
 export const effect = (s: GameState, what: 'visits' | 'pace' | 'pay') =>
-  s.world!.effects.reduce((a, e) => a * (EFFECTS[e.id][what] ?? 1), LASTING.reduce((a, [id, k, x]) => a * (k === what && s.upgrades.includes(id) ? x : 1), 1)) * (what === 'pace' ? 1 : newsFor(s, what))
+  s.world!.effects.reduce((a, e) => a * (EFFECTS[e.id][what] ?? 1), LASTING.reduce((a, [id, k, x]) => a * (k === what && s.upgrades.includes(id) ? x : 1), 1)) * (what === 'pace' ? 1 : newsFor(s, what) * crewEffect(s, what))
 
 export function cellarDaily(s: GameState): void {
   const c = s.world!.cellar

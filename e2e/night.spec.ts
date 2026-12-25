@@ -24,6 +24,8 @@ test('a night at the market: rent a stall, fill it, sell by hand and read the re
   mkdirSync(join(data, 'saves'))
   writeFileSync(join(data, 'saves', 'slot-auto.json'), serialize(s))
   const { app, page, errors } = await launch(data)
+  // With the crowd in view, drawing in software can take seconds to settle.
+  page.setDefaultTimeout(30_000)
   const shot = async (name: string) => { if (SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: `${SHOTS}/${name}.png`, timeout: 30_000 }) } }
   await page.getByRole('button', { name: /^Continue/ }).click()
   await page.getByRole('region', { name: 'Town news' }).getByText(/You have no stall/).waitFor()
@@ -64,8 +66,7 @@ test('a night at the market: rent a stall, fill it, sell by hand and read the re
   await over.waitFor({ timeout: 70_000 })
   await over.getByText(/Your first night market/).waitFor()
   await shot('night-over')
-  // With the crowd still in view, drawing in software can take seconds to settle.
-  await over.getByRole('button', { name: 'Good night' }).click({ timeout: 30_000 })
+  await over.getByRole('button', { name: 'Good night' }).click()
   await over.waitFor({ state: 'detached' })
   await page.waitForTimeout(500)
   expect(await over.count()).toBe(0)

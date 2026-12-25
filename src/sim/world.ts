@@ -75,6 +75,8 @@ export interface World {
   /** What goblins get for supper, and whether they take turns having a day off. */
   meals: Meals
   turns: boolean
+  /** Whether a cousin has come to share a bed. It happens once. */
+  cousin: boolean
   /** What the player is making. Its materials are set aside. */
   making: string | null
   cellar: Cellar
@@ -99,7 +101,7 @@ export interface World {
   plan: number
 }
 export const NEW_WORLD = (seed: number, day = 1): Omit<World, 'shelves' | 'crates' | 'deliveries' | 'hands' | 'carry' | 'fame' | 'suppliers' | 'boots' | 'customers'> =>
-  ({ helpers: [], candidates: [], slots: 0, crafts: {}, second: null, cry: null, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, meals: 'plain', turns: false, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {}, rival: newRival(day), night: newNight(), stands: [], plan: 2 })
+  ({ helpers: [], candidates: [], slots: 0, crafts: {}, second: null, cry: null, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, meals: 'plain', turns: false, cousin: false, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {}, rival: newRival(day), night: newNight(), stands: [], plan: 2 })
 
 const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
 /** Units out of the storeroom but not in a customer's arms. Those are reserved. */

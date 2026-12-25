@@ -269,3 +269,11 @@ The owner found storage short late in the game. It ended at 270, while four plai
 - Wishes, fine pieces and doubles use the hash, never the main dice.
 - Older saves turn the jobs a goblin has done into points in its present job.
 - The debt is paid on day 69 and day 68 on average in eight automated games each, as in 2.14.1.
+
+### Hard testing (2.15.1)
+
+- `src/bots/fuzz.ts <from> <to>` plays shops at random and reports broken rules; `src/bots/talents.ts <seed>` prints what each talent adds to a day's profit with a crew of one goblin per job. Average many seeds: one shop swings by hundreds of gold.
+- Soother lost about 410 gold a day, because helpers wait with hagglers until shortly before they leave. They now count the extra patience.
+- One level 5 carrier keeps up with a whole late shop, so being faster or carrying more earns nothing there. Talents that only did that got a second effect that pays. The same talent on two goblins does not add up.
+- The cousin needed a free bed, which nobody has. They now share one, once per game.
+- The debt is paid on day 66 and day 64 on average in eight automated games each, three days sooner than in 2.14.1.

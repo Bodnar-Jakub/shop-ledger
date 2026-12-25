@@ -57,14 +57,14 @@ export function learn(s: GameState, h: Helper, t: Task): void {
 
 export interface Talent { id: string; name: string; text: string }
 export const TALENTS: { job: Job; level: number; pair: [Talent, Talent] }[] = [
-  { job: 'carry', level: 3, pair: [{ id: 'pack', name: 'Pack mule', text: 'Carries 4 more' }, { id: 'sure', name: 'Sure hands', text: 'Never breaks what they carry' }] },
-  { job: 'carry', level: 5, pair: [{ id: 'runner', name: 'Runner', text: '25% faster on their feet' }, { id: 'owl', name: 'Night owl', text: 'Puts up to 30 goods on the shelves every night' }] },
+  { job: 'carry', level: 3, pair: [{ id: 'pack', name: 'Pack mule', text: 'Carries 4 more, and orders cost you 5% less' }, { id: 'sure', name: 'Sure hands', text: 'Never breaks what they carry, and your goods look so well kept that customers pay 3% more' }] },
+  { job: 'carry', level: 5, pair: [{ id: 'runner', name: 'Runner', text: '25% faster, and hands out leaflets on the way: 8% more customers' }, { id: 'owl', name: 'Night owl', text: 'Every night puts up to 30 goods on the shelves and brings home 2 more from the alleys' }] },
   { job: 'counter', level: 3, pair: [{ id: 'haggler', name: 'Haggler', text: 'Gets up to 10% more out of hagglers' }, { id: 'soother', name: 'Soother', text: 'Customers in the queue wait longer' }] },
-  { job: 'counter', level: 5, pair: [{ id: 'patter', name: 'Patter', text: 'One more customer in four takes a second thing' }, { id: 'silver', name: 'Silver tongue', text: 'Customers they serve pay 6% more' }] },
-  { job: 'craft', level: 3, pair: [{ id: 'nimble', name: 'Nimble fingers', text: 'Crafts 30% quicker' }, { id: 'neat', name: 'Measures twice', text: 'Never ruins materials' }] },
+  { job: 'counter', level: 5, pair: [{ id: 'patter', name: 'Patter', text: 'One more customer in five takes a second thing' }, { id: 'silver', name: 'Silver tongue', text: 'Customers they serve pay 8% more' }] },
+  { job: 'craft', level: 3, pair: [{ id: 'nimble', name: 'Nimble fingers', text: 'Crafts 30% quicker, and fine pieces come twice as often' }, { id: 'neat', name: 'Measures twice', text: 'Never ruins materials, and one time in five needs none' }] },
   { job: 'craft', level: 5, pair: [{ id: 'master', name: 'Master maker', text: 'What they make is worth 10% more' }, { id: 'double', name: 'Two at a time', text: 'One piece in six comes out double' }] },
-  { job: 'repair', level: 3, pair: [{ id: 'oiler', name: 'Good as new', text: 'Golems they mend have no wear left' }, { id: 'scrounger', name: 'Scrounger', text: 'Needs no gold for parts' }] },
-  { job: 'repair', level: 5, pair: [{ id: 'tuner', name: 'Tuner', text: 'All golems wear down 30% slower' }, { id: 'winder', name: 'Winder', text: 'All golems walk 20% faster' }] },
+  { job: 'repair', level: 3, pair: [{ id: 'oiler', name: 'Good as new', text: 'Golems they mend have no wear left, and sharp tools make what helpers craft worth 5% more' }, { id: 'scrounger', name: 'Scrounger', text: 'Needs no gold for parts, and sells scrap for 40 gold every night' }] },
+  { job: 'repair', level: 5, pair: [{ id: 'tuner', name: 'Tuner', text: 'All golems wear down and burn coal half as fast' }, { id: 'winder', name: 'Winder', text: 'All golems walk 20% faster and carry 4 more' }] },
 ]
 const ALL_TALENTS = TALENTS.flatMap(t => t.pair)
 export const talentOf = (id: string) => ALL_TALENTS.find(t => t.id === id)!
@@ -86,7 +86,7 @@ export const cheer = (h: Helper, by: number) => { h.soul.mood = clamp(h.soul.moo
 
 export const briskness = (s: GameState, h: Helper) => h.kind === 'golem' ? (someone(s, 'winder') ? 1.2 : 1)
   : (1 + 0.05 * (levelOf(h, 'carry') - 1)) * (knows(h, 'runner') ? 1.25 : 1) * (h.soul.mood < GRUMPY ? 0.85 : h.soul.mood >= CHEERY ? 1.1 : 1)
-export const loadOf = (h: Helper) => h.load + (knows(h, 'pack') ? 4 : 0)
+export const loadOf = (s: GameState, h: Helper) => h.load + (knows(h, 'pack') || (h.kind === 'golem' && someone(s, 'winder')) ? 4 : 0)
 /** Chance of a mistake at a job. */
 export function slipOf(h: Helper, job: Job | null): number {
   if (!h.error || !job || (job === 'carry' && knows(h, 'sure')) || (job === 'craft' && knows(h, 'neat'))) return 0
@@ -97,8 +97,13 @@ export const quickness = (h: Helper, job: Job) => (1 - 0.08 * (levelOf(h, job) -
 export const SOOTHE = 40
 /** Extra worth of what they make. Practised hands sometimes make something fine. */
 export const craftBonus = (s: GameState, h: Helper) =>
-  (knows(h, 'master') ? 0.1 : 0) + (h.kind === 'goblin' && (hash(`${h.id} fine ${s.crafted}`) >>> 8) % 100 < 6 * (levelOf(h, 'craft') - 1) ? 0.15 : 0)
+  (knows(h, 'master') ? 0.1 : 0) + (someone(s, 'oiler') ? 0.05 : 0) + (h.kind === 'goblin' && (hash(`${h.id} fine ${s.crafted}`) >>> 8) % 100 < (knows(h, 'nimble') ? 12 : 6) * (levelOf(h, 'craft') - 1) ? 0.15 : 0)
 export const comesDouble = (s: GameState, h: Helper) => knows(h, 'double') && (hash(`${h.id} double ${s.crafted}`) >>> 8) % 6 === 0
+/** Whether a careful goblin gets by without using up materials this time. */
+export const needsNone = (s: GameState, h: Helper) => knows(h, 'neat') && (hash(`${h.id} none ${s.crafted}`) >>> 8) % 5 === 0
+export const PATTER = 0.2, SCRAP = 40
+/** What talents change for the whole shop. More goblins with the same one change nothing further. */
+export const crewEffect = (s: GameState, what: string) => (what === 'pay' && someone(s, 'sure') ? 1.03 : what === 'visits' && someone(s, 'runner') ? 1.08 : 1)
 
 // Wishes
 
@@ -106,7 +111,7 @@ interface Wish { yes: string; no: string; text: (h: Helper, a: Ask) => string; f
 const PRACTICE = 60
 export const WISHES: Record<string, Wish> = {
   raise: { text: h => `${h.name} wants 2 more gold a night.`, yes: 'Agree: mood +15', no: 'Refuse: mood -10', fits: (_, h) => h.soul.mood < GRUMPY || h.done > 300 },
-  cousin: { text: h => `${h.name} has a cousin who would work here for 3 gold a night less than usual.`, yes: 'Hire them, no fee', no: 'Not now: mood -5', fits: s => s.world!.helpers.length < s.world!.slots && s.world!.candidates.length > 0 },
+  cousin: { text: h => `${h.name} has a cousin who would share a bed and work here for 3 gold a night less than usual.`, yes: 'Hire them, no fee', no: 'Not now: mood -5', fits: s => !s.world!.cousin && s.world!.helpers.length >= 2 && s.world!.candidates.length > 0 },
   broke: { text: (h, a) => `${h.name} broke ${byId(a.item).name} in the storeroom and owns up to it.`, yes: 'Forgive them: mood +10', no: 'Take it from their wage: mood -15', fits: s => !!breakable(s) },
   dayoff: { text: h => `${h.name} would like tomorrow off.`, yes: 'Let them: mood +15', no: 'Refuse: mood -8', fits: (_, h) => h.job !== 'rest' && h.soul.streak >= 3 },
   practice: { text: (h, a) => `${h.name} wants to practise ${DOES[usual(h)]} after hours, for ${a.sum} gold.`, yes: `Pay: ${PRACTICE} points`, no: 'Not now: mood -3', cost: a => a.sum, fits: (_, h) => levelOf(h, usual(h)) < 5 },
@@ -165,7 +170,9 @@ export function applyGoblin(s: GameState, c: GoblinCommand): Result {
     if (s.gold < cost) return fail('Not enough gold.')
     if (a.id === 'raise') { h.wage += 2; cheer(h, 15) }
     if (a.id === 'cousin') {
-      if (w.helpers.length >= w.slots || !w.candidates.length) return fail('There is no room for another helper.')
+      if (!w.candidates.length) return fail('The cousin has changed their mind.')
+      w.cousin = true
+      w.slots++
       const n = w.candidates.shift()!
       Object.assign(n, { t0: s.tick, t1: s.tick, since: s.tick, job: 'carry', wage: Math.max(1, n.wage - 3) })
       w.helpers.push(n)
@@ -211,7 +218,8 @@ export function goblinNight(s: GameState): void {
     }
     if (soul.ask && s.tick > soul.ask.until) { soul.ask = null; cheer(h, -5); log(s, 'info', `${h.name} gave up waiting for an answer`) }
   }
-  const here = crew.filter(h => w.helpers.includes(h))
+  const here = crew.filter(h => w.helpers.includes(h)), scrap = here.find(h => knows(h, 'scrounger'))
+  if (scrap) { post(s, SCRAP, { kind: 'wage', clerk: scrap.id, note: `Scrap ${scrap.name} sold` }); scrap.worth += SCRAP }
   if (w.turns && here.length > 1 && !here.some(h => isOff(s, h))) {
     const tired = here.filter(h => h.job !== 'rest').sort((a, b) => b.soul.streak - a.soul.streak)[0]
     if (tired?.soul.streak >= 4) tired.soul.off = today
