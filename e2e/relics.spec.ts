@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
+import { PLACES } from '../src/sim/relics'
 import { serialize } from '../src/sim/save'
 import { newShop, tickShop } from '../src/sim/shop'
 import { DAY } from '../src/sim/state'
@@ -43,6 +44,6 @@ test('put relics on show, buy a place, and find it all after loading', async () 
   await app.close()
   const kept = (JSON.parse(readFileSync(join(data, 'saves', 'slot-auto.json'), 'utf8')) as GameState)
   expect(kept.world!.relics.places.map(p => p.id)).toEqual(['tally', 'glove', null])
-  expect([kept.gold, kept.world!.relics.fresh]).toEqual([10_000, []])
+  expect([kept.gold, kept.world!.relics.fresh]).toEqual([20_000 - PLACES[2], []])
   expect(errors).toEqual([])
 }, 170_000)

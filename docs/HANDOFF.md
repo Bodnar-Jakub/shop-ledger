@@ -89,6 +89,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - 2.15.0: 307 of 307 and 29 of 29, in the same way. Twelve saves from 2.10.0 opened and played on.
 - 2.15.1: 310 of 310 and 29 of 29, two of them on a second run: the achievements pace test ran out of time on a busy machine, and the night market test missed a 5 second click (every step there now has 30). Also 48 shops of 25 days played at random without a broken rule. Twelve saves from 2.10.0 opened and played on.
 - 2.16.0: 377 of 377 (the achievements pace test on a second run, alone) and 31 of 31 on the packaged Linux app, two of them after the tests themselves were corrected. Eight shops played at random without a broken rule. Twelve saves made by 2.15.1 opened and played on. The full review of the branch that the plan asked for was not done.
+- 2.18.0: 418 of 418 rule tests and 32 of 32 on the packaged Linux app, one on a second run: the relic test still expected the old price of a place. 2.17.0 to 2.17.2 never had a full run on the packaged app. 54 shops played at random, which found the crash after a day without sales. Twelve saves from 2.15.1 and four from 2.16.0 opened and played on. The economy was measured in whole games by automated players (balance.md).
 
 ### Never tested
 
