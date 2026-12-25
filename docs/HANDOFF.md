@@ -36,8 +36,8 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 | Branch | Version | What it is |
 | --- | --- | --- |
-| `main` | 2.14.1 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.15.1 | `main` plus goblins with skills, talents, moods and wishes. Waiting for the owner's yes |
+| `main` | 2.15.1 | The 3D game, as the owner approved it for GitHub |
+| `rename` | 2.15.1 | The same as `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -180,7 +180,6 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 
 ## Open
 
-- **Waiting on the owner**: whether 2.15.0 and 2.15.1 may go to `main`.
 - **Waiting on the owner**: whether moods and wishes stay fun over a long game, and whether goblins learn at the right pace.
 - **Waiting on the owner**: whether 500 storage is enough late in the game, and whether the campaign now feels too short.
 - **Waiting on the owner**: whether one gift of each pair always looks like the obvious pick, and whether the night market is worth the trip early on.
