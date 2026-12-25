@@ -262,7 +262,7 @@ The owner found storage short late in the game. It ended at 270, while four plai
 
 ## Goblins with a life of their own (2.15.0)
 
-- Goblins earn points in each job by doing it, from level 1 to 5 at 60, 220, 600 and 1300 points. Levels 3 and 5 give one talent of two, for good. Golems stay as they were.
+- Goblins earn points in each job by doing it, 1 for carrying, 2.5 for a customer, 3 for a piece made and 15 for a golem mended, from level 1 to 5 at 60, 220, 600 and 1300 points. Levels 3 and 5 give one talent of two, for good. Golems stay as they were.
 - Mood runs from 0 to 100 and moves toward a target each night: supper raises it, going hungry, long stretches without a day off and unpaid wages lower it. Between 35 and 70 it changes nothing, so a goblin that gets the cheapest food every night never needs attention. After four nights below 20 they leave.
 - Supper comes from the storeroom or the shelves, never from food that is kept back. The cheapest food is the default, also for older saves.
 - One goblin at a time may ask for something, about every third day. Not answering costs 5 mood.

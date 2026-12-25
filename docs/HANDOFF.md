@@ -24,7 +24,8 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 ## How they like to work
 
-- Build it directly in the session. No subagents for building unless they ask.
+- Build it directly in the session. No subagents for building unless they ask, or say they may be used where that is faster.
+- For larger changes they like to be given ideas first and then pick by number.
 - When a version is ready, test it, package it and **send the Windows zip**.
 - No pull requests. **Push to `main` only when they say so.** A yes for one version does not cover the next.
 - They write short messages, often while work is running. Fold the new request in and carry on.
@@ -43,7 +44,6 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.0.0**: the 3D game, built in four parts: the shop by hand; helpers and workshop; cellar, champion and deals; campaign, sound and polish.
 - **2.1.0**: new graphics and interface, green and red numbers, 45 achievements, more forgiving customers, rising gold numbers, optional frame counter.
 - **2.1.1**: only the name. The zip and program are now named `ShopLedger-...` and `Shop Ledger.exe`.
-
 - **2.2.0**: town news in place of the plain market events, with its own screens, and customers who remember you, speak and haggle in their own words. Asked for by the owner, who was away while it was built, so every detail was our choice and may need tuning.
 - **2.3.0**: seven customer classes with their own outfits, shopping habits and favourites, and fifteen high-end goods that sell only to certain classes. The owner asked for the classes; which goods and how many people was our choice.
 - **2.4.0**: shelves reworked. The owner chose: different furniture, a small bonus (5 to 10%), upgrading each shelf in its fixed spot, and helpers that follow the player's plan. They did not choose placement by position, so where a shelf stands changes nothing.
@@ -54,35 +54,35 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.8.1**: closing the ledger or any other window always starts time again. The owner asked for it: having to unpause felt clunky.
 - **2.9.0**: every item remodelled, small pictures of them all over the ledger, and the Goods page rebuilt around ordering. The owner asked for all three; the design was our choice.
 - **2.10.0**: the haggle window stands in the middle of the screen, with a price scale. The owner asked to centre and improve it; the design was our choice.
-- **2.12.0**: life outside the shop: passers-by, a fire with music, a pony cart, animals, flowers and a sign. The owner asked for a livelier area around the shop; everything in it was our choice.
-- **2.15.1**: what hard testing the goblins turned up: talents that earned nothing or lost money, a wish that never came, cards that ran out of their frame.
-- **2.15.0**: goblins learn by working, pick talents, have a mood and ask for things (`src/sim/goblins.ts`). The owner wants to test this one hard afterwards.
-- **2.14.1**: more storage from the two storage upgrades. The owner asked for a bit more late in the game; the numbers were our choice.
-- **2.14.0**: weak upgrades do something new, one of two gifts at each debt milestone, and a new Upgrades page. The owner chose these from a list of ideas; the numbers were our choice.
-- **2.13.0**: a night market every seventh evening, and 40 recipes instead of 15. The owner chose the market from a list of ideas and asked for more recipes; the numbers and the details were our choice.
 - **2.11.0**: orders of the same goods share a crate in the yard, and the Prices page is rebuilt. The owner asked for both; how the page works was our choice.
+- **2.12.0**: life outside the shop: passers-by, a fire with music, a pony cart, animals, flowers and a sign. The owner asked for a livelier area around the shop; everything in it was our choice.
+- **2.13.0**: a night market every seventh evening, and 40 recipes instead of 15. The owner chose the market from a list of ideas and asked for more recipes; the numbers and the details were our choice.
+- **2.14.0**: weak upgrades do something new, one of two gifts at each debt milestone, and a new Upgrades page. The owner chose these from a list of ideas; the numbers were our choice.
+- **2.14.1**: more storage from the two storage upgrades. The owner asked for a bit more late in the game; the numbers were our choice.
+- **2.15.0**: goblins learn by working, pick talents, have a mood and ask for things (`src/sim/goblins.ts`). The owner chose these four from six ideas; the numbers were our choice. Left out: friends and rivals among goblins, and errands outside the shop.
+- **2.15.1**: what hard testing the goblins turned up: talents that earned nothing or lost money, a wish that never came, cards that ran out of their frame. The owner asked for the hard testing.
 
 ### Tested
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
-- 2.2.0: 210 of 210 and 22 of 22, in the same way.
-- 2.15.1: 310 of 310 and 29 of 29, two of them on a second run: the achievements pace test ran out of time on a busy machine, and the night market test missed a 5 second click (every step there now has 30). Also 48 shops of 25 days played at random without a broken rule. Twelve saves from 2.10.0 opened and played on.
-- 2.15.0: 307 of 307 and 29 of 29, in the same way. Twelve saves from 2.10.0 opened and played on.
-- 2.14.1: 298 of 298 and 28 of 28, in the same way. Twelve saves from 2.10.0 opened and played on. Automated games paid the debt on day 70 and day 67 on average, as before.
-- 2.14.0: 297 of 297 and 28 of 28, in the same way, with four tests run a second time. Three of them looked for something on the first tab of the Upgrades page that now stands on another tab; the tests were changed, the game was not. The night market test ran out of 5 seconds at the last click with two apps drawing at once; that click now has 30, and it passed. Twelve saves from 2.10.0 opened and played on.
-- 2.13.0: 287 of 287 and 27 of 27, in the same way. The new night market test first failed on the packaged app: it held a key for 200 ms by the clock, and with the machine overloaded that seems to have passed between two frames, so the player never moved. It now counts frames, as the other steps do, and passed under a heavier load. Twelve saves from 2.10.0 opened and played on.
-- 2.12.0: 266 of 266 and 26 of 26, in the same way. The new street test first ran out of its 60 seconds, because walking there takes 35 without a graphics card; with the longer limit of the other walking tests it passed. Twelve saves from 2.10.0 opened and played on. On Low, drawn in software at 640 by 360: indoors as before, by the fire about 68 ms a frame against 47, along the street 126 against 98.
-- 2.11.0: 259 of 259 and 25 of 25, in the same way. A new check on the Prices page failed at first because it read a field one frame too early; it now waits, and passed three times running. Twelve saves from 2.10.0 opened and played on.
-- 2.10.0: 256 of 256 and 25 of 25, in the same way, the two tests that each failed once during 2.9.0 included. Haggling rules and saves are as in 2.9.0. One rule test, the pace of achievements, ran past its 30 seconds while pictures were being drawn beside it, and passed alone.
-- 2.9.0: 256 of 256, and 24 of 25 in the last full run on the packaged Linux app. "Serve and haggle at the counter" got no answer to a click within five seconds. It then passed 9 of 9 on its own, as fast as on 2.8.1, so a slow moment of the test machine is likely but not proven. The rules did not change, so saves are as in 2.8.1.
-- 2.8.1: 253 of 253 and 25 of 25, in the same way. The rules did not change, so saves are as in 2.8.0.
-- 2.8.0: 253 of 253 and 24 of 24, in the same way. Twelve saves from 2.7.0 opened and played on.
-- 2.7.0: 240 of 240 and 23 of 23, in the same way. The rules did not change, so saves are as in 2.6.0.
-- 2.6.0: 240 of 240 and 23 of 23, in the same way. Twelve saves from 2.5.0 opened and played on.
-- 2.5.0: 232 of 232 and 23 of 23, in the same way. Twelve saves from 2.4.0 opened and played on.
-- 2.4.0: 227 of 227 and 23 of 23, in the same way. Twelve saves from 2.3.0 opened and played on.
-- 2.3.0: 217 of 217 and 22 of 22, in the same way. Twelve saves from 2.2.0 opened and played on.
 - 2.1.1: the same, 192 of 192 and 20 of 20. Also checked that the renamed game still finds saves in the old folder.
+- 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.3.0: 217 of 217 and 22 of 22, in the same way. Twelve saves from 2.2.0 opened and played on.
+- 2.4.0: 227 of 227 and 23 of 23, in the same way. Twelve saves from 2.3.0 opened and played on.
+- 2.5.0: 232 of 232 and 23 of 23, in the same way. Twelve saves from 2.4.0 opened and played on.
+- 2.6.0: 240 of 240 and 23 of 23, in the same way. Twelve saves from 2.5.0 opened and played on.
+- 2.7.0: 240 of 240 and 23 of 23, in the same way. The rules did not change, so saves are as in 2.6.0.
+- 2.8.0: 253 of 253 and 24 of 24, in the same way. Twelve saves from 2.7.0 opened and played on.
+- 2.8.1: 253 of 253 and 25 of 25, in the same way. The rules did not change, so saves are as in 2.8.0.
+- 2.9.0: 256 of 256, and 24 of 25 in the last full run on the packaged Linux app. "Serve and haggle at the counter" got no answer to a click within five seconds. It then passed 9 of 9 on its own, as fast as on 2.8.1, so a slow moment of the test machine is likely but not proven. The rules did not change, so saves are as in 2.8.1.
+- 2.10.0: 256 of 256 and 25 of 25, in the same way, the two tests that each failed once during 2.9.0 included. Haggling rules and saves are as in 2.9.0. One rule test, the pace of achievements, ran past its 30 seconds while pictures were being drawn beside it, and passed alone.
+- 2.11.0: 259 of 259 and 25 of 25, in the same way. A new check on the Prices page failed at first because it read a field one frame too early; it now waits, and passed three times running. Twelve saves from 2.10.0 opened and played on.
+- 2.12.0: 266 of 266 and 26 of 26, in the same way. The new street test first ran out of its 60 seconds, because walking there takes 35 without a graphics card; with the longer limit of the other walking tests it passed. Twelve saves from 2.10.0 opened and played on. On Low, drawn in software at 640 by 360: indoors as before, by the fire about 68 ms a frame against 47, along the street 126 against 98.
+- 2.13.0: 287 of 287 and 27 of 27, in the same way. The new night market test first failed on the packaged app: it held a key for 200 ms by the clock, and with the machine overloaded that seems to have passed between two frames, so the player never moved. It now counts frames, as the other steps do, and passed under a heavier load. Twelve saves from 2.10.0 opened and played on.
+- 2.14.0: 297 of 297 and 28 of 28, in the same way, with four tests run a second time. Three of them looked for something on the first tab of the Upgrades page that now stands on another tab; the tests were changed, the game was not. The night market test ran out of 5 seconds at the last click with two apps drawing at once; that click now has 30, and it passed. Twelve saves from 2.10.0 opened and played on.
+- 2.14.1: 298 of 298 and 28 of 28, in the same way. Twelve saves from 2.10.0 opened and played on. Automated games paid the debt on day 70 and day 67 on average, as before.
+- 2.15.0: 307 of 307 and 29 of 29, in the same way. Twelve saves from 2.10.0 opened and played on.
+- 2.15.1: 310 of 310 and 29 of 29, two of them on a second run: the achievements pace test ran out of time on a busy machine, and the night market test missed a 5 second click (every step there now has 30). Also 48 shops of 25 days played at random without a broken rule. Twelve saves from 2.10.0 opened and played on.
 
 ### Never tested
 
@@ -118,8 +118,13 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **The street** (`src/three/street.ts`, `creatures.ts`, `lane.ts`) is only for show. It rolls no dice, saves nothing and never touches `src/sim`. People walk the lane behind the low wall, where the player and customers never go. Only the fireside and the hen house are solid (`FIRESIDE`, `COOP` in `layout.ts`); goods an older save left there are moved beside them on loading. The firelight is a glow painted on the stones, not a lamp. Indoors nobody is drawn except those who pass the open door, and on Low not even they. `CROWD` sets how many there are. Each person is made in a frame of their own, so stepping outside does not stall. Whoever stands within 2.1 metres of the camera is hidden.
 - **A second crate** (`second` in the world): `tidy` brings it to hand once the first is gone, so whatever empties `hands` must call it. Everything that counts goods must count both.
 - **Upgrade numbers** (`src/sim/gains.ts`): the page tries each upgrade on a shallow copy of the shop. An upgrade whose `effect` changes something deeper must copy that first, as shelves are, or looking at the page would change the game. A test checks it.
+- **Goblins** (`src/sim/goblins.ts`): skills, talents, mood and wishes live in `soul` on each helper. Golems have one too, which never changes. Wishes, finds, fine pieces and doubles use the hash, never the main dice.
+  - Talent ids are in saves, so change what a talent does but never its id. Talents for the whole shop count once however many goblins know them (`someone`, `crewEffect`).
+  - After changing a number, run `src/bots/talents.ts` over at least twenty seeds. Being faster or carrying more earns nothing late in the game, and a talent can even lose money: more patient customers once made helpers wait longer with hagglers.
+  - A goblin left alone with the cheapest supper must stay between 35 and 70 in mood, where nothing changes, or moods become a chore. Supper comes off the shelves too; without that whole crews went hungry.
+  - `src/bots/fuzz.ts` plays shops at random. Run it after changing helpers.
 - **The night market** (`src/sim/night.ts`, `src/three/night.ts`): goods on the stall stay in `stock` and are only `reserved`, so they are never counted twice; every way off the stall must release them. It rolls its own dice, so a game without a stall plays exactly as before. The three stalls are solid all day on market days (`NIGHT_SPOTS` in `layout.ts`). The crowd is only for show; only the buyers come from the rules. The passers-by and the cart stay away while it is open, which pays for part of the crowd.
-- **Price patience** (`willing` in `src/sim/shop.ts`): customers who do not haggle accept 1.15 times market on average, plus up to 0.1 more, fading over the first ten days. Visitors who found something too expensive: day 1, 23% before and 3% now; day 10, about 13% now; day 20, 28% before and 16% now. A test keeps the campaign between 60 and 90 days. It took about 63 in 2.1.1 and 61 to 62 in 2.2.0 over 16 games, and takes about 67 since 2.3.0, over 16 games. The middle of 16 games moves by two days from luck alone, so compare at least 16 of each before tuning.
+- **Price patience** (`willing` in `src/sim/shop.ts`): customers who do not haggle accept 1.15 times market on average, plus up to 0.1 more, fading over the first ten days. Visitors who found something too expensive: day 1, 23% before and 3% now; day 10, about 13% now; day 20, 28% before and 16% now. A test keeps the campaign between 60 and 90 days. It took about 63 in 2.1.1 and 61 to 62 in 2.2.0 over 16 games, and about 67 from 2.3.0, over 16 games. In 2.15.1 it takes about 66 with the first of each pair of choices and 64 with the second, over 8 games each. The middle of 16 games moves by two days from luck alone, so compare at least 16 of each before tuning.
 - **Colours**: green is good, red is bad, and numbers that are neither stay plain. Use `tint` and `sign` from `src/ui/format.ts`.
 - **Low must stay light.** The app tests run on it, as do PCs without a graphics card. Such PCs start on Low unless a quality was chosen. New effects belong in Medium or High.
 - **The title page shows the live shop**, but turns into a still picture when drawing is slow. It must be redrawn after a resize and after leaving a game (`redraw` in `src/ui/store.ts`).
@@ -175,6 +180,12 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 
 ## Open
 
+- **Waiting on the owner**: whether 2.15.0 and 2.15.1 may go to `main`.
+- **Waiting on the owner**: whether moods and wishes stay fun over a long game, and whether goblins learn at the right pace.
+- **Waiting on the owner**: whether 500 storage is enough late in the game, and whether the campaign now feels too short.
+- **Waiting on the owner**: whether one gift of each pair always looks like the obvious pick, and whether the night market is worth the trip early on.
+- Tuner and Winder, the two level 5 mending talents, add almost no gold. Pack mule and Runner were raised once more after the last measurement.
+- Ideas offered and not chosen: upgrades you can see in the shop, late upgrades that can be bought again, goblin friends and rivals, goblin errands.
 - **Waiting on the owner**: whether the new Prices page is easier, and whether "Would pay it" tells too much.
 - **Waiting on the owner**: whether the haggle window in the middle suits them, as it covers the customer.
 - **Waiting on the owner**: whether the new Goods page is easier to order from, and how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.

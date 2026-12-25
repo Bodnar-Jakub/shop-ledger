@@ -5,6 +5,7 @@ A dark little fantasy shop you run on foot, in third person. You inherit the sho
 - **Run the shop by hand.** Order goods, carry them in, fill the shelves, serve and haggle. There are 60 kinds of goods.
 - **Order from the ledger.** The Goods page shows a picture of everything, what you have, what it costs and what you would earn, with buttons to order 1, 5 or 10. It points out what is running low.
 - **Hand jobs over.** Goblins and golems take on the work you give them, and a workshop lets you craft fine goods yourself from 40 recipes.
+- **Raise your goblins.** They get better at the work they do, learn talents you choose, have moods, and now and then want something from you. Feed them and give them days off, or they leave.
 - **Plan the shelves.** Choose what goes in each place, make shelves longer, or rebuild them as furniture for one kind of goods.
 - **Know your customers.** Eighty townspeople of seven classes shop for their own things and remember how you treat them. The finest goods sell only to those who can use them.
 - **Listen to the town.** News, heard a day ahead, moves prices and crowds.
@@ -56,6 +57,8 @@ npm test           # simulation, movement and balance tests
 npm run e2e        # tests in the real app, after npm run build
 npx tsx src/bots/solo.ts   # how a solo player fares
 npx tsx src/bots/crew.ts   # how shops run by helpers fare
+npx tsx src/bots/fuzz.ts 0 6      # play six shops at random and list broken rules
+npx tsx src/bots/talents.ts 920   # what each goblin talent earns in one shop
 ```
 
 `src/sim` holds the rules (`shop.ts`, `world.ts` and `layout.ts` are the 3D shop), `src/three` draws the world, `src/ui` is the interface and `electron` the window and save files. [docs/HANDOFF.md](docs/HANDOFF.md) says how to test and package a version, and what is easy to break.
