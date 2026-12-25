@@ -117,5 +117,5 @@ test('every season is fully written, and says what it changes', () => {
     const parts = [x.price, x.want, x.supply].reduce((a, g) => a + Object.keys(g ?? {}).length, 0) + [x.visits, x.pay, x.delivery, x.keeps].filter(Boolean).length
     expect(seasonFacts(id)).toHaveLength(parts)
   }
-  expect(seasonFacts('winter').map(f => f.text)).toEqual(['Customers −15%', 'Customers pay +6%', '1.35x as many want potions', '1.2x as many want food', 'Orders take 1.4x as long'])
+  expect(seasonFacts('winter').map(f => f.text)).toEqual(['Customers −18%', 'Customers pay +5%', '1.2x as many want potions', '1.2x as many want food', 'Orders take 1.4x as long'])
 })

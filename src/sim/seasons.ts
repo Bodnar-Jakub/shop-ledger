@@ -35,22 +35,22 @@ export const SEASONS: Record<SeasonId, Season> = {
   spring: {
     name: 'Spring', text: 'Colds go round, and traders bring wood and ore to town again.',
     ready: 'Order potions now, before their price goes up.', tip: 'Keep potions on the shelves, and stock up on materials.',
-    price: { potions: 1.12 }, want: { potions: 1.4 }, supply: { materials: 0.88 },
+    price: { potions: 1.1 }, want: { potions: 1.3 }, supply: { materials: 0.92 },
   },
   summer: {
     name: 'Summer', text: 'The roads are dry and full of travelers.',
     ready: 'Order weapons now, and sell old food before it spoils.', tip: 'Keep weapons and food on the shelves, but order food in small amounts.',
-    want: { weapons: 1.3, food: 1.25 }, visits: 1.1, keeps: 0.7,
+    want: { weapons: 1.15, food: 1.25 }, visits: 1.06, keeps: 0.7,
   },
   autumn: {
     name: 'Autumn', text: 'The harvest is in, and people get ready for the cold.',
     ready: 'Order armor and materials now, before their price goes up.', tip: 'Sell armor and materials. Near the end, buy food that keeps, for winter.',
-    price: { armor: 1.07, materials: 1.07 }, want: { armor: 1.35, materials: 1.3 }, supply: { food: 0.82 },
+    price: { armor: 1.04, materials: 1.04 }, want: { armor: 1.15, materials: 1.25 }, supply: { food: 0.88 },
   },
   winter: {
     name: 'Winter', text: 'Snow slows the carts, and many people stay at home.',
     ready: 'Fill your storage now, with potions and food first. Orders will be slow.', tip: 'Order early, and keep potions and food on the shelves.',
-    want: { potions: 1.35, food: 1.2 }, visits: 0.85, delivery: 1.4, pay: 1.06,
+    want: { potions: 1.2, food: 1.2 }, visits: 0.82, delivery: 1.4, pay: 1.05,
   },
 }
 const now = (s: GameState): Season | null => (s.world ? SEASONS[seasonOf(s)] : null)
