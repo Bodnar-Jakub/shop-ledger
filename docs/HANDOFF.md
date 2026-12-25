@@ -36,7 +36,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | Branch | Version | What it is |
 | --- | --- | --- |
 | `main` | 2.14.0 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.14.0 | The same as `main` |
+| `rename` | 2.14.1 | `main` plus more storage. Waiting for the owner's yes |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -55,6 +55,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.9.0**: every item remodelled, small pictures of them all over the ledger, and the Goods page rebuilt around ordering. The owner asked for all three; the design was our choice.
 - **2.10.0**: the haggle window stands in the middle of the screen, with a price scale. The owner asked to centre and improve it; the design was our choice.
 - **2.12.0**: life outside the shop: passers-by, a fire with music, a pony cart, animals, flowers and a sign. The owner asked for a livelier area around the shop; everything in it was our choice.
+- **2.14.1**: more storage from the two storage upgrades. The owner asked for a bit more late in the game; the numbers were our choice.
 - **2.14.0**: weak upgrades do something new, one of two gifts at each debt milestone, and a new Upgrades page. The owner chose these from a list of ideas; the numbers were our choice.
 - **2.13.0**: a night market every seventh evening, and 40 recipes instead of 15. The owner chose the market from a list of ideas and asked for more recipes; the numbers and the details were our choice.
 - **2.11.0**: orders of the same goods share a crate in the yard, and the Prices page is rebuilt. The owner asked for both; how the page works was our choice.
@@ -63,6 +64,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 - 2.1.0: 192 of 192 rule tests, and 20 of 20 tests on the packaged Linux app. The Windows zip held the same game file.
 - 2.2.0: 210 of 210 and 22 of 22, in the same way.
+- 2.14.1: 298 of 298 and 28 of 28, in the same way. Twelve saves from 2.10.0 opened and played on. Automated games paid the debt on day 70 and day 67 on average, as before.
 - 2.14.0: 297 of 297 and 28 of 28, in the same way, with four tests run a second time. Three of them looked for something on the first tab of the Upgrades page that now stands on another tab; the tests were changed, the game was not. The night market test ran out of 5 seconds at the last click with two apps drawing at once; that click now has 30, and it passed. Twelve saves from 2.10.0 opened and played on.
 - 2.13.0: 287 of 287 and 27 of 27, in the same way. The new night market test first failed on the packaged app: it held a key for 200 ms by the clock, and with the machine overloaded that seems to have passed between two frames, so the player never moved. It now counts frames, as the other steps do, and passed under a heavier load. Twelve saves from 2.10.0 opened and played on.
 - 2.12.0: 266 of 266 and 26 of 26, in the same way. The new street test first ran out of its 60 seconds, because walking there takes 35 without a graphics card; with the longer limit of the other walking tests it passed. Twelve saves from 2.10.0 opened and played on. On Low, drawn in software at 640 by 360: indoors as before, by the fire about 68 ms a frame against 47, along the street 126 against 98.

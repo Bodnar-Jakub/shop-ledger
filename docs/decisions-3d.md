@@ -255,3 +255,7 @@ The owner found the upgrades page lackluster, was given five ideas and chose thr
 - **"Pays for itself"** appears only where it can be told: for more customers and for higher prices. It takes the last seven days, and supposes you can stock and serve for all of them.
 - Eight automated games each: the debt was paid on day 71 on average with the first of each pair and on day 66 with the second. Without choices it was 74.
 - Idea left for later: upgrades you can see in the shop, and upgrades to buy again and again late in the game.
+
+## More storage (2.14.1)
+
+The owner found storage short late in the game. It ended at 270, while four plain shelves hold 288 and four widened ones 432, and what stands on shelves, materials and orders on the way all count. The storeroom rack now adds 90 instead of 60, and the stone storeroom 320 instead of 120, so storage ends at 500. Prices and rent stay as they were. Older saves are given the room when they open.

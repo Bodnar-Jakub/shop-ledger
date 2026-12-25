@@ -1,7 +1,7 @@
 import { newStand, standsFit } from './stands'
 import { CATEGORIES, isItem } from './catalog'
 import { setGoals } from './campaign'
-import { FIRST_GOALS } from './shop'
+import { FIRST_GOALS, roomy } from './shop'
 import { newGame } from './engine'
 import type { GameState } from './types'
 import { NEW_WORLD, type World } from './world'
@@ -65,6 +65,7 @@ function check(text: string): Loaded {
     for (const c of w.crates) if (c.x > HATCH.x0 - 0.2 && c.x < HATCH.x1 + 0.2 && c.z > HATCH.z0 - 0.2 && c.z < HATCH.z1 + 0.2) { c.x = hx; c.z = hz }
     // Goods left where the fireside and the hen house now stand are put down beside them.
     for (const c of w.crates) { if (c.x > FIRESIDE.x0 - 0.2 && c.x < FIRESIDE.x1 + 0.2 && c.z > FIRESIDE.z0 - 0.2) c.z = FIRESIDE.z0 - 0.4; if (c.x > COOP.x0 - 0.2 && c.x < COOP.x1 + 0.2 && c.z > COOP.z0 - 0.2 && c.z < COOP.z1 + 0.2) c.x = COOP.x1 + 0.4 }
+    if (state.world) roomy(state)
     if (cramped) spread(state)
     if (early) refreshGoblins(state)
     // An older shop is given what it had already done, without a word for each.

@@ -83,6 +83,13 @@ export function sellsToYou(s: GameState, id: string): boolean {
   return n >= 2 && i.basePrice <= 90 + s.contacts * 90 && (i.category !== 'curios' || s.contacts >= 1)
 }
 
+/** Room each storage upgrade adds. Four widened shelves full of goods hold 432, and all of that counts. */
+const STORAGE = { rack: 90, vault: 320 }
+/** Gives an older save the room its upgrades bring today. */
+export function roomy(s: GameState): void {
+  const owed = SOLO.capacity + (s.upgrades.includes('rack') ? STORAGE.rack : 0) + (s.upgrades.includes('vault') ? STORAGE.vault : 0)
+  s.shop.capacity = Math.max(s.shop.capacity, owed)
+}
 export interface ShopUpgrade { id: string; name: string; text: string; cost: number; after?: string; /** Debt milestones to reach first. */ milestone?: number; effect(s: GameState): void }
 const shelf = (id: string, name: string, cost: number, after?: string): ShopUpgrade =>
   ({ id, name, text: `${SLOTS} more places to show goods, +6 rent a night`, cost, after, effect: s => { s.world!.shelves.push(Array(SLOTS).fill(null)); s.world!.stands.push(newStand()) } })
@@ -110,7 +117,7 @@ export const SHOP_UPGRADES: ShopUpgrade[] = [
   { id: 'supplier1', name: 'Town suppliers', text: `${TOWN_GOODS.length} more goods to order`, cost: 180, effect: s => { s.world!.suppliers = 1 } },
   { id: 'boots', name: 'Good boots', text: 'Walk a quarter faster, and carry a second crate from the yard', cost: 150, effect: s => { s.world!.boots = 1 } },
   { id: 'sign1', name: 'Painted sign', text: '25% more customers', cost: 240, effect: s => { s.world!.fame += 0.25 } },
-  { id: 'rack', name: 'Taller storeroom rack', text: 'Storage +60, +5 rent a night', cost: 260, effect: s => { s.shop.capacity += 60 } },
+  { id: 'rack', name: 'Taller storeroom rack', text: `Storage +${STORAGE.rack}, +5 rent a night`, cost: 260, effect: s => { s.shop.capacity += STORAGE.rack } },
   shelf('shelf3', 'Third shelf', 420, 'shelf2'),
   { id: 'supplier2', name: 'Caravan suppliers', text: 'Order costlier goods. Trade contacts open even more', cost: 700, after: 'supplier1', effect: s => { s.world!.suppliers = 2 } },
   { id: 'sign2', name: 'Lantern sign', text: '35% more customers', cost: 800, after: 'sign1', effect: s => { s.world!.fame += 0.35 } },
@@ -133,7 +140,7 @@ const late = (milestone: number, u: ShopUpgrade): ShopUpgrade => ({ ...u, milest
 /** Each debt milestone opens the next steps up. */
 export const LATE_UPGRADES: ShopUpgrade[] = [
   late(1, { id: 'lamps', name: 'Street lamps', text: '60% more customers, and strangers bring 20% more gold to the night market', cost: 1100, effect: s => { s.world!.fame += 0.6 } }),
-  late(1, { id: 'vault', name: 'Stone storeroom', text: 'Storage +120, +10 rent a night', cost: 900, after: 'rack', effect: s => { s.shop.capacity += 120 } }),
+  late(1, { id: 'vault', name: 'Stone storeroom', text: `Storage +${STORAGE.vault}, +10 rent a night`, cost: 900, after: 'rack', effect: s => { s.shop.capacity += STORAGE.vault } }),
   late(2, open('cases', 'Display cases', 'Customers pay 6% more', 2400)),
   late(2, beds('bunks', 'Bunkhouse', 2, 1900, 'loft')),
   late(2, open('abacus', 'Counting frames', 'Helpers serve twice as fast, and one customer in four takes something more', 1500, 'training')),

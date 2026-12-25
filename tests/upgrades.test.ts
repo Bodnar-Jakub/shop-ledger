@@ -3,7 +3,7 @@ import { advice } from '../src/sim/advice'
 import { byId, CATEGORIES } from '../src/sim/catalog'
 import { effect } from '../src/sim/cellar'
 import { applyChoice, CHOICES, gain, madeChoices, openChoices } from '../src/sim/choices'
-import { dailyBills, wageOf } from '../src/sim/costs'
+import { dailyBills, rent, wageOf } from '../src/sim/costs'
 import { craftByHand, MARK } from '../src/sim/craft'
 import { wantedCategory } from '../src/sim/customers'
 import { gainOf } from '../src/sim/gains'
@@ -219,4 +219,18 @@ test('older saves open with nothing under the arm, and damaged ones are refused'
   const far = deserialize(JSON.stringify(old)); expect(far.ok && openChoices(far.state).length).toBe(3)
   for (const bad of [{ second: 3 }, { second: { item: 'nonsense', qty: 1 } }, { second: { item: 'bread', qty: -1 } }, { cry: 'nonsense' }]) expect(deserialize(JSON.stringify({ ...old, world: { ...old.world, ...bad } })).ok).toBe(false)
   expect(advice(r.state)).not.toBe(null)
+})
+
+test('storage has room for full shelves, costs no more rent, and older saves are given it', () => {
+  const s = newShop(4); s.gold = 100_000
+  const rents = [rent(s)]
+  buy(s, 'rack'); rents.push(rent(s)); buy(s, 'vault'); rents.push(rent(s))
+  expect(s.shop.capacity).toBe(500)
+  expect(s.shop.capacity).toBeGreaterThan(4 * 9 * 12)
+  expect(rents).toEqual([23, 28, 38])
+  // As it was saved before.
+  s.shop.capacity = 270
+  const r = deserialize(serialize(s)); expect(r.ok && r.state.shop.capacity).toBe(500)
+  const again = r.ok ? deserialize(serialize(r.state)) : r; expect(again.ok && again.state.shop.capacity).toBe(500)
+  const none = deserialize(serialize(newShop(4))); expect(none.ok && none.state.shop.capacity).toBe(90)
 })
