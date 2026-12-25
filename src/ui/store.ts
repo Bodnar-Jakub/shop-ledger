@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { deserialize, serialize } from '../sim/save'
 import { tell } from '../sim/cellar'
 import { applyShop, newShop, type ShopCommand, tickShop } from '../sim/shop'
-import { FEATS } from '../sim/feats'
+import { nameOf } from '../sim/feats'
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import type { Act } from '../three/targets'
@@ -98,7 +98,7 @@ function hearGame(s: GameState): void {
   const now = listen(s)
   if (ears) for (const x of heard(ears, now)) hear(x)
   const got = Object.keys(s.world!.feats)
-  if (ears && got.length > earned) { notify(`Achievement: ${got.slice(earned).map(id => FEATS.find(f => f.id === id)?.name).join(', ')}`, 'good'); hear('milestone') }
+  if (ears && got.length > earned) { notify(`Achievement: ${got.slice(earned).map(nameOf).join(', ')}`, 'good'); hear('milestone') }
   earned = got.length
   if (ears && paidUpTo <= s.ledger.length) {
     const made = s.ledger.slice(paidUpTo).reduce((a, e) => a + (SALES.has(e.cause.kind) ? e.amount : 0), 0)

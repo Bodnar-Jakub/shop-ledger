@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { netByDay } from '../sim/reports'
 import { owned } from '../sim/shop'
-import { FEATS } from '../sim/feats'
+import { earnedIn, FEATS } from '../sim/feats'
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import { Draft } from './fields'
@@ -52,7 +52,7 @@ function Ending({ s }: { s: GameState }) {
   if (s.campaign.mode === 'bankrupt') return <div class="veil"><div class="card" role="dialog" aria-label="Bankrupt"><h2>The shop has closed</h2><p>You lasted {dayOf(s.tick)} days and still owed {gold(s.campaign.debtLeft)}. Load an earlier save, or start again.</p><Slots playing={false} /><button class="primary" onClick={leave}>Return to title</button></div></div>
   if (s.campaign.mode === 'endless' && !wonSeen) {
     const net = netByDay(s), best = net.reduce((a, d) => (d.net > a.net ? d : a)), w = s.world!
-    const facts: [string, string][] = [['Profit in all', gold(net.reduce((a, d) => a + d.net, 0))], ['Best day', `Day ${best.day}, ${gold(best.net)}`], ['Upgrades bought', String(owned(s))], ['Helpers', String(w.helpers.length)], ['Goods crafted', String(s.crafted)], ['Achievements', `${Object.keys(w.feats).length} of ${FEATS.length}`], ['Fed to the cellar', String(Object.values(w.cellar.record).reduce((a, r) => a + r!.fed, 0))]]
+    const facts: [string, string][] = [['Profit in all', gold(net.reduce((a, d) => a + d.net, 0))], ['Best day', `Day ${best.day}, ${gold(best.net)}`], ['Upgrades bought', String(owned(s))], ['Helpers', String(w.helpers.length)], ['Goods crafted', String(s.crafted)], ['Achievements', `${earnedIn(s)} of ${FEATS.length}`], ['Fed to the cellar', String(Object.values(w.cellar.record).reduce((a, r) => a + r!.fed, 0))]]
     return <div class="veil"><div class="card" role="dialog" aria-label="Debt paid"><h2>The debt is gone</h2><p>It took you {dayOf(s.campaign.finishedAt ?? s.tick)} days. The shop is truly yours, and you can keep playing for as long as you like.</p><dl class="facts">{facts.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl><button class="primary" onClick={() => { ui.wonSeen = true; capture(); changed() }}>Keep playing</button></div></div>
   }
   return null

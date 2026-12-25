@@ -7,7 +7,7 @@ import { addChampion, applyChampion, type ChampionCommand, refreshMissions, tick
 import { beginCraft, craftByHand, giveUp, mendByHand } from './craft'
 import { applyLoan, type LoanCommand, payBills } from './costs'
 import { sell, wantedCategory } from './customers'
-import { award } from './feats'
+import { applyStars, award, type StarCommand } from './feats'
 import { newGame } from './engine'
 import { bought, calm, feel, FOLK, FRIEND, greet, GRUDGE, hash, lookOf, regardOf, regularOf, talked, temperOf, warmth } from './folk'
 import { applyHaggle, type HaggleCommand, say, startHaggle } from './haggle'
@@ -54,6 +54,7 @@ export type WorldCommand =
 export type ShopCommand = WorldCommand | StandCommand | HaggleCommand | LoanCommand | HelperCommand | CellarCommand | ChampionCommand | OpportunityCommand | RivalCommand | NightCommand
   | Extract<RuleCommand, { type: 'setMarkup' | 'setPrice' | 'setMinMargin' | 'setRestock' }>
   | ChoiceCommand
+  | StarCommand
   | Extract<CampaignCommand, { type: 'payDebt' }>
 
 export const SOLO = {
@@ -615,6 +616,7 @@ export function applyShop(s: GameState, c: ShopCommand): Result {
     case 'setMarkup': case 'setPrice': case 'setMinMargin': case 'setRestock': return applyRule(s, c)
     case 'payDebt': return applyCampaign(s, c)
     case 'choose': return applyChoice(s, c)
+    case 'collect': case 'collectAll': case 'buyPerk': case 'dropPerk': case 'setShowcase': return applyStars(s, c)
     case 'hire': case 'buildGolem': case 'dismiss': case 'setJob': case 'setPriorities': case 'setCraft': case 'setHidden': case 'setLeaveHaggles': case 'talent': case 'answer': case 'bonus': case 'setMeals': case 'setTurns': return applyHelper(s, c)
     case 'refit': case 'widen': case 'setPlace': case 'planAsIs': case 'clearPlan': return applyStand(s, c)
     case 'feed': case 'setFeeding': return applyCellar(s, c)
