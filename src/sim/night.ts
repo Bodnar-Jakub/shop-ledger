@@ -9,6 +9,8 @@ import { marketPrice } from './market'
 import { rand, randInt } from './rng'
 import { clamp, DAY, dayOf } from './state'
 import { avgCost, release, reserve } from './stock'
+import { core, perk } from './stars'
+import { reach } from './trials'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
 import { inStore, type Pile, tidy } from './world'
@@ -62,6 +64,9 @@ export interface NightStall {
   rush: number; top: number
   mine: number; theirs: number
   missed: NightMissed
+  /** The lowest markup asked since it opened, and goods taken off again since then. */
+  low?: number
+  back?: number
 }
 export interface NightResult { day: number; rent: number; sold: NightSale[]; earned: number; cost: number; profit: number; left: number; top: number; mine: number; theirs: number; missed: NightMissed; /** The best profit before this evening. */ before: number | null }
 export interface Night {
@@ -105,7 +110,7 @@ const keen = (s: GameState, item: string) => sought(s, nextMarket(s)).includes(b
 export const nightRent = (s: GameState) => RENTS[clamp(s.campaign.milestone, 0, 5)]
 const purse = (s: GameState) => PURSES[clamp(s.campaign.milestone, 0, 5)] * (s.upgrades.includes('lamps') ? 1.2 : 1) * (s.upgrades.includes('lanterns') ? 1.3 : 1)
 /** How many goods a stall may be brought in one evening. */
-export const stallRoom = (s: GameState) => NIGHT.room + (s.upgrades.includes('lanterns') ? 15 : 0)
+export const stallRoom = (s: GameState) => NIGHT.room + (s.upgrades.includes('lanterns') ? 15 : 0) + perk(s.world, 'cart')
 const WIDE = 0.4
 /** What the middle half of them carry. */
 export const purses = (s: GameState): [number, number] => [Math.round(purse(s) * 3 ** -WIDE), Math.round(purse(s) * 3 ** WIDE)]
@@ -124,7 +129,8 @@ export const nightRoom = (s: GameState, t: NightStall) => stallRoom(s) - onStall
 /** What can be carried over: whatever is in the storeroom or stands in crates. Shelves are left alone. */
 export const spare = (s: GameState, item: string) => Math.max(0, inStore(s, item)) + s.world!.crates.reduce((a, c) => a + (c.item === item ? c.qty : 0), 0)
 /** The share of its price each sale in a row adds. */
-export const buzz = (t: NightStall) => Math.min(NIGHT.most, t.rush * NIGHT.buzz)
+export const buzz = (s: GameState, t: NightStall) => Math.min(mostBuzz(s), t.rush * NIGHT.buzz)
+export const mostBuzz = (s: GameState) => NIGHT.most + core(s.world, 'street')
 export const waitingAt = (t: NightStall | null) => t?.buyers.filter(b => b.state === 'waiting') ?? []
 
 /** Goods on the stall stay in your stock, set aside, so that nothing else can use them. */
@@ -186,7 +192,8 @@ function sendOff(s: GameState, b: NightBuyer, mood: NightBuyer['mood']): void {
 }
 
 function sale(s: GameState, t: NightStall, b: NightBuyer, mine: boolean): void {
-  const total = Math.max(1, Math.round(b.unit * b.qty * (mine ? 1 + buzz(t) : 1 - NIGHT.cut))), cost = avgCost(s, b.item) * b.qty, { name } = byId(b.item)
+  const total = Math.max(1, Math.round(b.unit * b.qty * (mine ? 1 + buzz(s, t) : 1 - NIGHT.cut))), cost = avgCost(s, b.item) * b.qty, { name } = byId(b.item)
+  t.low = Math.min(t.low ?? Infinity, s.world!.night.markup)
   release(s, b.item, b.qty)
   sell(s, b.item, b.qty, total, { kind: 'night', ...(mine ? {} : { clerk: 'stall' }), note: `${mine ? 'You' : 'The stall goblin'} sold ${name} at the night market` })
   let r = t.sold.find(x => x.item === b.item)
@@ -231,6 +238,11 @@ function finish(s: GameState, t: NightStall): void {
   for (const b of t.buyers.filter(x => x.state !== 'leaving')) sale(s, t, b, false)
   const left = onStall(t), earned = t.sold.reduce((a, r) => a + r.earned, 0), cost = Math.round(t.sold.reduce((a, r) => a + r.cost, 0)), profit = earned - cost - t.rent
   for (const p of t.goods) takeBack(s, p.item, p.qty, p.fine)
+  if (!left && !t.back) {
+    if (t.sold.length >= 20) reach(s, 'wonders')
+    if (count(t.sold) >= 20 && (t.low ?? 0) >= 50) reach(s, 'robbery')
+  }
+  if (left && !t.sold.length) reach(s, 'freenight')
   n.past.push({ day: t.day, rent: t.rent, sold: t.sold, earned, cost, profit, left, top: t.top, mine: t.mine, theirs: t.theirs, missed: t.missed, before: n.best?.profit ?? null })
   if (n.past.length > 12) n.past.shift()
   if (!n.best || profit > n.best.profit) n.best = { day: t.day, profit }
@@ -255,6 +267,7 @@ export function tickNight(s: GameState): void {
   if (!t) return
   if (now >= NIGHT.closes) return finish(s, t)
   if (now < NIGHT.opens) return
+  t.low = Math.min(t.low ?? Infinity, n.markup)
   // The last ones set out a little before the end.
   if (now < NIGHT.closes - 14 && rand(t) < NIGHT.crowd) stranger(s, t)
   for (const b of t.buyers) {
@@ -296,6 +309,7 @@ export function applyNight(s: GameState, c: NightCommand): Result {
     const p = t.goods.find(x => x.item === c.item)
     if (!p) return fail('That is not on your stall.')
     takeBack(s, p.item, p.qty, p.fine)
+    if (s.tick % DAY >= NIGHT.opens) t.back = (t.back ?? 0) + p.qty
     t.goods = t.goods.filter(x => x !== p)
     return OK
   }
@@ -319,6 +333,6 @@ const list = (x: unknown, ok: (v: any) => boolean) => Array.isArray(x) && x.ever
 const goodsFit = (p: any) => some(p) && isItem(p.item) && whole(p.qty) && list(p.fine, num), saleFits = (r: any) => some(r) && isItem(r.item) && [r.qty, r.earned, r.cost].every(num)
 const missedFits = (m: any) => some(m) && [m.none, m.dear, m.poor, m.full, m.tired].every(num)
 const buyerFits = (b: any) => goodsFit(b) && [b.id, b.look, b.unit, b.place, b.t0, b.t1, b.until].every(num) && CLASSES.includes(b.who) && ['coming', 'waiting', 'leaving'].includes(b.state) && list(b.path, p => Array.isArray(p) && p.length === 2 && p.every(num)) && b.path.length > 0
-const stallFits = (t: any) => some(t) && [t.day, t.rent, t.rng, t.count, t.hand, t.rush, t.top, t.mine, t.theirs].every(num) && list(t.goods, goodsFit) && list(t.buyers, buyerFits) && list(t.sold, saleFits) && missedFits(t.missed)
+const stallFits = (t: any) => some(t) && [t.day, t.rent, t.rng, t.count, t.hand, t.rush, t.top, t.mine, t.theirs].every(num) && list(t.goods, goodsFit) && list(t.buyers, buyerFits) && list(t.sold, saleFits) && missedFits(t.missed) && [t.low, t.back].every(x => x === undefined || num(x))
 const resultFits = (r: any) => some(r) && [r.day, r.rent, r.earned, r.cost, r.profit, r.left, r.top, r.mine, r.theirs].every(num) && list(r.sold, saleFits) && missedFits(r.missed) && (r.before === null || num(r.before))
 export const nightFits = (n: any): boolean => some(n) && whole(n.markup) && typeof n.auto === 'boolean' && whole(n.held) && (n.best === null || (some(n.best) && [n.best.day, n.best.profit].every(num))) && list(n.past, resultFits) && (n.stall === null || stallFits(n.stall))

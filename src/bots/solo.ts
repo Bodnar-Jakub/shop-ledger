@@ -13,7 +13,8 @@ import { netByDay } from '../sim/reports'
 import { freeFor, holds, takes } from '../sim/stands'
 import { buyoutPrice, rivalOpen } from '../sim/rival'
 import { nightPrice, nightRent, nightRoom, phase, sought, spare } from '../sim/night'
-import { APPETITE, cellarOpen } from '../sim/cellar'
+import { appetite, cellarOpen } from '../sim/cellar'
+import { feeOf } from '../sim/opportunities'
 import { bestMission, gearPower, SLOTS } from '../sim/champion'
 import { available } from '../sim/stock'
 import { freeSpace } from '../sim/yard'
@@ -59,7 +60,7 @@ export function solo(seed: number, days: number, style: { haggles: boolean; /** 
   }
   const decide = () => {
     if (style.nights === 'hand' && phase(s) === 'open' && w.night.stall) { at = NIGHT_STALL; return go(NIGHT_STALL, { type: 'sellNight' }, 1) }
-    if (style.feeds && cellarOpen(s) && w.cellar.eaten < APPETITE && !atCounter(s)) {
+    if (style.feeds && cellarOpen(s) && w.cellar.eaten < appetite(s) && !atCounter(s)) {
       if (w.hands && byId(w.hands.item).category === w.cellar.craving) return go([-0.3, -7.2], { type: 'feed' }, 3)
       const snack = !w.hands && Object.keys(s.stock).filter(i => inStore(s, i) > 0 && byId(i).category === w.cellar.craving).sort((a, b) => byId(b).basePrice - byId(a).basePrice)[0]
       if (snack) return go(RACK_SPOT, { type: 'takeStore', item: snack }, 2)
@@ -123,7 +124,7 @@ export function solo(seed: number, days: number, style: { haggles: boolean; /** 
       else if (d.kind === 'swing') {
         const qty = d.mode === 'buy' ? Math.min(d.max, freeSpace(s), Math.floor((s.gold - keep) / d.price)) : Math.min(d.max, available(s, d.item))
         if (qty > 0) applyShop(s, { type: 'takeSwing', id: o.id, qty })
-      } else if (d.kind === 'appraise' && s.gold > keep + d.price + d.fee) {
+      } else if (d.kind === 'appraise' && s.gold > keep + d.price + feeOf(s, d)) {
         if (!d.revealed) applyShop(s, { type: 'appraise', id: o.id })
         else if (marketPrice(s, d.real) > d.price * 1.3) applyShop(s, { type: 'buyFind', id: o.id })
       }

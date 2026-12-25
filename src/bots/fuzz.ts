@@ -1,5 +1,7 @@
 /** Plays shops at random and lists broken rules: npx tsx src/bots/fuzz.ts <from seed> <to seed>. */
 import { ITEMS } from '../sim/catalog'
+import { FEATS } from '../sim/feats'
+import { CORES, PERKS, tierId } from '../sim/stars'
 import { RECIPES } from '../sim/craft'
 import { MEALS, openTalents, TALENTS, wishText } from '../sim/goblins'
 import { JOBS } from '../sim/helpers'
@@ -14,6 +16,7 @@ for (let seed = a; seed < b; seed++) {
   const rnd = () => ((r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 2 ** 32), of = <T,>(x: readonly T[]) => x[Math.floor(rnd() * x.length)]
   s.gold = 30_000; s.startGold += 30_000 - 220; s.campaign.milestone = seed % 6
   for (const u of ALL_UPGRADES) if (rnd() < 0.8) applyShop(s, { type: 'upgrade', id: u.id })
+  for (const c of CORES) for (let n = 1; n <= 3; n++) if (rnd() < 0.7) s.world!.feats[tierId(c.id, n)] = 0
   const flag = (k: string, x: string) => { if (!bad.has(k)) bad.set(k, `seed ${seed} day ${dayOf(s.tick)}: ${x}`) }
   for (let t = 0; t < 720 * 25; t++) {
     try { tickShop(s) } catch (e) { flag('crash tick', String((e as Error).stack).slice(0, 300)); break }
@@ -21,7 +24,7 @@ for (let seed = a; seed < b; seed++) {
       const w = s.world!, h = of(w.helpers)?.id ?? 'x', c: any = of([
         { type: 'talent', helper: h, id: of(TALENTS.flatMap(x => x.pair)).id }, { type: 'answer', helper: h, yes: rnd() < 0.5 }, { type: 'bonus', helper: h }, { type: 'setMeals', meals: of(MEALS) }, { type: 'setTurns', on: rnd() < 0.5 },
         { type: 'setJob', helper: h, job: of([...JOBS, 'any', 'rest']) }, { type: 'setJob', helper: h, job: of(JOBS) }, { type: 'hire', id: of(w.candidates)?.id ?? 'x' }, { type: 'buildGolem' }, rnd() < 0.1 ? { type: 'dismiss', helper: h } : { type: 'serve' }, { type: 'setCraft', item: of(RECIPES).id, target: Math.floor(rnd() * 9) },
-        { type: 'setHidden', item: of(ITEMS).id, hidden: rnd() < 0.3 }, { type: 'takeStore', item: of(ITEMS).id }, { type: 'stow' }, { type: 'order', item: of(ITEMS).id, qty: 1 + Math.floor(rnd() * 9) }])
+        { type: 'setHidden', item: of(ITEMS).id, hidden: rnd() < 0.3 }, { type: 'collect', id: of(FEATS).id }, { type: 'collectAll' }, { type: 'buyPerk', id: of(PERKS).id }, { type: 'dropPerk', id: of(PERKS).id }, { type: 'setShowcase', item: rnd() < 0.2 ? null : of(ITEMS).id }, { type: 'handBack' }, { type: 'buyOut' }, { type: 'feed' }, { type: 'takeStore', item: of(ITEMS).id }, { type: 'stow' }, { type: 'order', item: of(ITEMS).id, qty: 1 + Math.floor(rnd() * 9) }])
       const ask = w.helpers.find(x => x.id === h)?.soul.ask?.id
       const before = serialize(s)
       let res

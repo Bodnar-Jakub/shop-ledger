@@ -24,7 +24,10 @@ import { applyOpportunity, type OpportunityCommand, tickDeals } from './opportun
 import { applyRival, grudged, knock, loyal, type RivalCommand, rivalDaily, rivalOpen, theirPrice } from './rival'
 import { between, pick, rand, randInt } from './rng'
 import { applyRule, listPrice, type RuleCommand } from './rules'
+import { core, perk, showcased } from './stars'
 import { clamp, DAY, dayOf, nextId } from './state'
+import { broken, dayEnds, nightEnds, watch } from './attempts'
+import { broke, step } from './trials'
 import { release, reserve, spoilDaily } from './stock'
 import { TUNE } from './tuning'
 import { fail, type GameState, OK, type Result } from './types'
@@ -277,7 +280,7 @@ export function willing(s: GameState): number {
   return typical(s) + SPREAD * Math.log(u / (1 - u))
 }
 const SPREAD = 0.07
-const typical = (s: GameState) => SOLO.willing + 0.1 * Math.max(0, 1 - (dayOf(s.tick) - 1) / 10)
+const typical = (s: GameState) => SOLO.willing + core(s.world, 'trade') + 0.1 * Math.max(0, 1 - (dayOf(s.tick) - 1) / 10)
 /** The share of customers who would pay this without haggling. Counts the furniture it stands on, and their prices as you last read them. */
 export function takers(s: GameState, id: string, price: number): number {
   const w = s.world!, on = w.shelves.flatMap((x, i) => (x.some(p => p?.item === id) ? [shown(w, i)] : []))
@@ -337,7 +340,7 @@ function choose(s: GameState, c: Customer): void {
   p.qty -= c.qty
   tidy(w)
   c.fine = w.fine[c.item]?.splice(0, c.qty) ?? []
-  c.unit = Math.round(unit * effect(s, 'pay') * (1 + c.fine.reduce((a, b) => a + b, 0) / c.qty))
+  c.unit = Math.round(unit * effect(s, 'pay') * showcased(w, c.item) * (1 + c.fine.reduce((a, b) => a + b, 0) / c.qty))
   reserve(s, c.item, c.qty)
   c.state = 'toQueue'
   c.place = place
@@ -415,8 +418,8 @@ function serve(s: GameState): Result {
     h.buyer = classOf(s, c.name)
     h.clerkPrice = c.unit
     // Blessings, upgrades, news, friendship, goods made for them, good furniture and good work all move what they offer and what they would pay.
-    const pay = effect(s, 'pay') * warmth(s, c.name) * zeal(c.item!) * shown(s.world!, c.shelf) * (1 + (c.fine[0] ?? 0))
-    h.maxPrice = Math.max(1, Math.round(h.maxPrice * pay))
+    const pay = effect(s, 'pay') * showcased(s.world, c.item!) * warmth(s, c.name) * zeal(c.item!) * shown(s.world!, c.shelf) * (1 + (c.fine[0] ?? 0))
+    h.maxPrice = Math.max(1, Math.round(h.maxPrice * pay * (1 + core(s.world, 'trade'))))
     h.offer = Math.max(1, Math.min(h.maxPrice, Math.round(h.offer * pay)))
     say(h, c.fine.length ? 'fine' : 'open')
     talked(s, c.name)
@@ -427,6 +430,7 @@ function serve(s: GameState): Result {
     return OK
   }
   const total = c.unit * c.qty, name = byId(c.item!).name
+  step(s, 'oneman', 30)
   sell(s, c.item!, c.qty, total, { kind: 'sale', buyer: classOf(s, c.name), note: `You sold ${name}` })
   s.stats.sales++
   s.reputation = clamp(s.reputation + 0.4, 0, 100)
@@ -440,6 +444,7 @@ function serve(s: GameState): Result {
 // The day
 
 function newDay(s: GameState): void {
+  dayEnds(s)
   s.lastStats = s.stats
   s.stats = { visitors: 0, sales: 0, noStock: 0, tooDear: 0, leftQueue: 0 }
   spoilDaily(s)
@@ -452,6 +457,7 @@ function newDay(s: GameState): void {
   rivalDaily(s)
   const cheap = dealToday(s)
   if (cheap) log(s, 'good', `Your caravan partner sells ${cheap} ${Math.round(DEAL * 100)}% cheaper today`)
+  nightEnds(s)
   checkBankruptcy(s)
   rollUp(s)
 }
@@ -470,6 +476,7 @@ export function tickShop(s: GameState): void {
   tickNight(s)
   if (s.champions.length) tickChampions(s)
   tickDeals(s)
+  watch(s)
   // Every quarter of an hour on the shop clock is often enough.
   if (s.tick % 15 === 0) award(s)
 }
@@ -479,7 +486,7 @@ export function tickShop(s: GameState): void {
 /** Ticks between two orders of the same goods. */
 const APART = 2
 /** Ticks an order placed now takes to reach the yard. */
-export const deliveryTime = (s: GameState) => Math.round(SOLO.delivery * newsFor(s, 'delivery'))
+export const deliveryTime = (s: GameState) => Math.round(SOLO.delivery * newsFor(s, 'delivery') * (1 - perk(s.world, 'carts')))
 
 /** With good boots a second crate goes under the first, if it is free or holds the same. */
 const canSwitch = (s: GameState, item: string) => { const { boots, second } = s.world!; return !!boots && (!second || second.item === item) }
@@ -600,6 +607,21 @@ function applyWorld(s: GameState, c: WorldCommand): Result {
 }
 
 export function applyShop(s: GameState, c: ShopCommand): Result {
+  const r = obey(s, c)
+  if (r.ok) broken(s)
+  return r
+}
+/** What a haggle you ended means for the tricky achievements. */
+function judge(s: GameState, refused: boolean): void {
+  const { price, best, customer } = s.haggleResults.at(-1)!
+  if (refused) return step(s, 'nothanks', 5)
+  if (!price) return
+  broke(s, 'nothanks', `You made a deal with ${customer}`)
+  step(s, 'oneman', 30)
+  if (price === best) step(s, 'mind', 3)
+  else broke(s, 'mind', `${customer} would have paid ${best}, not ${price}`)
+}
+function obey(s: GameState, c: ShopCommand): Result {
   if (s.campaign.mode === 'bankrupt') return fail('The shop is bankrupt. Start a new game or load a save.')
   switch (c.type) {
     case 'haggleCounter': case 'haggleQuality': case 'haggleBundle': case 'haggleRefuse': {
@@ -609,6 +631,7 @@ export function applyShop(s: GameState, c: ShopCommand): Result {
       if (h?.bundle && !bundled) settle(s, h.bundle)
       const last = s.haggleResults.at(-1)
       if (h?.bundle && last?.id === h.id && !last.price) putBack(s, h.bundle, 1)
+      if (h && last?.id === h.id && !s.haggles.includes(h)) judge(s, c.type === 'haggleRefuse')
       afterHaggle(s, c.id)
       return r
     }
@@ -622,7 +645,7 @@ export function applyShop(s: GameState, c: ShopCommand): Result {
     case 'feed': case 'setFeeding': return applyCellar(s, c)
     case 'equip': case 'unequip': case 'sendMission': case 'chooseMission': return applyChampion(s, c)
     case 'bidLot': case 'fillOrder': case 'takeSwing': case 'appraise': case 'buyFind': return applyOpportunity(s, c)
-    case 'readPrices': case 'buyStall': case 'buyOut': case 'setFollow': case 'setFollowFloor': return applyRival(s, c)
+    case 'readPrices': case 'buyStall': case 'buyOut': case 'handBack': case 'setFollow': case 'setFollowFloor': return applyRival(s, c)
     case 'rentNight': case 'fillNight': case 'sellNight': case 'stockNight': case 'unstockNight': case 'setNightPrice': case 'setNightAuto': return applyNight(s, c)
     default: return applyWorld(s, c)
   }

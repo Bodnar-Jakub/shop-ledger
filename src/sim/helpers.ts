@@ -2,6 +2,7 @@ import { byId, isItem, ITEMS } from './catalog'
 import { effect } from './cellar'
 import { classOf, suits } from './classes'
 import { hash } from './folk'
+import { core, perk, showcased } from './stars'
 import { applyWorldOrder, atCounter, letGo, sellsToYou, whereIs } from './shop'
 import { dailyBills, wageOf } from './costs'
 import { craftSpot, make, made, MARK, missing, PARTS_COST, RECIPES, useMaterials } from './craft'
@@ -64,7 +65,7 @@ export const GOLEM_COST = 280
 /** Working ticks per piece of coal, and wear per working tick. */
 const COAL_TICKS = 260, WEAR = 0.05
 /** How fast golems wear down while they work, in points of 100 a tick. */
-export const wearOf = (s: GameState) => WEAR * (has(s, 'plating') ? 0.6 : 1) * (has(s, 'embers') ? 0.5 : 1) * (someone(s, 'tuner') ? 0.5 : 1)
+export const wearOf = (s: GameState) => WEAR * (has(s, 'plating') ? 0.6 : 1) * (has(s, 'embers') ? 0.5 : 1) * (someone(s, 'tuner') ? 0.5 : 1) * (1 - perk(s.world, 'joints'))
 /** Golems take their time, unless their fire never goes out. */
 const slowness = (s: GameState, h: Helper) => (h.kind === 'golem' && !has(s, 'embers') ? 1.5 : 1)
 /** Ticks to serve someone. */
@@ -382,7 +383,7 @@ function sellFor(s: GameState, h: Helper, slip: boolean): void {
   release(s, item, c.qty)
   let unit = c.unit * (QUIRKS[h.quirk].price ?? 1) * (knows(h, 'silver') ? 1.08 : 1)
   if (c.haggles) {
-    const most = marketPrice(s, item) * (1 + (c.fine[0] ?? 0)) * between(s, 0.9, 1.05) * effect(s, 'pay')
+    const most = marketPrice(s, item) * (1 + (c.fine[0] ?? 0)) * between(s, 0.9, 1.05) * effect(s, 'pay') * showcased(s.world, item) * (1 + core(s.world, 'trade'))
     if (floorPrice(s, item) > most * 1.1) { log(s, 'info', `No deal between ${h.name} and ${c.name}`); return letGo(s, c, false) }
     const push = knows(h, 'haggler') ? 1.1 : 1
     unit = Math.max(floorPrice(s, item), Math.min(unit * push, most * push))
@@ -404,7 +405,7 @@ function another(s: GameState, h: Helper, c: Customer, not: string, spent: numbe
   const who = classOf(s, c.name), fair = (id: string) => listPrice(s, id) <= Math.min(marketPrice(s, id) * 1.2, Math.max(20, spent))
   const p = s.world!.shelves.flat().filter((p): p is Pile => !!p && p.item !== not && suits(who, p.item) && fair(p.item)).sort((a, b) => listPrice(s, b.item) - listPrice(s, a.item) || (a.item < b.item ? -1 : 1))[0]
   if (!p) return
-  const { item } = p, unit = Math.round(listPrice(s, item) * effect(s, 'pay')), cost = s.stock[item].avgCost
+  const { item } = p, unit = Math.round(listPrice(s, item) * effect(s, 'pay') * showcased(s.world, item)), cost = s.stock[item].avgCost
   p.qty--
   tidy(s.world!)
   sell(s, item, 1, unit, { kind: 'sale', clerk: h.id, buyer: who, note: `${h.name} also sold ${byId(item).name}` })

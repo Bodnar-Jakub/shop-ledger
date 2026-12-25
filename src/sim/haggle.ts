@@ -9,6 +9,7 @@ import { log } from './log'
 import { marketPrice, recordTrade } from './market'
 import { between, pick, rand, randInt } from './rng'
 import { floorPrice, MAX_PRICE } from './rules'
+import { perk } from './stars'
 import { clamp, nextId } from './state'
 import { addStock, available, avgCost, release, reserve, space } from './stock'
 import { fail, type GameState, OK, type Result } from './types'
@@ -157,8 +158,10 @@ export function applyHaggle(s: GameState, c: HaggleCommand): Result {
         close(s, h, price, true)
         return OK
       }
+      // The patient ear follows from who and when, never from the dice.
+      const free = selling && (hash(`${h.id} ear ${h.talk?.length}`) >>> 8) % 100 < Math.round(perk(s.world, 'ear') * 100)
       youSay(h, 'counter', price)
-      h.patience--
+      if (!free) h.patience--
       if (h.patience <= 0) {
         // The last word: a fair price is taken, an unfair one ends the talk.
         close(s, h, within && rand(s) < 0.75 ? price : 0, true)

@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { netByDay } from '../sim/reports'
 import { owned } from '../sim/shop'
-import { earnedIn, FEATS } from '../sim/feats'
+import { earnedIn, FEATS, waiting } from '../sim/feats'
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import { Draft } from './fields'
@@ -62,7 +62,7 @@ function Ledger({ s }: { s: GameState }) {
   const { screen, options } = useUi(), plain = screen === 'Settings' || screen === 'Achievements'
   const View = VIEWS[screen]
   return <div class="book" role="dialog" aria-label="Ledger">
-    <nav class="tabs" aria-label="Pages">{SCREENS.map((x, i) => <button key={x} class={x === screen ? 'on' : ''} aria-current={x === screen ? 'page' : undefined} onClick={() => show(x)}><kbd>{PAGE_KEYS[i]}</kbd> {x}</button>)}{!plain && <label class="switch" title="Every figure on these pages, and the shop log"><input type="checkbox" role="switch" checked={options.advanced} onChange={e => setOption('advanced', e.currentTarget.checked)} /><i aria-hidden="true" /> Advanced stats</label>}<button class="shut" onClick={close}><kbd>Tab</kbd> Close</button></nav>
+    <nav class="tabs" aria-label="Pages">{SCREENS.map((x, i) => <button key={x} class={x === screen ? 'on' : ''} aria-current={x === screen ? 'page' : undefined} onClick={() => show(x)}><kbd>{PAGE_KEYS[i]}</kbd> {x}{x === 'Achievements' && waiting(s).length > 0 && <em class="tabcount" aria-hidden="true">{waiting(s).length}</em>}</button>)}{!plain && <label class="switch" title="Every figure on these pages, and the shop log"><input type="checkbox" role="switch" checked={options.advanced} onChange={e => setOption('advanced', e.currentTarget.checked)} /><i aria-hidden="true" /> Advanced stats</label>}<button class="shut" onClick={close}><kbd>Tab</kbd> Close</button></nav>
     <div class="pages"><div class="view" key={screen}><View s={s} /></div>{!plain && options.advanced && <Log s={s} />}</div>
   </div>
 }

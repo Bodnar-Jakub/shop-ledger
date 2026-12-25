@@ -1,3 +1,5 @@
+import { perk } from './stars'
+import { reach } from './trials'
 import { byId, ITEMS } from './catalog'
 import { sell } from './customers'
 import { startHaggle } from './haggle'
@@ -183,6 +185,9 @@ export function tickOpportunities(s: GameState): void {
   if (s.dealPool > 0 && s.opportunities.length < MAX_OPEN - 1 && rand(s) < 1 / 75) spawnAny(s)
 }
 
+/** What checking a find costs you. */
+export const feeOf = (s: GameState, d: { fee: number }) => Math.max(1, Math.round(d.fee * (1 - perk(s.world, 'eye'))))
+
 const remove = (s: GameState, o: Opportunity) => { s.opportunities = s.opportunities.filter(x => x !== o); refresh(s) }
 
 export function applyOpportunity(s: GameState, c: OpportunityCommand): Result {
@@ -246,11 +251,12 @@ export function applyOpportunity(s: GameState, c: OpportunityCommand): Result {
     case 'appraise': {
       if (d.kind !== 'appraise') return wrong
       if (d.revealed) return fail('You already appraised this.')
-      if (d.fee > s.gold) return fail('Not enough gold.')
-      post(s, -d.fee, { kind: 'appraisal', ref: o.id, note: `Appraised ${byId(d.item).name}` })
+      const fee = feeOf(s, d)
+      if (fee > s.gold) return fail('Not enough gold.')
+      post(s, -fee, { kind: 'appraisal', ref: o.id, note: `Appraised ${byId(d.item).name}` })
       d.revealed = true
       o.low = o.high = marketPrice(s, d.real) - d.price
-      log(s, 'info', d.real === d.item ? `The ${byId(d.item).name} is genuine` : d.real === 'lucky_coin' ? `The ${byId(d.item).name} is a fake` : `The ${byId(d.item).name} is really: ${byId(d.real).name}`, -d.fee)
+      log(s, 'info', d.real === d.item ? `The ${byId(d.item).name} is genuine` : d.real === 'lucky_coin' ? `The ${byId(d.item).name} is a fake` : `The ${byId(d.item).name} is really: ${byId(d.real).name}`, -fee)
       return OK
     }
     case 'buyFind': {
@@ -259,6 +265,7 @@ export function applyOpportunity(s: GameState, c: OpportunityCommand): Result {
       if (freeSpace(s) < 1) return fail('No space left in storage.')
       post(s, -d.price, { kind: 'find', item: d.real, qty: 1, ref: o.id, note: o.title })
       send(s, d.real, 1, d.price)
+      if (!d.revealed && d.real === 'lucky_coin' && d.item !== d.real) reach(s, 'dud')
       log(s, d.real === 'lucky_coin' ? 'bad' : 'good', d.real === d.item ? `Bought a genuine ${byId(d.item).name}` : `The ${byId(d.item).name} turned out to be: ${byId(d.real).name}`, -d.price)
       remove(s, o)
       return OK
