@@ -59,3 +59,34 @@ test('collect rewards, buy a perk, hand the rival back, and find it all after lo
   await again.app.close()
   expect([...errors, ...again.errors]).toEqual([])
 }, 170_000)
+
+test('perks show on the other pages, can be taken back, and a failed try says why', async () => {
+  const s = newShop(9), data = dataDir(), w = s.world!
+  s.tick = 12 * DAY + 20
+  Object.assign(w.feats, { gold1: 1, 'core-trade-1': 1, 'core-cellar-1': 1, 'core-cellar-2': 1 })
+  w.stars.collected = Object.keys(w.feats)
+  w.stars.perks = { showcase: 1, helping: 1 }
+  w.stars.since = { showcase: 3, helping: 3 }
+  w.trials.why.mind = 'Mira would have paid 44, not 41'
+  mkdirSync(join(data, 'saves'))
+  writeFileSync(join(data, 'saves', 'slot-auto.json'), serialize(s))
+  const { app, page, errors } = await launch(data)
+  page.setDefaultTimeout(30_000)
+  await page.getByRole('button', { name: /^Continue/ }).click()
+  await resize(app, 1180, 700)
+  await page.keyboard.press('Tab')
+  await page.getByRole('button', { name: /Cellar$/ }).click()
+  await page.getByText('5 of 5 feedings', { exact: false }).first().waitFor()
+  await page.getByRole('button', { name: /Achievements$/ }).click()
+  await page.getByText('Last try: Mira would have paid 44, not 41').waitFor()
+  await page.getByLabel('Showcase item').selectOption('dagger')
+  await expect.poll(() => page.getByLabel('Showcase item').isDisabled()).toBe(true)
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/feats-perks.png`, timeout: 30_000 })
+  await page.getByRole('button', { name: 'Take back Second helping' }).click()
+  await expect.poll(() => page.getByRole('button', { name: 'Take back Second helping' }).count()).toBe(0)
+  await app.close()
+  const kept = JSON.parse(readFileSync(join(data, 'saves', 'slot-auto.json'), 'utf8')) as GameState
+  expect(kept.world!.stars.showcase).toEqual({ item: 'dagger', day: 13 })
+  expect(kept.world!.stars.perks).toEqual({ showcase: 1 })
+  expect(errors).toEqual([])
+}, 170_000)

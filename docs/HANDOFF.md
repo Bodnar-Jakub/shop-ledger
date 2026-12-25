@@ -61,6 +61,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.14.1**: more storage from the two storage upgrades. The owner asked for a bit more late in the game; the numbers were our choice.
 - **2.15.0**: goblins learn by working, pick talents, have a mood and ask for things (`src/sim/goblins.ts`). The owner chose these four from six ideas; the numbers were our choice. Left out: friends and rivals among goblins, and errands outside the shop.
 - **2.15.1**: what hard testing the goblins turned up: talents that earned nothing or lost money, a wish that never came, cards that ran out of their frame. The owner asked for the hard testing.
+- **2.16.0**: 31 tricky achievements, stars, 16 small perks that can be taken back, and one core achievement per group whose buff grows ([the design](superpowers/specs/2026-12-25-achievements-design.md)). The owner chose the shape of it; the numbers were our choice and are to be adjusted together with the late game.
 
 ### Tested
 
@@ -104,7 +105,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **New townspeople** go at the end of `FOLK`, and in `SOFT` if they should have softer faces. Classes are dealt to the first forty and to the newcomers apart, so nobody in an older game changes class or face. A test holds one game's classes as 2.4.0 dealt them.
 - **The floor plan** is all in `src/sim/layout.ts`, but the turning points in `src/sim/paths.ts` and the coordinates in `e2e/` must be moved with it. Places in a save belong to the plan in `world.plan`; moving walls or furniture again needs a new number and a step like `spread` in `paths.ts`.
 - **The 2D rules still use `src/sim/events.ts`**, and its balance tests depend on it. The 3D shop never does, except to turn an older save's event into news.
-- **Achievements give no gold**, so they never change the balance. An older save is quietly given what it had already done, dated the day it is first opened.
+- **Achievements** hold their state in `src/sim/trials.ts` (tries) and `src/sim/stars.ts` (perks and core tiers); both know nothing of the other rules, so anything may import them. `src/sim/attempts.ts` judges days and nights. A new perk is a line in `PERKS` and one `perk(s.world, id)` where its number is used. Nothing here rolls the main dice: a shop without perks plays exactly as 2.15.1. An older save finds its rewards waiting, and a day it was loaded in never counts as a whole day.
 - **Items** (`src/three/items.ts`) are the only source of how goods look. The pictures in the ledger are one image, `src/ui/items.png`, taken of those models. After changing a model, run `npx tsx tools/photos.ts any sheet`; a test fails until you do. `npx tsx tools/photos.ts x items` shows them large. Another test checks that each fits its place on a shelf and stays under 3,300 triangles.
 - **Rough goods**: on Low, shelves, stalls and crates use the same models with about half as many sides (`goods(id, true)`, `sides` in `models.ts`), 505 triangles on average instead of 1,243. Without them Low took about 38% longer per frame than 2.8.1 on full shelves; with them about the same (560 and 556 ms, drawn in software). Pictures always use the full models.
 - **Styles are global.** A rule for `td small` meant for the Goods page once covered the Buy buttons on the Upgrades page in small windows. Name the table in the rule, and look at every page after changing `style.css`.
@@ -161,7 +162,7 @@ PACKAGED_APP=$PWD/release/linux-unpacked/shop-ledger xvfb-run -a npx vitest run 
 ```
 
 - Without `PACKAGED_APP` the tests start the app from `dist`, so run `npm run build` first.
-- There are sixteen test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
+- There are seventeen test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
 - `e2e/walk.ts` walks with real keys and counts **game frames, not milliseconds**. Keep it so. Timed key taps get lost or overshoot when frames are slow.
 - `e2e/rival.spec.ts` once ended with "Never offered Talk to Silas Crook" while testing 2.9.0 and passed every other time but one, when it ran out of time beside other tests. The cause was not found. It needs about 140 of its 170 seconds, so give it a quiet machine.
 - A loaded game starts with time stopped. Press 1 to start it, or close any window.
@@ -181,7 +182,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 ## Open
 
 - **Known, not to be fixed yet**: the owner finds the late game broken. After the third debt payment nearly everything can be bought, and there is no other way left to optimize earnings. They asked to remember it and not act on it until they say so.
-- **Achievements** are being reworked with stars, small perks and tiered core achievements: [the design](superpowers/specs/2026-12-25-achievements-design.md). Balance is no concern for it.
+- **Achievement and perk numbers** have not been balanced, as the owner wished. A guess at the limit from how far the offer moves hits it 4 times in 10, so Mind reader is easier than its three stars suggest.
 - **Waiting on the owner**: whether moods and wishes stay fun over a long game, and whether goblins learn at the right pace.
 - **Waiting on the owner**: whether 500 storage is enough late in the game, and whether the campaign now feels too short.
 - **Waiting on the owner**: whether one gift of each pair always looks like the obvious pick, and whether the night market is worth the trip early on.
