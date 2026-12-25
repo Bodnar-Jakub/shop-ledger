@@ -72,6 +72,10 @@ export const FORGE_SPOT: Point = [-9.9, -7.1]
 export const BENCH_SPOT: Point = [-9, -5.6]
 export const RACK_SPOT: Point = [-3.4, -7.6]
 export const TILL_SPOTS: Point[] = [[5.9, 0], [5.9, 1.5], [5.9, 2.3]]
+/** Where golems stand when they have nothing to do: low plinths along the west wall of the workshop, flat enough to step over. */
+export const PLINTHS: Point[] = [[-11.5, -7.1], [-11.5, -6.2], [-11.5, -5.3]]
+/** Where a guardian stands, just inside the front door and out of the way of whoever comes in. */
+export const GUARD_SPOT: Point = [-0.6, 6.4]
 /** Where helpers wait for work. */
 export const REST_SPOTS: Point[] = [[-5.2, -5], [-4.3, -5], [-3.4, -5], [-2.5, -5], [-1.6, -5], [-4.75, -5.9], [-3.85, -5.9], [-2.95, -5.9], [-2.05, -5.9], [-5.2, -6.6]]
 

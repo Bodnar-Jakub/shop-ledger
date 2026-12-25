@@ -26,9 +26,14 @@ export type Job = (typeof JOBS)[number]
 export type Task =
   | { do: 'take'; crate: string } | { do: 'fetch'; item: string } | { do: 'shelve'; shelf: number } | { do: 'stow' } | { do: 'clear'; shelf: number; item: string }
   | { do: 'serve'; customer: string } | { do: 'craft'; item: string } | { do: 'repair'; helper: string } | { do: 'wait' }
+export const BODIES = ['porter', 'smith', 'guardian'] as const
+export type Body = (typeof BODIES)[number]
+export const bodyOf = (h: Helper): Body => h.body ?? 'porter'
 export interface Helper {
   id: string
   kind: 'goblin' | 'golem'
+  /** What a golem was built for. Goblins have none, and golems from older saves are porters. */
+  body?: Body
   name: string
   look: number
   quirk: string
