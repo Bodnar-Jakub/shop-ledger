@@ -16,7 +16,7 @@ export function Chart({ label, days, values, bars, height = 170 }: Props) {
     const el = box.current!
     const css = getComputedStyle(document.documentElement)
     const ink = css.getPropertyValue('--dim').trim(), line = css.getPropertyValue('--series').trim(), grid = css.getPropertyValue('--line').trim()
-    const axis = { stroke: ink, grid: { stroke: grid, width: 1 }, ticks: { show: false }, font: '12px system-ui' }
+    const axis = { stroke: ink, grid: { stroke: grid, width: 1 }, ticks: { show: false }, font: `14px ${css.getPropertyValue('--body').trim()}` }
     const u = new uPlot({
       width: el.clientWidth || 400, height, legend: { show: false }, padding: [10, 12, 0, 0],
       scales: { x: { time: false, range: bars ? (_u, a, b) => [a - 0.6, b + 0.6] : undefined }, y: { range: (_u, a, b) => bars ? [Math.min(0, a) * 1.1, Math.max(1, b) * 1.1] : [a * 0.92, b * 1.08 + 1] } },

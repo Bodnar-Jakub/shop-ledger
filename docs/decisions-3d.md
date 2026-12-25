@@ -277,3 +277,14 @@ The owner found storage short late in the game. It ended at 270, while four plai
 - One level 5 carrier keeps up with a whole late shop, so being faster or carrying more earns nothing there. Talents that only did that got a second effect that pays. The same talent on two goblins does not add up.
 - The cousin needed a free bed, which nobody has. They now share one, once per game.
 - The debt is paid on day 66 and day 64 on average in eight automated games each, three days sooner than in 2.14.1.
+
+## The tavern look (2.16.0)
+
+The owner asked for better fonts and borders, and a medieval, castle, tavern, wooden style. They saw three samples made on the real screens and chose the first, the tavern.
+
+- Everything stays where it was, and every figure and control too. Only materials, borders, fonts and text sizes changed.
+- Headings are in Almendra, text and all numbers in Alegreya Sans, with digits of equal width. Text sizes went up by one to three pixels, because these letters are smaller at the same size.
+- Town news, the talk while haggling, the crier and messages are on parchment, with a darker green and red. All else is on dark wood, to stay dark and moody.
+- The list on the right hangs on a board from chains. It is hidden while a window stands over it.
+- The textures weigh about 140 KB and the fonts 85 KB. On Low, drawn in software, a frame takes as long as before.
+- The Goods list shows about one row less at a time than before, because of the frame.

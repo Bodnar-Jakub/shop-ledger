@@ -1,6 +1,6 @@
 # Shop Ledger
 
-A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 2.15.1.
+A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 2.16.0.
 
 - **Run the shop by hand.** Order goods, carry them in, fill the shelves, serve and haggle. There are 60 kinds of goods.
 - **Order from the ledger.** The Goods page shows a picture of everything, what you have, what it costs and what you would earn, with buttons to order 1, 5 or 10. It points out what is running low.
@@ -47,6 +47,10 @@ The game saves itself at the end of each day and when you close it. It never con
 
 If the game runs slowly, choose Medium or Low under Settings. Low also draws simpler goods. "Advanced stats", at the top of the ledger, shows more figures.
 
+## Fonts
+
+Almendra and Alegreya Sans, both under the SIL Open Font License. The licences are in `public/licenses` and ship with the game.
+
 ## Development
 
 ```bash
@@ -61,4 +65,4 @@ npx tsx src/bots/fuzz.ts 0 6      # play six shops at random and list broken rul
 npx tsx src/bots/talents.ts 920   # what each goblin talent earns in one shop
 ```
 
-`src/sim` holds the rules (`shop.ts`, `world.ts` and `layout.ts` are the 3D shop), `src/three` draws the world, `src/ui` is the interface and `electron` the window and save files. [docs/HANDOFF.md](docs/HANDOFF.md) says how to test and package a version, and what is easy to break.
+`src/sim` holds the rules (`shop.ts`, `world.ts` and `layout.ts` are the 3D shop), `src/three` draws the world, `src/ui` is the interface (`style.css` places things, `tavern.css` says what they are made of) and `electron` the window and save files. [docs/HANDOFF.md](docs/HANDOFF.md) says how to test and package a version, and what is easy to break.
