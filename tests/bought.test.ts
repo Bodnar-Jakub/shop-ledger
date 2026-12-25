@@ -8,7 +8,7 @@ import { RADIUS } from '../src/three/move'
 
 const every = ALL_UPGRADES.map(u => u.id)
 /** Upgrades drawn as shapes here. The painted sign, the charter and the street lamps are drawn apart. */
-const SHOWN = ['rack', 'vault', 'cases', 'abacus', 'overseer', 'chute', 'loft', 'bunks', 'hall', 'sign2', 'coach', 'crier', 'golems']
+const SHOWN = ['rack', 'vault', 'cases', 'abacus', 'overseer', 'chute', 'loft', 'bunks', 'hall', 'sign2', 'coach', 'crier', 'golems', 'plinth2', 'plinth3']
 const points = (owned: string[]) => { const { inside, outside } = props(owned, 5); return [inside, ...(outside ? [outside] : [])].reduce((n, g) => n + g.getAttribute('position').count, 0) }
 
 test('each of them changes what you see, and all are upgrades that can be bought', () => {

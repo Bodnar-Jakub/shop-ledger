@@ -38,7 +38,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | --- | --- | --- |
 | `main` | 2.15.1 | The 3D game, as the owner approved it for GitHub |
 | `rename` | 2.15.1 | The same as `main` |
-| `claude/cool-faraday-jg5viu` | 2.18.1 | The tavern look, visible upgrades, and everything of `claude/gallant-bell-av1444`, waiting for the owner's yes before `main` |
+| `claude/cool-faraday-jg5viu` | 2.19.0 | Seasons, reworked golems, the tavern look, visible upgrades, and everything of `claude/gallant-bell-av1444`, waiting for the owner's yes before `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -72,6 +72,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.17.2**: a picture for each relic, in a small gothic shrine whose metal goes from iron to brass to gold with its level. The owner found flat drawings childish, so these are 3D models made in code (`tools/relics/models.ts`) and rendered to `src/ui/relics` by `node tools/relics/render.mjs`. A new relic needs a model; a test checks that its picture is there.
 - **2.18.0**: the economy balanced again at every stage, now that perks and relics exist. The owner asked for it and wanted no questions. The numbers and how they were measured are in [balance.md](balance.md). Also fixed: a day that earned 1,000 or more without a single sale crashed the game, since 2.16.0.
 - **2.18.1**: both lines of 2.16.0 to 2.18.0 in one game. The owner played 2.18.0 of the look and missed the stars.
+- **2.19.0**: seasons (`src/sim/seasons.ts`, `src/three/season.ts`) and golems with three bodies, their own plinths and jobs goblins cannot do. The owner had finished the game without ever building a golem, "the goblins offer better buffs", and asked for both. They had turned seasons down in an earlier list and then asked for them. The numbers were our choice.
 
 ### Tested
 
@@ -136,6 +137,8 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **The street** (`src/three/street.ts`, `creatures.ts`, `lane.ts`) is only for show. It rolls no dice, saves nothing and never touches `src/sim`. People walk the lane behind the low wall, where the player and customers never go. Only the fireside and the hen house are solid (`FIRESIDE`, `COOP` in `layout.ts`); goods an older save left there are moved beside them on loading. The firelight is a glow painted on the stones, not a lamp. Indoors nobody is drawn except those who pass the open door, and on Low not even they. `CROWD` sets how many there are. Each person is made in a frame of their own, so stepping outside does not stall. Whoever stands within 2.1 metres of the camera is hidden.
 - **A second crate** (`second` in the world): `tidy` brings it to hand once the first is gone, so whatever empties `hands` must call it. Everything that counts goods must count both.
 - **Upgrade numbers** (`src/sim/gains.ts`): the page tries each upgrade on a shallow copy of the shop. An upgrade whose `effect` changes something deeper must copy that first, as shelves are, or looking at the page would change the game. A test checks it.
+- **Seasons** follow from the day alone and are not saved. They act where town news does, through `townOn` and `townFor`; anything new that listens to news should use those two. Changing the season redraws the outdoor dressing once.
+- **Golem bodies**: `bodyOf(h)`, a table in `BODY` (`src/sim/helpers.ts`). `w.slots` counts goblins only; plinths are counted from the upgrades. Effects of a guardian and a porter on the whole shop never add up. To see what each earns: `npx tsx src/bots/golems.ts middle 1 13`.
 - **Goblins** (`src/sim/goblins.ts`): skills, talents, mood and wishes live in `soul` on each helper. Golems have one too, which never changes. Wishes, finds, fine pieces and doubles use the hash, never the main dice.
   - Talent ids are in saves, so change what a talent does but never its id. Talents for the whole shop count once however many goblins know them (`someone`, `crewEffect`).
   - After changing a number, run `src/bots/talents.ts` over at least twenty seeds. Being faster or carrying more earns nothing late in the game, and a talent can even lose money: more patient customers once made helpers wait longer with hagglers.

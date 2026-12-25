@@ -11,7 +11,7 @@ import { applyStars, award, type StarCommand } from './feats'
 import { newGame } from './engine'
 import { bought, calm, feel, FOLK, FRIEND, greet, GRUDGE, hash, lookOf, regardOf, regularOf, talked, temperOf, warmth } from './folk'
 import { applyHaggle, type HaggleCommand, say, startHaggle } from './haggle'
-import { CALM, guardOf, saved, SOOTHE, someone } from './goblins'
+import { CALM, guardOf, porterOf, SAFE, saved, UNLOADS, SOOTHE, someone } from './goblins'
 import { applyHelper, type HelperCommand, nightly, refreshGoblins, tickHelpers } from './helpers'
 import { ASIDE, browseSpot, DOOR, INSIDE, onGround, OUTSIDE, type Point, QUEUE_PLACES } from './layout'
 import { post, rollUp } from './ledger'
@@ -253,7 +253,8 @@ function visit(s: GameState): void {
 
 function leave(s: GameState, c: Customer, mood: Customer['mood']): void {
   const queued = c.place
-  if (mood === 'happy' && c.gone && s.tick >= c.gone) saved(s, c.qty * (c.unit - wholesalePrice(s, c.item!)))
+  // A guardian earned the whole sale if they would have given up, and else its share of the custom it draws.
+  if (mood === 'happy' && c.item && guardOf(s)) saved(s, c.qty * (c.unit - wholesalePrice(s, c.item)) * (c.gone && s.tick >= c.gone ? 1 : 1 - 1 / SAFE))
   c.state = 'leaving'
   c.mood = mood
   c.place = -1
@@ -534,6 +535,8 @@ function applyWorld(s: GameState, c: WorldCommand): Result {
       const total = orderPrice(s, c.item, qty), unit = total / qty, name = byId(c.item).name
       if (total > s.gold) return fail('Not enough gold.')
       post(s, -total, { kind: 'restock', item: c.item, qty, note: `Ordered ${name}` })
+      const porter = porterOf(s)
+      if (porter) porter.worth += total * UNLOADS / (1 - UNLOADS)
       recordTrade(s, c.item, -qty)
       // The same goods ordered at one moment still arrive one order after the other.
       let at = s.tick + deliveryTime(s)

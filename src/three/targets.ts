@@ -1,4 +1,4 @@
-import { openTalents } from '../sim/goblins'
+import { isStrong, openTalents } from '../sim/goblins'
 import { classOf, TRADES } from '../sim/classes'
 import { byId } from '../sim/catalog'
 import { appetite, cellarOpen } from '../sim/cellar'
@@ -32,7 +32,7 @@ export function targets(s: GameState): Target[] {
     for (const [id, r] of [['forge', FORGE], ['anvil', ANVIL]] as const) out.push({ id, y: id === 'forge' ? 1.6 : 1, box: r, label: 'Work at the forge', act: { type: 'open', what: 'forge' } })
     out.push({ id: 'potions', y: 1.9, box: BENCH, label: 'Work at the potion bench', act: { type: 'open', what: 'bench' } })
   }
-  for (const h of s.world!.helpers) if (h.kind === 'golem' && h.wear >= 25) { const p = whereIs(h, s.tick); out.push({ id: h.id, yields: true, y: 2.2, box: rect(p.x, p.z, 0.8, 0.8), label: `Mend ${h.name} (${Math.round(h.wear)}% worn)`, act: { type: 'open', what: 'mend', helper: h.id } }) }
+  for (const h of s.world!.helpers) if (h.kind === 'golem' && (h.wear >= 25 || (h.wear >= 1 && h.job !== 'rest' && h.body !== 'guardian' && !isStrong(s, h)))) { const p = whereIs(h, s.tick); out.push({ id: h.id, yields: true, y: 2.2, box: rect(p.x, p.z, 0.8, 0.8), label: `Mend ${h.name} (${Math.round(h.wear)}% worn)`, act: { type: 'open', what: 'mend', helper: h.id } }) }
   for (const h of s.world!.helpers) if (h.kind === 'goblin' && (h.soul.ask || openTalents(h).length)) { const p = whereIs(h, s.tick); out.push({ id: h.id, yields: true, passing: p.walking, y: 1.7, box: rect(p.x, p.z, 0.7, 0.7), label: `Talk to ${h.name}`, act: { type: 'open', what: 'goblin', helper: h.id } }) }
   if (cellarOpen(s)) {
     const full = s.world!.cellar.eaten >= appetite(s)

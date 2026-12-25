@@ -106,8 +106,11 @@ export const STRONG = 1.4
 export const isStrong = (s: GameState, h: Helper) => h.kind === 'golem' && h.body !== 'guardian' && (s.upgrades.includes('embers') || (h.strong ?? 0) >= dayOf(s.tick))
 /** The guardian at the door. A second one waits its turn: two change nothing further. */
 export const guardOf = (s: GameState) => s.world?.helpers.find(h => h.kind === 'golem' && h.body === 'guardian' && h.job === 'guard' && !h.stopped)
-/** Customers in the queue wait this much longer with a guardian about. */
-export const CALM = 1.25
+/** Customers in the queue wait this much longer with a guardian about, and this many more come to a shop that looks safe. */
+export const CALM = 1.25, SAFE = 1.12
+/** A porter at work unloads the cart itself, which takes this off every order. A second one adds nothing. */
+export const UNLOADS = 0.05
+export const porterOf = (s: GameState) => s.world?.helpers.find(h => bodyIsPorter(h) && h.job === 'carry' && !h.stopped)
 /** Notes what the guardian saved you, in gold. */
 export function saved(s: GameState, gold: number): void {
   const g = guardOf(s)
@@ -122,7 +125,7 @@ export const comesDouble = (s: GameState, h: Helper) => knows(h, 'double') && (h
 export const needsNone = (s: GameState, h: Helper) => knows(h, 'neat') && (hash(`${h.id} none ${s.crafted}`) >>> 8) % 5 === 0
 export const PATTER = 0.2, SCRAP = 40
 /** What talents change for the whole shop. More goblins with the same one change nothing further. */
-export const crewEffect = (s: GameState, what: string) => (what === 'pay' && someone(s, 'sure') ? 1.03 : what === 'visits' && someone(s, 'runner') ? 1.08 : 1)
+export const crewEffect = (s: GameState, what: string) => (what === 'pay' && someone(s, 'sure') ? 1.03 : what === 'visits' ? (someone(s, 'runner') ? 1.08 : 1) * (guardOf(s) ? SAFE : 1) : 1)
 
 // Wishes
 

@@ -33,9 +33,9 @@ export type Body = (typeof BODIES)[number]
 export const bodyOf = (h: Helper): Body => h.body ?? 'porter'
 /** What each body is built for. It does its own job or rests. */
 export const BODY: Record<Body, { name: string; text: string; job: Helper['job']; speed: number; load: number; cost: number }> = {
-  porter: { name: 'Porter', text: 'Carries 30 goods at once, of several kinds, and fills several shelves in one trip', job: 'carry', speed: 1.5, load: 30, cost: 320 },
+  porter: { name: 'Porter', text: 'Unloads the cart, so orders cost 5% less. Carries 30 goods at once and fills several shelves in one trip', job: 'carry', speed: 1.5, load: 30, cost: 320 },
   smith: { name: 'Smith', text: 'Works through your craft list by day, and makes up to 3 more goods every night', job: 'craft', speed: 1.3, load: 12, cost: 700 },
-  guardian: { name: 'Guardian', text: 'Stands by the door. Customers in the queue wait 25% longer, and champions lose gear half as often. A second one adds nothing', job: 'guard', speed: 1.3, load: 12, cost: 400 },
+  guardian: { name: 'Guardian', text: 'Makes the shop safe: 12% more customers. They wait 25% longer in the queue, and champions lose gear half as often. A second one adds nothing', job: 'guard', speed: 1.3, load: 12, cost: 400 },
 }
 export interface Helper {
   id: string

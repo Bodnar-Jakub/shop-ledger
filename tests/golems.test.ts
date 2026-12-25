@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { isStrong, loadOf } from '../src/sim/goblins'
+import { effect } from '../src/sim/cellar'
+import { isStrong, loadOf, SAFE, UNLOADS } from '../src/sim/goblins'
 import { bedsUsed, BODIES, BODY, type Body, bodyOf, type Helper, paceOf, plinths, wearOf } from '../src/sim/helpers'
 import { gain } from '../src/sim/choices'
 import { forecast, resolveMission } from '../src/sim/champion'
@@ -10,6 +11,7 @@ import { ALL_UPGRADES, applyShop, newShop, type ShopCommand, tickShop } from '..
 import { DAY } from '../src/sim/state'
 import { addStock, units } from '../src/sim/stock'
 import type { GameState } from '../src/sim/types'
+import { orderPrice } from '../src/sim/market'
 import { inStore, onShelves } from '../src/sim/world'
 
 const w = (s: GameState) => s.world!
@@ -215,4 +217,16 @@ test('older saves keep every golem, as porters', () => {
   expect(crew.filter(h => h.job === 'carry').every(h => h.done > 0 || h.stopped === '')).toBe(true)
   expect(t.world!.helpers).toHaveLength(6)
   const text = serialize(t); expect(serialize(reload(text))).toBe(text)
+})
+test('a guardian draws customers and a porter saves on orders, once each and only at work', () => {
+  const s = shop('plinth2', 'plinth3'), visits = effect(s, 'visits'), price = orderPrice(s, 'iron', 10)
+  const g = build(s, 'guardian'); expect(effect(s, 'visits') / visits).toBeCloseTo(SAFE)
+  build(s, 'guardian'); expect(effect(s, 'visits') / visits).toBeCloseTo(SAFE)
+  const p = build(s, 'porter'); expect(Math.abs(orderPrice(s, 'iron', 10) - price * (1 - UNLOADS))).toBeLessThanOrEqual(1)
+  ok(s, { type: 'setJob', helper: p.id, job: 'rest' }); expect(orderPrice(s, 'iron', 10)).toBe(price)
+  // Ordering moves the price, so it comes last.
+  ok(s, { type: 'setJob', helper: p.id, job: 'carry' })
+  const before = p.worth; ok(s, { type: 'order', item: 'iron', qty: 10 }); expect(p.worth - before).toBeGreaterThan(price * UNLOADS * 0.9)
+  for (const h of w(s).helpers) h.stopped = 'worn'
+  expect(g.stopped).toBe('worn'); expect(effect(s, 'visits')).toBeCloseTo(visits)
 })

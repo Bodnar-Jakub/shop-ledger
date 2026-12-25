@@ -320,3 +320,14 @@ The owner approved a list of what each upgrade shows, and that a new game starts
 - Aims: the first payment around day 15 to 20, no gap over 22 days, good play done with the debt around day 70 to 80, casual play by about 90, and no sensible way of playing goes bankrupt or runs far ahead of the rest.
 - Nothing new was added, and none of the ideas the owner had turned down came back.
 - Results and reasons are in [balance.md](balance.md).
+
+## Seasons and golems (2.19.0)
+
+- Ten days each, starting with spring on day 1. Milder than town news, because everyone can see them coming. The crier warns two days ahead.
+- Spring: potions fetch 10% more and 1.3 times as many want them, materials cost 8% less. Summer: 6% more customers, weapons and food more wanted, food spoils 30% sooner. Autumn: armor and materials 4% dearer and more wanted, food 12% cheaper to order. Winter: 18% fewer customers who pay 5% more, orders take 1.4 times as long, potions and food more wanted.
+- Sixteen pairs of automated games of 80 days, with and without seasons: good players earned 10% less and casual ones 4% more, both within chance. Debts were paid within two or three days of before.
+- Golems stand on plinths and take no bed. A save that had bought Golem plans keeps the bed it gave. More golems than plinths may stay, but none can be added.
+- Porter 320, smith 700, guardian 400. A second plinth costs 900, a third 5,500 after the third payment.
+- Measured first without them, a porter and a guardian earned nothing: carrying is seldom what holds a shop up. So a porter also takes 5% off orders and a guardian brings 12% more customers.
+- In a shop of about three weeks that earns 350 a day, a porter adds about 40 a day, or 165 when it frees a goblin to craft, a smith 115 to 140 and a guardian 30. In a late shop a guardian adds about 300, a porter about 50 and a smith nothing that could be measured, if goblins already make what sells. Six late games only.
+- Golems mend themselves at night from 15% wear for a piece of coal and 6 gold. Mending by hand, or by a goblin, gives a porter or smith a strong day, 40% faster.
