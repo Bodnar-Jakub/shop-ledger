@@ -38,6 +38,8 @@ export interface Customer {
   fine: number[]
   haggles: boolean
   haggle: string | null
+  /** When they would have left the queue without a guardian at the door. */
+  gone?: number
   mood: 'none' | 'happy' | 'cross'
   /** The last thing they said out loud, and when. */
   said?: string
@@ -61,7 +63,7 @@ export interface World {
   customers: Customer[]
   helpers: Helper[]
   candidates: Helper[]
-  /** How many helpers there is room for. */
+  /** How many goblins there are beds for. Golems stand on plinths of their own. */
   slots: number
   /** Helpers craft until this many are in stock. */
   crafts: Record<string, number>
@@ -105,7 +107,7 @@ export const NEW_WORLD = (seed: number, day = 1): Omit<World, 'shelves' | 'crate
 
 const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
 /** Units out of the storeroom but not in a customer's arms. Those are reserved. */
-const placed = (w: World, id: string) => sum(w.shelves.flat(), id) + sum(w.crates, id) + sum([w.hands, w.second], id) + sum(w.helpers.map(h => h.hands), id)
+const placed = (w: World, id: string) => sum(w.shelves.flat(), id) + sum(w.crates, id) + sum([w.hands, w.second], id) + sum(w.helpers.flatMap(h => [h.hands, ...(h.more ?? [])]), id)
 export const inStore = (s: GameState, id: string) => available(s, id) - placed(s.world!, id)
 export const onShelves = (s: GameState, id: string) => sum(s.world!.shelves.flat(), id)
 export const incoming = (s: GameState) => s.world!.deliveries.reduce((a, d) => a + d.qty, 0)
@@ -124,7 +126,7 @@ export function settle(s: GameState, id: string): void {
   }
   w.shelves.flat().forEach(take)
   w.crates.forEach(take)
-  for (const h of w.helpers) take(h.hands)
+  for (const h of w.helpers) [h.hands, ...(h.more ?? [])].forEach(take)
   take(w.hands)
   take(w.second)
   tidy(w)
@@ -135,5 +137,11 @@ export function tidy(w: World): void {
   if (w.second && w.second.qty <= 0) w.second = null
   if (w.hands && w.hands.qty <= 0) w.hands = null
   if (!w.hands) { w.hands = w.second; w.second = null }
-  for (const h of w.helpers) if (h.hands && h.hands.qty <= 0) h.hands = null
+  for (const h of w.helpers) {
+    if (h.hands && h.hands.qty <= 0) h.hands = null
+    if (!h.more) continue
+    h.more = h.more.filter(p => p.qty > 0)
+    h.hands ??= h.more.shift() ?? null
+    if (!h.more.length) delete h.more
+  }
 }

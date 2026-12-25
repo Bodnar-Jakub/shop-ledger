@@ -100,7 +100,7 @@ test('with a long list helpers spread their work, and make steel for what needs 
 })
 test('crafting helpers leave golems their coal', () => {
   const s = workshop(6, 'craft')
-  ok(s, { type: 'buildGolem' })
+  ok(s, { type: 'buildGolem', body: 'porter' })
   const g = s.world!.helpers.at(-1)!
   ok(s, { type: 'setJob', helper: g.id, job: 'carry' })
   addStock(s, 'iron', 20, 7); addStock(s, 'coal', 2, 4)

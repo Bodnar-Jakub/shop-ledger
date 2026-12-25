@@ -27,7 +27,7 @@ function goblin(s: GameState, job: Helper['job'], quirk = 'none'): Helper {
   return h
 }
 function golem(s: GameState, job: Helper['job']): Helper {
-  ok(s, { type: 'buildGolem' })
+  ok(s, { type: 'buildGolem', body: 'porter' })
   const h = w(s).helpers.at(-1)!
   ok(s, { type: 'setJob', helper: h.id, job })
   return h
@@ -51,7 +51,7 @@ test('a new shop has no helpers, and each step has to be unlocked', () => {
   s.gold = 9999
   expect(w(s).helpers).toEqual([])
   no(s, { type: 'hire', id: w(s).candidates[0].id })
-  no(s, { type: 'buildGolem' })
+  no(s, { type: 'buildGolem', body: 'porter' })
   no(s, { type: 'upgrade', id: 'training' })
   ok(s, { type: 'upgrade', id: 'nook' })
   const h = goblin(s, 'carry')
@@ -268,7 +268,7 @@ test('random play with a full crew keeps goods, books and saves right', () => {
         { type: 'order', item, qty: n(12) }, { type: 'order', item, qty: n(12) }, { type: 'takeCrate', crate: w(s).crates[n(5)]?.id ?? 'x' }, { type: 'shelve', shelf: 0 }, { type: 'stow' }, { type: 'takeStore', item }, { type: 'serve' },
         { type: 'hire', id: w(s).candidates[0]?.id ?? 'x' }, { type: 'setJob', helper: h, job: ([...JOBS, 'any', 'rest'] as const)[n(6)] }, { type: 'craft', item: 'dagger', skill: n(11) / 10 }, { type: 'setCraft', item: 'antidote', target: n(8) },
         { type: 'mend', helper: h, skill: 1 }, { type: 'setHidden', item, hidden: !n(3) }, { type: 'setRestock', item, target: n(20), maxPrice: 50 }, { type: 'putDown', x: -9, z: -6 },
-        ...(n(12) ? [] : [{ type: 'dismiss', helper: h } as const, { type: 'buildGolem' } as const]),
+        ...(n(12) ? [] : [{ type: 'dismiss', helper: h } as const, { type: 'buildGolem', body: 'porter' } as const]),
       ]
       applyShop(s, all[n(all.length)])
     }

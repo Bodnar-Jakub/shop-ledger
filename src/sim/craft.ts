@@ -3,7 +3,8 @@ import { FORGE_SPOT, BENCH_SPOT, madeSpot, type Point } from './layout'
 import { post } from './ledger'
 import { log } from './log'
 import { hasWorkshop } from './paths'
-import { nextId } from './state'
+import { isStrong } from './goblins'
+import { dayOf, nextId } from './state'
 import { addStock, release, reserve, space, takeStock } from './stock'
 import { fail, type GameState, OK, type Result } from './types'
 import { CRATE_SIZE, incoming, inStore, settle } from './world'
@@ -86,11 +87,13 @@ export function craftByHand(s: GameState, id: string, skill: number): Result {
 export function mendByHand(s: GameState, id: string, skill: number): Result {
   const h = s.world!.helpers.find(x => x.id === id)
   if (!h || h.kind !== 'golem') return fail('There is nothing to mend there.')
-  if (h.wear < 1) return fail(`${h.name} is in perfect shape.`)
+  if (h.wear < 1 && (isStrong(s, h) || h.body === 'guardian')) return fail(`${h.name} is in perfect shape.`)
   if (!goodSkill(skill)) return fail('That did not work.')
   if (s.gold < PARTS_COST) return fail(`Parts cost ${PARTS_COST} gold.`)
   post(s, -PARTS_COST, { kind: 'repair', ref: h.id, note: `Parts for ${h.name}` })
+  h.spent += PARTS_COST
   h.wear = Math.max(0, Math.round(h.wear * (0.4 - 0.4 * skill)))
-  log(s, 'good', `You mended ${h.name}`, -PARTS_COST)
+  h.strong = Math.max(h.strong ?? 0, dayOf(s.tick))
+  log(s, 'good', `You mended ${h.name}${h.body === 'guardian' ? '' : '. It is strong until the day turns'}`, -PARTS_COST)
   return OK
 }

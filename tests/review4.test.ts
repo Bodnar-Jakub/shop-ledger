@@ -16,14 +16,14 @@ function shop(slots: number, ...ids: string[]): GameState {
 }
 test('a shop full of golems gives each a name and still loads', () => {
   const s = shop(10)
-  for (let i = 0; i < 10; i++) expect(applyShop(s, { type: 'buildGolem' })).toEqual({ ok: true })
+  for (let i = 0; i < 10; i++) expect(applyShop(s, { type: 'buildGolem', body: 'porter' })).toEqual({ ok: true })
   for (const h of s.world!.helpers) expect(typeof h.name).toBe('string')
   expect(new Set(s.world!.helpers.map(h => h.name)).size).toBe(10)
   expect(deserialize(serialize(s)).ok).toBe(true)
 })
 test('a busy golem holds still for whoever comes to mend it', () => {
   const s = shop(2)
-  applyShop(s, { type: 'buildGolem' })
+  applyShop(s, { type: 'buildGolem', body: 'porter' })
   applyShop(s, { type: 'hire', id: s.world!.candidates[0].id })
   const [g, h] = s.world!.helpers
   h.error = 0

@@ -41,7 +41,7 @@ test('goblins get better at what they do, and only at that', () => {
   expect(paceOf(s, h)).toBeGreaterThan(pace)
   expect(slipOf(h, 'carry')).toBeLessThan(slip)
   expect(slipOf(h, 'craft')).toBe(slip)
-  ok(s, { type: 'buildGolem' })
+  ok(s, { type: 'buildGolem', body: 'porter' })
   const g = w(s).helpers.at(-1)!
   run(s, DAY)
   expect(g.soul.xp.carry).toBe(0)

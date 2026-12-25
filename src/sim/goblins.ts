@@ -63,8 +63,8 @@ export const TALENTS: { job: Job; level: number; pair: [Talent, Talent] }[] = [
   { job: 'counter', level: 5, pair: [{ id: 'patter', name: 'Patter', text: 'One more customer in five takes a second thing' }, { id: 'silver', name: 'Silver tongue', text: 'Customers they serve pay 8% more' }] },
   { job: 'craft', level: 3, pair: [{ id: 'nimble', name: 'Nimble fingers', text: 'Crafts 30% quicker, and fine pieces come twice as often' }, { id: 'neat', name: 'Measures twice', text: 'Never ruins materials, and one time in five needs none' }] },
   { job: 'craft', level: 5, pair: [{ id: 'master', name: 'Master maker', text: 'What they make is worth 10% more' }, { id: 'double', name: 'Two at a time', text: 'One piece in six comes out double' }] },
-  { job: 'repair', level: 3, pair: [{ id: 'oiler', name: 'Good as new', text: 'Golems they mend have no wear left, and sharp tools make what helpers craft worth 5% more' }, { id: 'scrounger', name: 'Scrounger', text: 'Needs no gold for parts, and sells scrap for 40 gold every night' }] },
-  { job: 'repair', level: 5, pair: [{ id: 'tuner', name: 'Tuner', text: 'All golems wear down and burn coal half as fast' }, { id: 'winder', name: 'Winder', text: 'All golems walk 20% faster and carry 4 more' }] },
+  { job: 'repair', level: 3, pair: [{ id: 'oiler', name: 'Good as new', text: 'Golems they mend stay strong for two days, and sharp tools make what helpers craft worth 5% more' }, { id: 'scrounger', name: 'Scrounger', text: 'Golems mend overnight without gold, parts cost them nothing, and they sell scrap for 40 gold every night' }] },
+  { job: 'repair', level: 5, pair: [{ id: 'tuner', name: 'Tuner', text: 'All golems wear down and burn coal half as fast, and smiths make 2 more goods every night' }, { id: 'winder', name: 'Winder', text: 'All golems walk 20% faster, and porters carry 10 more' }] },
 ]
 const ALL_TALENTS = TALENTS.flatMap(t => t.pair)
 export const talentOf = (id: string) => ALL_TALENTS.find(t => t.id === id)!
@@ -86,7 +86,8 @@ export const cheer = (h: Helper, by: number) => { h.soul.mood = clamp(h.soul.moo
 
 export const briskness = (s: GameState, h: Helper) => h.kind === 'golem' ? (someone(s, 'winder') ? 1.2 : 1)
   : (1 + 0.05 * (levelOf(h, 'carry') - 1)) * (knows(h, 'runner') ? 1.25 : 1) * (h.soul.mood < GRUMPY ? 0.85 : h.soul.mood >= CHEERY ? 1.1 : 1)
-export const loadOf = (s: GameState, h: Helper) => h.load + (knows(h, 'pack') || (h.kind === 'golem' && someone(s, 'winder')) ? 4 : 0)
+const bodyIsPorter = (h: Helper) => h.kind === 'golem' && (h.body ?? 'porter') === 'porter'
+export const loadOf = (s: GameState, h: Helper) => h.load + (knows(h, 'pack') || (bodyIsPorter(h) && someone(s, 'winder')) ? (h.kind === 'golem' ? 10 : 4) : 0)
 /** Chance of a mistake at a job. */
 export function slipOf(h: Helper, job: Job | null): number {
   if (!h.error || !job || (job === 'carry' && knows(h, 'sure')) || (job === 'craft' && knows(h, 'neat'))) return 0
@@ -94,6 +95,22 @@ export function slipOf(h: Helper, job: Job | null): number {
 }
 /** Share of the usual time a job takes them. */
 export const quickness = (h: Helper, job: Job) => (1 - 0.08 * (levelOf(h, job) - 1)) * (job === 'craft' && knows(h, 'nimble') ? 0.7 : 1)
+
+// Golems have no soul, but goblins and doors depend on them
+
+/** How much faster a golem is on a strong day. */
+export const STRONG = 1.4
+/** A freshly mended golem is stronger until the day turns. With everburning coal it always is. */
+export const isStrong = (s: GameState, h: Helper) => h.kind === 'golem' && h.body !== 'guardian' && (s.upgrades.includes('embers') || (h.strong ?? 0) >= dayOf(s.tick))
+/** The guardian at the door. A second one waits its turn: two change nothing further. */
+export const guardOf = (s: GameState) => s.world?.helpers.find(h => h.kind === 'golem' && h.body === 'guardian' && h.job === 'guard' && !h.stopped)
+/** Customers in the queue wait this much longer with a guardian about. */
+export const CALM = 1.25
+/** Notes what the guardian saved you, in gold. */
+export function saved(s: GameState, gold: number): void {
+  const g = guardOf(s)
+  if (g) { g.done++; g.worth += Math.max(0, gold) }
+}
 export const SOOTHE = 40
 /** Extra worth of what they make. Practised hands sometimes make something fine. */
 export const craftBonus = (s: GameState, h: Helper) =>
@@ -119,7 +136,7 @@ export const WISHES: Record<string, Wish> = {
   purse: { text: (h, a) => `${h.name} found ${a.sum} gold under a shelf.`, yes: 'Finders keepers: mood +12', no: 'Hand it to me: mood -4', fits: () => true },
 }
 /** The job they are on, or the one they know best. */
-const usual = (h: Helper): Job => (h.job !== 'any' && h.job !== 'rest' ? h.job : (Object.keys(h.soul.xp) as Job[]).reduce((a, b) => (h.soul.xp[b] > h.soul.xp[a] ? b : a)))
+const usual = (h: Helper): Job => (h.job !== 'any' && h.job !== 'rest' && h.job !== 'guard' ? h.job : (Object.keys(h.soul.xp) as Job[]).reduce((a, b) => (h.soul.xp[b] > h.soul.xp[a] ? b : a)))
 /** Something in the storeroom that is a pity to lose, but no disaster. */
 const breakable = (s: GameState) => ITEMS.find(i => inStore(s, i.id) > 0 && s.stock[i.id].avgCost >= 5 && s.stock[i.id].avgCost <= 40)?.id
 export const wishText = (h: Helper) => WISHES[h.soul.ask!.id].text(h, h.soul.ask!)

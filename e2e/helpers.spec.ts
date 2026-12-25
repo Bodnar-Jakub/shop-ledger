@@ -68,7 +68,7 @@ test('hire a goblin in the ledger, and it empties the yard', async () => {
 test('walk to the workshop, craft with timed strikes, and mend a golem', async () => {
   const { data, saved } = folder(s => {
     addStock(s, 'iron', 9, 7); addStock(s, 'leather', 5, 7)
-    applyShop(s, { type: 'buildGolem' })
+    applyShop(s, { type: 'buildGolem', body: 'porter' })
     const g = s.world!.helpers[0]
     applyShop(s, { type: 'setJob', helper: g.id, job: 'rest' })
     for (let i = 0; i < 20; i++) tickShop(s)

@@ -15,7 +15,7 @@ const w = (s: GameState) => s.world!
 const run = (s: GameState, n: number) => { for (let i = 0; i < n; i++) tickShop(s) }
 const ok = (s: GameState, c: ShopCommand) => expect(applyShop(s, c)).toEqual({ ok: true })
 function shop(...ids: string[]): GameState { const s = newShop(7); s.gold = 50_000; s.shop.capacity = 400; for (const id of ids) ok(s, { type: 'upgrade', id }); return s }
-const golem = (s: GameState) => { ok(s, { type: 'buildGolem' }); return w(s).helpers.at(-1)! }
+const golem = (s: GameState) => { ok(s, { type: 'buildGolem', body: 'porter' }); return w(s).helpers.at(-1)! }
 const goblin = (s: GameState) => { ok(s, { type: 'hire', id: w(s).candidates[0].id }); const h = w(s).helpers.at(-1)!; h.error = 0; return h }
 
 test('a resting golem needs no coal', () => {

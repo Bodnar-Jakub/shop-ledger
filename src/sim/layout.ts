@@ -74,6 +74,8 @@ export const RACK_SPOT: Point = [-3.4, -7.6]
 export const TILL_SPOTS: Point[] = [[5.9, 0], [5.9, 1.5], [5.9, 2.3]]
 /** Where golems stand when they have nothing to do: low plinths along the west wall of the workshop, flat enough to step over. */
 export const PLINTHS: Point[] = [[-11.5, -7.1], [-11.5, -6.2], [-11.5, -5.3]]
+/** A fourth golem, with everburning coal, rests beside them. */
+export const BESIDE: Point = [-10.7, -6.2]
 /** Where a guardian stands, just inside the front door and out of the way of whoever comes in. */
 export const GUARD_SPOT: Point = [-0.6, 6.4]
 /** Where helpers wait for work. */

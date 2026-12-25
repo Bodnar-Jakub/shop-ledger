@@ -8,8 +8,8 @@ export const CHOICES: { title: string; pair: [Choice, Choice] }[] = [
     { id: 'bulk', name: 'Bulk contracts', text: 'Orders of 5 or more of one item cost 12% less' },
     { id: 'collector', name: "A collector's name", text: 'A fifth fewer customers come, but they pay 12% more' }] },
   { title: 'Who works for you', pair: [
-    { id: 'cousins', name: 'Goblin cousins', text: 'Room for 2 more helpers, and goblins ask a third less' },
-    { id: 'embers', name: 'Everburning coal', text: 'Golems need no coal, wear down half as fast and work as quickly as goblins. Room for 1 more helper' }] },
+    { id: 'cousins', name: 'Goblin cousins', text: 'Beds for 2 more goblins, and goblins ask a third less' },
+    { id: 'embers', name: 'Everburning coal', text: 'Golems need no coal, wear down half as fast and have a strong day every day: 40% faster. One more plinth' }] },
   { title: 'What you sell', pair: [
     { id: 'mark', name: "A master's mark", text: 'What helpers make is worth 15% more. What you make well is worth 10% more on top' },
     { id: 'partner', name: 'Caravan partner', text: 'Every morning another kind of goods costs 20% less to order' }] },
@@ -31,7 +31,6 @@ export const openChoices = (s: GameState) => madeChoices(s).filter(c => c.open &
 export function gain(s: GameState, id: string): void {
   s.upgrades.push(id)
   if (id === 'cousins') s.world!.slots += 2
-  if (id === 'embers') s.world!.slots += 1
 }
 export function applyChoice(s: GameState, c: ChoiceCommand): Result {
   const i = CHOICES.findIndex(x => x.pair.some(p => p.id === c.id))

@@ -1,5 +1,6 @@
 import { byId, isItem, ITEMS } from './catalog'
 import { NAMES } from './clerks'
+import { guardOf, saved } from './goblins'
 import { post } from './ledger'
 import { log } from './log'
 import { marketPrice } from './market'
@@ -58,6 +59,8 @@ export type ChampionCommand =
 
 export const SLOTS: Record<string, number> = { weapons: 1, armor: 2, potions: 1 }
 const LOSS = 0.3
+/** A guardian sends them off with everything strapped on tight. */
+const lossOf = (s: GameState) => (guardOf(s) ? LOSS / 2 : LOSS)
 export const MAX_CONTACTS = 6
 
 export const gearPower = (id: string) => byId(id).gear?.power ?? (byId(id).category === 'potions' ? Math.round(byId(id).basePrice / 14) + 1 : 0)
@@ -126,10 +129,10 @@ export function forecast(s: GameState, championId: string, missionId: string): F
   const chance = clamp(1 / (1 + Math.exp((t.difficulty - power(c) - (s.upgrades.includes('renown') ? 6 : 0)) / 7)), 0.05, 0.95)
   const lossy = c.gear.filter(g => byId(g).gear)
   const drunk = c.gear.filter(g => !byId(g).gear)
-  const lose = lossy.reduce((a, g) => a + marketPrice(s, g), 0) * LOSS * (1 - chance)
+  const lose = lossy.reduce((a, g) => a + marketPrice(s, g), 0) * lossOf(s) * (1 - chance)
   const used = drunk.reduce((a, g) => a + marketPrice(s, g), 0) + repairCost(s, c)
   const risks = [`Injured for 1 to 3 days if it fails (${Math.round((1 - chance) * 100)}%)`]
-  if (lossy.length) risks.push('Each piece of gear has a 30% chance to be lost if it fails')
+  if (lossy.length) risks.push(`Each piece of gear has a ${Math.round(lossOf(s) * 100)}% chance to be lost if it fails`)
   if (drunk.length) risks.push(`${drunk.map(g => byId(g).name).join(', ')} will be used up`)
   return { chance, days: m.days, cost: m.cost, expectedValue: Math.round(chance * t.reward - m.cost - lose - used), risks }
 }
@@ -172,7 +175,11 @@ export function resolveMission(s: GameState, c: Champion): void {
   for (let i = c.gear.length - 1; i >= 0; i--) {
     const g = c.gear[i]
     const used = !byId(g).gear
-    if (!used && (success || rand(s) >= LOSS)) continue
+    if (!used) {
+      if (success) continue
+      const roll = rand(s)
+      if (roll >= lossOf(s)) { if (roll < LOSS) saved(s, marketPrice(s, g)); continue }
+    }
     post(s, 0, { kind: used ? 'potionUsed' : 'gearLost', item: g, qty: 1, cogs: c.gearCost[i], ref: m.id, note: `${byId(g).name} ${used ? 'used' : 'lost'} by ${c.name}` })
     c.gear.splice(i, 1)
     giveFine(c, g)

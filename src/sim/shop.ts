@@ -11,7 +11,7 @@ import { award } from './feats'
 import { newGame } from './engine'
 import { bought, calm, feel, FOLK, FRIEND, greet, GRUDGE, hash, lookOf, regardOf, regularOf, talked, temperOf, warmth } from './folk'
 import { applyHaggle, type HaggleCommand, say, startHaggle } from './haggle'
-import { SOOTHE, someone } from './goblins'
+import { CALM, guardOf, saved, SOOTHE, someone } from './goblins'
 import { applyHelper, type HelperCommand, nightly, refreshGoblins, tickHelpers } from './helpers'
 import { ASIDE, browseSpot, DOOR, INSIDE, onGround, OUTSIDE, type Point, QUEUE_PLACES } from './layout'
 import { post, rollUp } from './ledger'
@@ -95,7 +95,7 @@ export interface ShopUpgrade { id: string; name: string; text: string; cost: num
 const shelf = (id: string, name: string, cost: number, after?: string): ShopUpgrade =>
   ({ id, name, text: `${SLOTS} more places to show goods, +6 rent a night`, cost, after, effect: s => { s.world!.shelves.push(Array(SLOTS).fill(null)); s.world!.stands.push(newStand()) } })
 const beds = (id: string, name: string, more: number, cost: number, after?: string): ShopUpgrade =>
-  ({ id, name, text: `Room for ${more} more ${more === 1 ? 'helper' : 'helpers'}`, cost, after, effect: s => { s.world!.slots += more } })
+  ({ id, name, text: `Beds for ${more} more ${more === 1 ? 'goblin' : 'goblins'}`, cost, after, effect: s => { s.world!.slots += more } })
 /** These only switch something on, which the rules look up by name. */
 const open = (id: string, name: string, text: string, cost: number, after?: string): ShopUpgrade => ({ id, name, text, cost, after, effect: () => {} })
 export const HELP_UPGRADES: ShopUpgrade[] = [
@@ -104,10 +104,11 @@ export const HELP_UPGRADES: ShopUpgrade[] = [
   open('training', 'Counter training', 'Helpers can serve customers', 190, 'nook'),
   open('workshop', 'Open the workshop', 'Make weapons, armor, potions, food and curios by hand, at the forge and the potion bench. Steel can be ordered', 320, 'supplier1'),
   beds('beds', 'More straw beds', 1, 190, 'nook'),
-  open('tools', 'Helper tools', 'Goblins craft and mend golems, golems craft', 420, 'workshop'),
-  { ...beds('golems', 'Golem plans', 1, 480, 'workshop'), text: 'Build golems, with room for one. Coal can be ordered' },
+  open('tools', 'Helper tools', 'Goblins can craft, and mend golems for a strong day', 420, 'workshop'),
+  open('golems', 'Golem plans', 'Build a golem: a porter, a smith or a guardian. It stands on a plinth and needs no bed. Coal can be ordered', 480, 'workshop'),
+  open('plinth2', 'Second plinth', 'Room for one more golem', 900, 'golems'),
   open('shoes', 'Goblin shoes', 'Goblins walk 20% faster, and run while anyone waits at the counter', 200, 'beds'),
-  open('plating', 'Golem plating', 'Golems wear down 40% slower, and a worn one no longer slows down', 360, 'golems'),
+  open('plating', 'Golem plating', 'Golems walk and work 20% faster, worn or not, and wear down 40% slower', 360, 'golems'),
   beds('loft', 'Sleeping loft', 2, 600, 'beds'),
   open('scout', 'Goblin scout', "Reads the Crooked Coin's prices every morning, and can keep yours just below them", 360, 'nook'),
   open('overseer', "Overseer's bell", 'Helpers can pick their own jobs, in your order of importance', 950, 'training'),
@@ -146,6 +147,7 @@ export const LATE_UPGRADES: ShopUpgrade[] = [
   late(2, beds('bunks', 'Bunkhouse', 2, 1900, 'loft')),
   late(2, open('abacus', 'Counting frames', 'Helpers serve twice as fast, and one customer in four takes something more', 1500, 'training')),
   late(3, { id: 'coach', name: 'Coach stop', text: '130% more customers', cost: 4800, effect: s => { s.world!.fame += 1.3 } }),
+  late(3, open('plinth3', 'Third plinth', 'Room for one more golem', 2600, 'plinth2')),
   late(3, beds('hall', "Goblins' hall", 3, 4000, 'bunks')),
   late(4, open('charter', 'Guild charter', 'Customers pay 10% more', 8000)),
 ]
@@ -244,6 +246,7 @@ function visit(s: GameState): void {
 
 function leave(s: GameState, c: Customer, mood: Customer['mood']): void {
   const queued = c.place
+  if (mood === 'happy' && c.gone && s.tick >= c.gone) saved(s, c.qty * (c.unit - wholesalePrice(s, c.item!)))
   c.state = 'leaving'
   c.mood = mood
   c.place = -1
@@ -340,7 +343,9 @@ function choose(s: GameState, c: Customer): void {
   reserve(s, c.item, c.qty)
   c.state = 'toQueue'
   c.place = place
-  c.until = s.tick + SOLO.patience + randInt(s, 0, 40) + calm(s, c.name) + (someone(s, 'soother') ? SOOTHE : 0)
+  const waits = SOLO.patience + randInt(s, 0, 40) + calm(s, c.name) + (someone(s, 'soother') ? SOOTHE : 0), guarded = guardOf(s)
+  c.until = s.tick + Math.round(waits * (guarded ? CALM : 1))
+  if (guarded) c.gone = s.tick + waits
   walk(s, c, ...(place < 3 ? [[ASIDE[0], QUEUE_PLACES[place][1]] as Point] : []), QUEUE_PLACES[place])
 }
 

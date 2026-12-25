@@ -108,7 +108,7 @@ test('a worn golem at the till never takes E from a waiting customer', () => {
   const s = newShop(3)
   s.gold = 9999
   for (const id of ['nook', 'supplier1', 'workshop', 'golems']) applyShop(s, { type: 'upgrade', id })
-  applyShop(s, { type: 'buildGolem' })
+  applyShop(s, { type: 'buildGolem', body: 'porter' })
   for (let i = 0; i < 5000 && !targets(s).some(t => t.id === 'counter'); i++) tickShop(s)
   const g = s.world!.helpers[0]
   Object.assign(g, { wear: 60, path: [[5.9, 0]], t0: s.tick, t1: s.tick })

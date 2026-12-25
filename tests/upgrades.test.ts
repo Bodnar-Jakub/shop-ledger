@@ -101,7 +101,7 @@ test('a caravan partner makes one kind cheaper each day, and every kind once in 
 test('golems with everburning coal never stop for coal', () => {
   const run = (embers: boolean) => {
     const s = shop(6)
-    buy(s, 'golems'); send(s, { type: 'buildGolem' })
+    buy(s, 'golems'); send(s, { type: 'buildGolem', body: 'porter' })
     if (embers) gain(s, 'embers')
     const g = s.world!.helpers[0]; g.fuel = 1
     for (let i = 0; i < 300; i++) tickShop(s)
@@ -145,7 +145,7 @@ test('shoes, plating and counting frames do something you can see', () => {
   s.world!.customers = [{ place: 0 } as never]
   expect(paceOf(s, h) / slow).toBeCloseTo(1.6)
   s.world!.customers = []
-  const g = shop(); buy(g, 'golems'); send(g, { type: 'buildGolem' })
+  const g = shop(); buy(g, 'golems'); send(g, { type: 'buildGolem', body: 'porter' })
   const golem = g.world!.helpers[0], fresh = paceOf(g, golem)
   golem.wear = 99; expect(paceOf(g, golem)).toBeLessThan(fresh * 0.7)
   buy(g, 'plating'); expect(paceOf(g, golem)).toBeCloseTo(fresh)
