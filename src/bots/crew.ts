@@ -1,24 +1,24 @@
 import { byId, ITEMS } from '../sim/catalog'
-import type { Helper } from '../sim/helpers'
+import { BODY, type Body, type Helper } from '../sim/helpers'
 import { applyShop, atCounter, newShop, sellsToYou, type ShopCommand, tickShop } from '../sim/shop'
 import { DAY } from '../sim/state'
 import { stockValue } from '../sim/stock'
 import type { GameState } from '../sim/types'
 import { helperStats } from '../sim/helpers'
 
-export type Plan = { kind: Helper['kind']; job: Helper['job'] }[]
+export type Plan = { kind: Helper['kind']; job: Helper['job']; body?: Body }[]
 export const g = (job: Helper['job']) => ({ kind: 'goblin' as const, job })
-export const o = (job: Helper['job']) => ({ kind: 'golem' as const, job })
+export const o = (body: Body) => ({ kind: 'golem' as const, job: BODY[body].job, body })
 const SIZES = { small: ['nook', 'training', 'orderbook', 'shelf2', 'supplier1', 'beds'], big: ['nook', 'training', 'orderbook', 'shelf2', 'supplier1', 'beds', 'sign1', 'rack', 'shelf3', 'supplier2', 'sign2', 'shelf4', 'crier', 'workshop', 'golems', 'tools', 'loft'] }
 
 /** Runs a shop of a given size with nobody but its helpers, and returns the profit per day. */
 export function crew(seed: number, size: keyof typeof SIZES, plan: Plan, days = 12, craft = false, hands = false): { s: GameState; perDay: number } {
   const s = newShop(seed), send = (c: ShopCommand) => { const r = applyShop(s, c); if (!r.ok) throw new Error(`${JSON.stringify(c)}: ${r.error}`) }
   s.gold = 100_000
-  for (const id of [...SIZES[size], ...(size === 'small' && plan.some(p => p.kind === 'golem') ? ['workshop', 'golems'] : [])]) send({ type: 'upgrade', id })
+  for (const id of [...SIZES[size], ...(size === 'small' && plan.some(p => p.kind === 'golem') ? ['workshop', 'golems'] : []), ...(plan.filter(p => p.kind === 'golem').length > 1 ? ['plinth2'] : [])]) send({ type: 'upgrade', id })
   s.world!.slots = 9
   for (const p of plan) {
-    if (p.kind === 'golem') send({ type: 'buildGolem' })
+    if (p.kind === 'golem') send({ type: 'buildGolem', body: p.body! })
     else { if (!s.world!.candidates.length) { s.world!.candidates.push(structuredClone(s.world!.helpers.find(h => h.kind === 'goblin')!)); s.world!.candidates[0].id = `extra${s.nextId++}` } send({ type: 'hire', id: s.world!.candidates[0].id }) }
     send({ type: 'setJob', helper: s.world!.helpers.at(-1)!.id, job: p.job })
   }
@@ -53,9 +53,9 @@ if (process.argv[1]?.endsWith('crew.ts')) {
     console.log(size.padEnd(6), name.padEnd(34), String(perDay).padStart(5), 'a day | visitors', l.visitors, 'sales', l.sales, 'none', l.noStock, 'dear', l.tooDear, 'left', l.leftQueue, '|', runs[0].s.world!.helpers.map(h => { const x = helperStats(runs[0].s, h); return `${h.kind[2]}:${h.job} ${Math.round(x.jobs)}j ${Math.round(x.worth)}/${Math.round(x.cost)}` }).join(', '))
   }
   show('small', 'nobody', []); show('small', 'goblin counter', [g('counter')])
-  show('small', '2 goblins', [g('carry'), g('counter')]); show('small', '2 golems', [o('carry'), o('counter')]); show('small', 'golem carry, goblin counter', [o('carry'), g('counter')])
-  show('big', '2 goblins', [g('carry'), g('counter')]); show('big', '2 golems', [o('carry'), o('counter')]); show('big', 'golem carry, goblin counter', [o('carry'), g('counter')]); show('big', 'goblin carry, golem counter', [g('carry'), o('counter')])
-  show('big', '2 carry goblins, 1 counter', [g('carry'), g('carry'), g('counter')]); show('big', '2 golem carry, 1 goblin counter', [o('carry'), o('carry'), g('counter')])
+  show('small', '2 goblins', [g('carry'), g('counter')]); show('small', 'porter, goblin counter', [o('porter'), g('counter')])
+  show('big', '2 goblins', [g('carry'), g('counter')]); show('big', 'porter, goblin counter', [o('porter'), g('counter')]); show('big', '2 goblins and a guardian', [g('carry'), g('counter'), o('guardian')])
+  show('big', '2 carry goblins, 1 counter', [g('carry'), g('carry'), g('counter')]); show('big', '2 goblins and a porter', [g('carry'), g('counter'), o('porter')])
   show('big', '4 goblins and you', [g('carry'), g('counter'), g('craft'), g('carry')], true, true)
-  show('big', '4 goblins crafting', [g('carry'), g('counter'), g('craft'), g('carry')], true); show('big', 'golem crafting', [g('carry'), g('counter'), o('craft'), g('carry'), g('repair')], true)
+  show('big', '3 goblins, craft list', [g('carry'), g('counter'), g('carry')], true); show('big', '4 goblins, 1 crafting', [g('carry'), g('counter'), g('carry'), g('craft')], true); show('big', '3 goblins and a smith', [g('carry'), g('counter'), g('carry'), o('smith')], true)
 }

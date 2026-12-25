@@ -7,9 +7,9 @@ test('with two helpers and the order book the shop runs itself, and pays', () =>
   expect(alone.perDay).toBeLessThan(0)
   expect(crew.runs.filter(r => r.perDay > 20).length).toBeGreaterThanOrEqual(9)
 })
-test('neither goblins nor golems are always better', () => {
-  const goblins = typical('big', [g('carry'), g('counter')]), golems = typical('big', [o('carry'), o('counter')])
-  expect(golems.perDay / goblins.perDay).toBeGreaterThan(0.8)
+test('a porter does the work of a goblin, no better than a little, and costs less a day', () => {
+  const goblins = typical('big', [g('carry'), g('counter')]), golems = typical('big', [o('porter'), g('counter')])
+  expect(golems.perDay / goblins.perDay).toBeGreaterThan(0.9)
   expect(golems.perDay / goblins.perDay).toBeLessThan(1.25)
   const cost = (x: typeof golems) => x.runs[0].s.world!.helpers.reduce((a, h) => a + helperStats(x.runs[0].s, h).cost, 0)
   expect(cost(golems)).toBeLessThan(cost(goblins))

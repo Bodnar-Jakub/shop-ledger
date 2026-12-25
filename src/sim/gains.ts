@@ -2,7 +2,7 @@ import { ITEMS } from './catalog'
 import { effect } from './cellar'
 import { CHOICES, gain } from './choices'
 import { rent, wageOf } from './costs'
-import { jobLocked, JOBS, serveTime, wearOf } from './helpers'
+import { golemPace, jobLocked, JOBS, plinths, serveTime, wearOf } from './helpers'
 import { BULK, DEAL } from './market'
 import { MARK, RECIPES } from './craft'
 import { purses, stallRoom } from './night'
@@ -22,7 +22,8 @@ const MEASURES: { label: string; unit?: Change['unit']; less?: boolean; of(s: Ga
   { label: 'Places on shelves', of: s => s.world!.shelves.flat().length },
   { label: 'Storage', of: s => s.shop.capacity },
   { label: 'Goods you can order', of: s => ITEMS.filter(i => sellsToYou(s, i.id)).length },
-  { label: 'Room for helpers', of: s => s.world!.slots },
+  { label: 'Beds for goblins', of: s => s.world!.slots },
+  { label: 'Plinths for golems', of: plinths },
   { label: 'Jobs to hand out', of: s => JOBS.filter(j => !jobLocked(s, j)).length + (jobLocked(s, 'any') ? 0 : 1) },
   { label: 'Goods you can make', of: s => (has(s, 'workshop') ? RECIPES.length : 0) },
   { label: 'Units in a crate you carry', of: s => s.world!.carry },
@@ -32,7 +33,8 @@ const MEASURES: { label: string; unit?: Change['unit']; less?: boolean; of(s: Ga
   { label: 'With customers waiting', unit: '%', of: s => (has(s, 'shoes') ? 160 : 100) },
   { label: 'A helper serves in', unit: 'min', less: true, of: s => serveTime(s) },
   { label: 'Work until a golem stops', unit: 'days', of: s => Math.round(100 / wearOf(s) / DAY * 10) / 10 },
-  { label: 'Speed of a worn golem', unit: '%', of: s => (has(s, 'plating') ? 100 : 60) },
+  { label: 'Golem speed', unit: '%', of: s => Math.round(golemPace(s) * 100) },
+  { label: 'Speed of a worn golem', unit: '%', of: s => Math.round(golemPace(s) * (has(s, 'plating') ? 100 : 60)) },
   { label: 'Goblin wages a night', less: true, of: s => helpers(s, 'goblin').reduce((a, h) => a + wageOf(s, h), 0) },
   { label: 'Price of a large order', unit: '%', less: true, of: s => (has(s, 'bulk') ? 100 - BULK.off * 100 : 100) },
   { label: 'One kind of goods, every day', unit: '%', less: true, of: s => (has(s, 'partner') ? 100 - DEAL * 100 : 100) },

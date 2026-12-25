@@ -10,7 +10,7 @@ import { COOP, FIRESIDE, HATCH, HATCH_SIDE } from './layout'
 import { spread } from './paths'
 import { dayOf } from './state'
 import { award, featsFit, learnPast, starsKnown, tidyFeats } from './feats'
-import { helpersFit, refreshGoblins } from './helpers'
+import { helpersFit, refreshGoblins, rework } from './helpers'
 import { ensoul } from './goblins'
 import { adopt, townFits } from './news'
 import { relicsFit } from './relics'
@@ -54,6 +54,7 @@ function check(text: string): Loaded {
     Object.assign(w, { ...NEW_WORLD(state.seed, dayOf(state.tick)), ...w })
     for (const c of w.customers) c.fine ??= []
     ensoul(state)
+    rework(w)
     if (!helpersFit(w) || !w.customers.every(c => Array.isArray(c.fine))) return { ok: false, error: 'This save is damaged (helpers).' }
     if (!featsFit(w.feats)) return { ok: false, error: 'This save is damaged (achievements).' }
     if (!trialsFit(w.trials) || !starsFit(w.stars) || !starsKnown(w.stars)) return { ok: false, error: 'This save is damaged (stars).' }

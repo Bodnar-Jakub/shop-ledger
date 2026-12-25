@@ -68,7 +68,7 @@ test('hire a goblin in the ledger, and it empties the yard', async () => {
 test('walk to the workshop, craft with timed strikes, and mend a golem', async () => {
   const { data, saved } = folder(s => {
     addStock(s, 'iron', 9, 7); addStock(s, 'leather', 5, 7)
-    applyShop(s, { type: 'buildGolem' })
+    applyShop(s, { type: 'buildGolem', body: 'porter' })
     const g = s.world!.helpers[0]
     applyShop(s, { type: 'setJob', helper: g.id, job: 'rest' })
     for (let i = 0; i < 20; i++) tickShop(s)
@@ -77,13 +77,12 @@ test('walk to the workshop, craft with timed strikes, and mend a golem', async (
   const { app, page, errors } = await launch(data)
   await page.getByRole('button', { name: /^Continue/ }).click()
   await page.keyboard.press('Digit1')
-  await walkTo(page, [6.3, -1.5], [-0.3, -1.5], [-0.3, -6.4], [-5.2, -6.4])
+  await walkTo(page, [6.3, -1.5], [-0.3, -1.5], [-0.3, -6.4], [-5.2, -6.4], [-10.4, -6.4])
   await faceUntil(page, 'KeyA', /Mend /)
   await page.keyboard.press('KeyE')
   await page.getByRole('button', { name: 'Start' }).click()
   await strikes(page)
   await page.getByRole('dialog', { name: 'Mend' }).waitFor({ state: 'detached' })
-  await walkTo(page, [-5.2, -6.4], [-10.4, -6.4])
   await faceUntil(page, 'KeyD', /Work at the forge/)
   await page.keyboard.press('KeyE')
   await page.getByRole('button', { name: 'Make Dagger' }).click()

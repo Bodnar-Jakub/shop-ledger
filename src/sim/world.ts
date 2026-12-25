@@ -41,6 +41,8 @@ export interface Customer {
   fine: number[]
   haggles: boolean
   haggle: string | null
+  /** When they would have left the queue without a guardian at the door. */
+  gone?: number
   mood: 'none' | 'happy' | 'cross'
   /** The last thing they said out loud, and when. */
   said?: string
@@ -64,7 +66,7 @@ export interface World {
   customers: Customer[]
   helpers: Helper[]
   candidates: Helper[]
-  /** How many helpers there is room for. */
+  /** How many goblins there are beds for. Golems stand on plinths of their own. */
   slots: number
   /** Helpers craft until this many are in stock. */
   crafts: Record<string, number>
@@ -117,7 +119,7 @@ function placed(w: World, id: string): number {
   for (const p of w.crates) if (p.item === id) n += p.qty
   if (w.hands?.item === id) n += w.hands.qty
   if (w.second?.item === id) n += w.second.qty
-  for (const h of w.helpers) if (h.hands?.item === id) n += h.hands.qty
+  for (const h of w.helpers) { if (h.hands?.item === id) n += h.hands.qty; if (h.more) for (const p of h.more) if (p.item === id) n += p.qty }
   return n + shelved(w, id)
 }
 function shelved(w: World, id: string): number {
@@ -143,7 +145,7 @@ export function settle(s: GameState, id: string): void {
   }
   w.shelves.flat().forEach(take)
   w.crates.forEach(take)
-  for (const h of w.helpers) take(h.hands)
+  for (const h of w.helpers) [h.hands, ...(h.more ?? [])].forEach(take)
   take(w.hands)
   take(w.second)
   tidy(w)
@@ -154,5 +156,11 @@ export function tidy(w: World): void {
   if (w.second && w.second.qty <= 0) w.second = null
   if (w.hands && w.hands.qty <= 0) w.hands = null
   if (!w.hands) { w.hands = w.second; w.second = null }
-  for (const h of w.helpers) if (h.hands && h.hands.qty <= 0) h.hands = null
+  for (const h of w.helpers) {
+    if (h.hands && h.hands.qty <= 0) h.hands = null
+    if (!h.more) continue
+    h.more = h.more.filter(p => p.qty > 0)
+    h.hands ??= h.more.shift() ?? null
+    if (!h.more.length) delete h.more
+  }
 }

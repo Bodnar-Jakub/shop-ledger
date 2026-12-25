@@ -10,6 +10,8 @@ import { inStore } from '../sim/world'
 import { gold, name, sign, signed } from './format'
 import { Kinds } from './Kinds'
 import { Only } from './Trades'
+import { isStrong } from '../sim/goblins'
+import { bodyOf, LIGHT } from '../sim/helpers'
 import { beginStrikes, close, endStrikes, hear, send, setSpeed, ui, useUi } from './store'
 
 const STRIKES = 3
@@ -97,6 +99,6 @@ export function Mend({ s, id }: { s: GameState; id: string }) {
   if (!g) return null
   return <div class="menu" role="dialog" aria-label="Mend"><h3>Mend {g.name}</h3>
     {on ? <Timing verb="Tap" done={skill => { if (send({ type: 'mend', helper: id, skill })) close(); else { endStrikes(); setOn(false) } }} />
-      : <><p>{Math.round(g.wear)}% worn. Golems slow down above 50% and stop at 100%. Parts cost {PARTS_COST} gold, and good timing mends more.</p><button class="primary" disabled={s.gold < PARTS_COST} onClick={() => setOn(true)}>Start</button></>}
+      : <><p>{Math.round(g.wear)}% worn. {bodyOf(g) === 'guardian' ? 'It stops at 100%.' : s.upgrades.includes('embers') ? 'It is strong every day.' : isStrong(s, g) ? 'It is strong today.' : 'Mend it and it walks and works 40% faster until the day turns.'} Parts cost {PARTS_COST} gold, and good timing mends more. Once {LIGHT}% worn it also mends itself at night.</p><button class="primary" disabled={s.gold < PARTS_COST} onClick={() => setOn(true)}>Start</button></>}
     <button onClick={close}>Close</button></div>
 }

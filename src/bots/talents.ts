@@ -10,10 +10,10 @@ const seed = +process.argv[2]
 const { s: base } = solo(seed, 55, { haggles: true, slow: 5, hires: true, feeds: true, deals: true, hero: true, far: true })
 const w0 = base.world!
 base.gold = 60_000
-for (const id of ['training', 'supplier1', 'workshop', 'tools', 'golems', 'orderbook', 'overseer', 'beds', 'loft', 'rack', 'vault']) applyShop(base, { type: 'upgrade', id })
+for (const id of ['training', 'supplier1', 'workshop', 'tools', 'golems', 'plinth2', 'orderbook', 'overseer', 'beds', 'loft', 'rack', 'vault']) applyShop(base, { type: 'upgrade', id })
 if (w0.hands) applyShop(base, { type: 'stow' })
 w0.helpers = w0.helpers.filter(h => h.kind === 'goblin').slice(0, 4)
-applyShop(base, { type: 'buildGolem' }); applyShop(base, { type: 'buildGolem' })
+applyShop(base, { type: 'buildGolem', body: 'porter' }); applyShop(base, { type: 'buildGolem', body: 'smith' })
 ;(['carry', 'counter', 'craft', 'repair'] as const).forEach((job, i) => { const h = w0.helpers[i]; h.job = job; h.quirk = 'none'; h.load = 5; h.speed = 1.75; h.error = 0.03; h.soul.talents = []; h.soul.xp = { carry: 0, counter: 0, craft: 0, repair: 0 }; h.soul.xp[job] = 1300 })
 for (const item of rich(base, w0.shelves.length * 6)) applyShop(base, { type: 'setRestock', item, target: byId(item).basePrice < 40 ? 10 : 5, maxPrice: byId(item).basePrice * 2 })
 const crafts = RECIPES.filter(r => r.basePrice < 200).slice(0, 6)

@@ -5,7 +5,7 @@ import { RELICS, relicsFit } from '../sim/relics'
 import { CORES, PERKS, tierId } from '../sim/stars'
 import { RECIPES } from '../sim/craft'
 import { MEALS, openTalents, TALENTS, wishText } from '../sim/goblins'
-import { JOBS } from '../sim/helpers'
+import { bedsUsed, BODIES, golemsOf, JOBS, plinths } from '../sim/helpers'
 import { deserialize, serialize } from '../sim/save'
 import { ALL_UPGRADES, applyShop, newShop, tickShop } from '../sim/shop'
 import { addStock, units } from '../sim/stock'
@@ -24,7 +24,7 @@ for (let seed = a; seed < b; seed++) {
     if (rnd() < 0.05) {
       const w = s.world!, h = of(w.helpers)?.id ?? 'x', c: any = of([
         { type: 'talent', helper: h, id: of(TALENTS.flatMap(x => x.pair)).id }, { type: 'answer', helper: h, yes: rnd() < 0.5 }, { type: 'bonus', helper: h }, { type: 'setMeals', meals: of(MEALS) }, { type: 'setTurns', on: rnd() < 0.5 },
-        { type: 'setJob', helper: h, job: of([...JOBS, 'any', 'rest']) }, { type: 'setJob', helper: h, job: of(JOBS) }, { type: 'hire', id: of(w.candidates)?.id ?? 'x' }, { type: 'buildGolem' }, rnd() < 0.1 ? { type: 'dismiss', helper: h } : { type: 'serve' }, { type: 'setCraft', item: of(RECIPES).id, target: Math.floor(rnd() * 9) },
+        { type: 'setJob', helper: h, job: of([...JOBS, 'any', 'rest']) }, { type: 'setJob', helper: h, job: of(JOBS) }, { type: 'hire', id: of(w.candidates)?.id ?? 'x' }, { type: 'buildGolem', body: of(BODIES) }, rnd() < 0.1 ? { type: 'dismiss', helper: h } : { type: 'serve' }, { type: 'setCraft', item: of(RECIPES).id, target: Math.floor(rnd() * 9) },
         { type: 'setHidden', item: of(ITEMS).id, hidden: rnd() < 0.3 }, { type: 'collect', id: of(FEATS).id }, { type: 'collectAll' }, { type: 'showRelic', place: Math.floor(rnd() * 6), id: rnd() < 0.3 ? null : of(RELICS).id }, { type: 'showRelic', place: Math.floor(rnd() * 5), id: of(Object.keys(w.relics.owned)) ?? null }, { type: 'buyPlace' }, { type: 'seenRelics' }, { type: 'buyPerk', id: of(PERKS).id }, { type: 'dropPerk', id: of(PERKS).id }, { type: 'setShowcase', item: rnd() < 0.2 ? null : of(ITEMS).id }, { type: 'handBack' }, { type: 'buyOut' }, { type: 'feed' }, { type: 'takeStore', item: of(ITEMS).id }, { type: 'stow' }, { type: 'order', item: of(ITEMS).id, qty: 1 + Math.floor(rnd() * 9) }])
       const ask = w.helpers.find(x => x.id === h)?.soul.ask?.id
       const before = serialize(s)
@@ -48,7 +48,7 @@ for (let seed = a; seed < b; seed++) {
       openTalents(h)
     }
     if (!relicsFit(w.relics)) flag('relics', JSON.stringify(w.relics).slice(0, 200))
-    if (w.helpers.length > w.slots) flag('too many helpers', `${w.helpers.length}/${w.slots}`)
+    if (bedsUsed(s) > w.slots || golemsOf(s).length > plinths(s)) flag('too many helpers', `${bedsUsed(s)}/${w.slots}, ${golemsOf(s).length}/${plinths(s)}`)
     if (w.helpers.filter(h => h.soul.ask).length > 1) flag('two wishes', '')
     if (new Set(w.helpers.map(h => h.name)).size !== w.helpers.length) flag('same name twice', w.helpers.map(h => h.name).join())
     if (t % 720 === 0) {

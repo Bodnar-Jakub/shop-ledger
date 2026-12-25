@@ -5,7 +5,7 @@ import type { GameState } from './types'
 /** A sensible order to grow in. Players are free to ignore it. */
 const ORDER = [
   'basket', 'shelf2', 'supplier1', 'nook', 'sign1', 'board', 'training', 'champion', 'orderbook', 'debt', 'rack', 'shelf3', 'beds', 'scout', 'workshop', 'chute', 'supplier2', 'lamps', 'boots', 'sign2', 'debt', 'tools', 'runner', 'golems', 'loft', 'vault', 'shelf4',
-  'standing', 'crier', 'cases', 'abacus', 'debt', 'shoes', 'plating', 'champion2', 'overseer', 'coach', 'bunks', 'debt', 'champion3', 'hall', 'debt', 'charter',
+  'standing', 'crier', 'cases', 'abacus', 'debt', 'shoes', 'plating', 'champion2', 'overseer', 'plinth2', 'coach', 'bunks', 'debt', 'champion3', 'plinth3', 'hall', 'debt', 'charter',
 ]
 /** The next thing worth saving for, or nothing once everything is done. */
 export function advice(s: GameState): { id: string; name: string; cost: number } | null {

@@ -1,5 +1,6 @@
 import { byId, isItem, ITEMS } from './catalog'
 import { NAMES } from './clerks'
+import { guardOf, saved } from './goblins'
 import { post } from './ledger'
 import { log } from './log'
 import { marketPrice } from './market'
@@ -60,8 +61,8 @@ export type ChampionCommand =
   | { type: 'chooseMission'; mission: string; option: number }
 
 export const SLOTS: Record<string, number> = { weapons: 1, armor: 2, potions: 1 }
-/** Chance to lose each piece of gear on a failed mission. */
-const lossOf = (s: GameState) => 0.3 - perk(s.world, 'straps')
+/** Chance to lose each piece of gear on a failed mission. A guardian sends them off with everything strapped on tight. */
+const unguarded = (s: GameState) => 0.3 - perk(s.world, 'straps'), lossOf = (s: GameState) => unguarded(s) * (guardOf(s) ? 0.5 : 1)
 /** Long odds can pay a little more. */
 const DANGER = 0.4
 const danger = (s: GameState, chance: number) => (chance < DANGER ? 1 + perk(s.world, 'danger') : 1)
@@ -197,7 +198,11 @@ export function resolveMission(s: GameState, c: Champion): void {
   for (let i = c.gear.length - 1; i >= 0; i--) {
     const g = c.gear[i]
     const used = !byId(g).gear
-    if (!used && (success || rand(s) >= lossOf(s))) continue
+    if (!used) {
+      if (success) continue
+      const roll = rand(s)
+      if (roll >= lossOf(s)) { if (roll < unguarded(s)) saved(s, marketPrice(s, g)); continue }
+    }
     post(s, 0, { kind: used ? 'potionUsed' : 'gearLost', item: g, qty: 1, cogs: c.gearCost[i], ref: m.id, note: `${byId(g).name} ${used ? 'used' : 'lost'} by ${c.name}` })
     c.gear.splice(i, 1)
     giveFine(c, g)
