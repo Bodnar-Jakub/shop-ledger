@@ -2,7 +2,8 @@ import { useEffect, useState } from 'preact/hooks'
 import { deserialize, serialize } from '../sim/save'
 import { tell } from '../sim/cellar'
 import { applyShop, newShop, type ShopCommand, tickShop } from '../sim/shop'
-import { FEATS } from '../sim/feats'
+import { nameOf } from '../sim/feats'
+import { relicOf } from '../sim/relics'
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import type { Act } from '../three/targets'
@@ -33,10 +34,10 @@ const saves: Saves = (window as unknown as { saves?: Saves }).saves ?? browserSa
 
 /** An eight-minute day at normal speed. */
 const TICKS_PER_SECOND = 1.5
-export const SCREENS = ['Goods', 'Prices', 'Helpers', 'Upgrades', 'Market', 'Reports', 'Deals', 'Champion', 'Cellar', 'Settings', 'Achievements', 'Shelves'] as const
+export const SCREENS = ['Goods', 'Prices', 'Helpers', 'Upgrades', 'Market', 'Reports', 'Deals', 'Champion', 'Cellar', 'Settings', 'Achievements', 'Shelves', 'Relics'] as const
 /** The key that opens each page, as printed and as pressed. */
-export const PAGE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=']
-const PAGE_CODES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `Digit${n}`).concat('Minus', 'Equal')
+export const PAGE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '[']
+const PAGE_CODES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `Digit${n}`).concat('Minus', 'Equal', 'BracketLeft')
 export const pageFor = (code: string): Screen | undefined => SCREENS[PAGE_CODES.indexOf(code)]
 export type Screen = (typeof SCREENS)[number]
 export type Panel = { kind: 'ledger' } | { kind: 'haggle' } | { kind: 'shelf'; shelf: number } | { kind: 'rack' } | { kind: 'forge' } | { kind: 'bench' } | { kind: 'mend' | 'goblin'; helper: string } | { kind: 'rival' } | { kind: 'stall'; stall: number } | { kind: 'night' } | { kind: 'nightover' }
@@ -93,17 +94,22 @@ let ears: Ears | null = null
 let paidUpTo = 0
 /** Achievements already announced. */
 let earned = 0
-const SALES = new Set(['sale', 'haggle'])
+/** Levels of all relics found, to notice a new one. */
+let relics = 0
+const SALES = new Set(['sale', 'haggle', 'relic'])
 function hearGame(s: GameState): void {
   const now = listen(s)
   if (ears) for (const x of heard(ears, now)) hear(x)
   const got = Object.keys(s.world!.feats)
-  if (ears && got.length > earned) { notify(`Achievement: ${got.slice(earned).map(id => FEATS.find(f => f.id === id)?.name).join(', ')}`, 'good'); hear('milestone') }
+  if (ears && got.length > earned) { notify(`Achievement: ${got.slice(earned).map(nameOf).join(', ')}`, 'good'); hear('milestone') }
   earned = got.length
+  const all = Object.values(s.world!.relics.owned).reduce((a, n) => a + n, 0)
+  if (ears && all > relics && s.world!.relics.fresh.length) { notify(`Relic found: ${relicOf(s.world!.relics.fresh.at(-1)!)!.name}`, 'good'); hear('milestone') }
+  relics = all
   if (ears && paidUpTo <= s.ledger.length) {
-    const made = s.ledger.slice(paidUpTo).reduce((a, e) => a + (SALES.has(e.cause.kind) ? e.amount : 0), 0)
+    const made = s.ledger.slice(paidUpTo).reduce((a, e) => a + (SALES.has(e.cause.kind) && e.cause.ref !== 'night' ? e.amount : 0), 0)
     if (made) view.current?.earned(made)
-    const sold = s.ledger.slice(paidUpTo).reduce((a, e) => a + (e.cause.kind === 'night' ? e.amount : 0), 0)
+    const sold = s.ledger.slice(paidUpTo).reduce((a, e) => a + (e.cause.kind === 'night' || (e.cause.kind === 'relic' && e.cause.ref === 'night') ? e.amount : 0), 0)
     if (sold) view.current?.earned(sold, [NIGHT_STALL[0] - 0.4, NIGHT_STALL[1]])
   }
   paidUpTo = s.ledger.length

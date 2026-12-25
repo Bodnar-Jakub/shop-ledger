@@ -180,3 +180,23 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 .wish { display: grid; gap: 7px; padding: 9px; border: 1px solid var(--gold); border-radius: 6px; } .wish p { margin: 0; } .wish > button { text-align: left; white-space: normal; } .goblins .card, .menu.goblin, .wish { grid-template-columns: minmax(0, 1fr); } .wish button small { display: block; color: var(--dim); }
 .skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .skills li { display: grid; grid-template-columns: 1fr 20px 110px; gap: 8px; align-items: center; } .skills .bar i { display: block; height: 100%; background: var(--gold); }
 .talent { margin: 0; } .talent small { display: block; color: var(--dim); } .row.mood { justify-content: space-between; align-items: center; }
+.starbar .row { margin-left: auto; } .starcount { color: var(--gold); letter-spacing: 1px; white-space: nowrap; }
+.rewards { flex: none; border-color: var(--gold); } .rewards h3 .primary { float: right; font: 700 15px var(--body); } .rewards ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px 18px; max-height: 190px; overflow-y: auto; }
+.rewards li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; } .rewards li small { display: block; }
+.coreline { display: grid; gap: 5px; padding: 9px; border: 1px solid #6b4f2e; border-radius: 6px; background: #1a1410; } .coreline p:first-child { display: flex; gap: 9px; align-items: center; } .coreline p:first-child small { margin-left: auto; } .coreline .bar { width: 100%; }
+.pips { display: inline-flex; gap: 3px; } .pips i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--gold); } .pips .won { background: color-mix(in srgb, var(--gold) 40%, transparent); } .pips .on { background: var(--gold); }
+.perks { display: grid; gap: 4px; } .perks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 0; } .perks li small { display: block; } .perks li .lv { display: inline; } .perkbuttons { display: grid; gap: 4px; } .showpick { display: grid; gap: 2px; margin-top: 4px; justify-items: start; }
+.worth { display: grid; gap: 3px; justify-items: end; }
+.tabcount { font-style: normal; margin-left: 5px; font-size: 11px; font-weight: 650; padding: 0 6px; border-radius: 9px; background: var(--gold); color: #1c1207; } .tabs .on .tabcount { background: #1c1207; color: var(--gold); }
+
+.relics { display: grid; gap: 12px; align-content: start; }
+.case { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; list-style: none; margin: 8px 0; padding: 0; }
+.case li { display: grid; gap: 7px; justify-items: center; align-content: center; text-align: center; min-height: 170px; padding: 10px; border: 1px dashed #6b4f2e; border-radius: 8px; background: #1a1410; }
+.case li.full { border-style: solid; border-color: var(--gold); align-content: start; } .case li button { justify-self: center; }
+.meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 10px 0 4px; } .meters dt { color: var(--gold); font-weight: 650; } .meters dd { margin: 2px 0 0; font-size: 13px; opacity: .8; }
+.collection { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; list-style: none; margin: 8px 0; padding: 0; }
+.collection li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 11px; align-items: center; padding: 9px; border: 1px solid var(--line); border-radius: 7px; } .collection li small { display: block; } .collection li.picked { border-color: var(--gold); }
+.relics .pips { display: inline-flex; gap: 4px; } .relics .pips i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--gold); } .relics .pips i.on { background: var(--gold); }
+.earnings { columns: 3 220px; list-style: none; margin: 6px 0; padding: 0; } .earnings li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 12px 2px 0; }
+.shrine { position: relative; display: inline-block; flex: none; filter: drop-shadow(0 3px 5px #000a); } .shrine img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shrine img.relic { left: 20%; top: 31%; width: 60%; height: 48%; object-fit: contain; filter: drop-shadow(0 3px 3px #000b); } .case li.full .shrine { margin-top: 4px; }

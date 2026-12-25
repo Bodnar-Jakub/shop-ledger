@@ -36,7 +36,7 @@ test('sales still count after the ledger is folded into daily totals', () => {
   for (let i = 0; i < 99; i++) post(s, 5, { kind: 'sale', item: 'bread', note: '' })
   s.totals.push({ day: 1, kind: 'sale', item: 'cheese', amount: 5, cogs: 1, count: 1 })
   award(s)
-  expect(got(s)).toContain('sales2')
+  expect(got(s)).toContain('core-trade-1')
   expect(standings(s).find(x => x.feat.id === 'kinds1')!.now).toBe(2)
 })
 test('they are earned while playing, and come at a steady pace', () => {
@@ -53,12 +53,16 @@ test('they are earned while playing, and come at a steady pace', () => {
 test('an older save is given what it had done, quietly, and a damaged list is refused', () => {
   const { s } = solo(5, 15, { haggles: true })
   const old = JSON.parse(serialize(s))
-  delete old.world.feats
+  delete old.world.trials; delete old.world.stars
+  old.world.feats = { sales1: 4, gold1: 9 }
+  Object.assign(old.champions, [{ id: 'c1', name: 'Mira', level: 3, wins: 2, status: 'ready', until: 0, gear: [], gearCost: [] }])
   const r = deserialize(JSON.stringify(old))
   if (!r.ok) throw new Error(r.error)
-  expect(got(r.state)).toContain('sales1')
+  expect(got(r.state)).toEqual(expect.arrayContaining(['gold1', 'core-trade-1', 'core-cellar-1']))
+  expect(got(r.state)).not.toContain('sales1')
+  expect(r.state.world!.trials).toMatchObject({ won: 8, today: { whole: false } })
   expect(r.state.log.length).toBe(s.log.length)
-  for (const feats of [[], null, { sales1: 'x' }]) expect(deserialize(JSON.stringify({ ...old, world: { ...old.world, feats } })).ok).toBe(false)
+  for (const feats of [[], null, { gold1: 'x' }]) expect(deserialize(JSON.stringify({ ...old, world: { ...old.world, feats } })).ok).toBe(false)
 })
 test('few find the first prices too high, and prices matter more later', () => {
   let came = 0, dear = 0

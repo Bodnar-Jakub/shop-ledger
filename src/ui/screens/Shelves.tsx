@@ -1,7 +1,7 @@
 import { Pic } from '../Pic'
 import { ITEMS } from '../../sim/catalog'
 import { sellsToYou } from '../../sim/shop'
-import { holds, KINDS, misplaced, planned, REFIT_COST, SHOWN, SLOTS, type Stand, STANDS, takes, WIDE, WIDEN_COST } from '../../sim/stands'
+import { holds, KINDS, misplaced, planned, REFIT_COST, shownBy, SLOTS, type Stand, STANDS, takes, WIDE, WIDEN_COST } from '../../sim/stands'
 import type { GameState } from '../../sim/types'
 import { inStore } from '../../sim/world'
 import { NumberField } from '../fields'
@@ -31,7 +31,7 @@ function Place({ s, shelf, slot }: { s: GameState; shelf: number; slot: number }
 export function Shelves({ s }: { s: GameState }) {
   const w = s.world!
   return <>
-    <p class="hint">Choose what belongs in a place. It stays free for those goods, and helpers who carry refill it once half is gone. Furniture made for one kind of goods takes only that kind, holds {holds({ kind: 'case', plan: [] })} in a place instead of {holds({ kind: 'plain', plan: [] })}, and customers accept about {percent(SHOWN - 1)} more for what stands there. It costs {gold(REFIT_COST)}, and a plain shelf nothing. Goods that no longer fit go to the storeroom.</p>
+    <p class="hint">Choose what belongs in a place. It stays free for those goods, and helpers who carry refill it once half is gone. Furniture made for one kind of goods takes only that kind, holds {holds({ kind: 'case', plan: [] })} in a place instead of {holds({ kind: 'plain', plan: [] })}, and customers accept about {percent(shownBy(w) - 1)} more for what stands there. It costs {gold(REFIT_COST)}, and a plain shelf nothing. Goods that no longer fit go to the storeroom.</p>
     <div class="cards">{w.shelves.map((slots, i) => { const st = w.stands[i]
       return <section key={i} class="card" aria-label={`Shelf ${i + 1}`}><h3>Shelf {i + 1} <small>{STANDS[st.kind].name}</small></h3>
         <ol class={`places ${slots.length > SLOTS ? 'wide' : ''}`}>{seen(slots.length).map(k => <Place key={k} s={s} shelf={i} slot={k} />)}</ol>
