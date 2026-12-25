@@ -36,9 +36,10 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 | Branch | Version | What it is |
 | --- | --- | --- |
-| `main` | 2.15.1 | The 3D game, as the owner approved it for GitHub |
-| `rename` | 2.15.1 | The same as `main` |
-| `claude/cool-faraday-jg5viu` | 2.19.1 | Seasons, reworked golems, the tavern look, visible upgrades, and everything of `claude/gallant-bell-av1444`, waiting for the owner's yes before `main` |
+| `main` | 2.19.1 | The 3D game, as the owner approved it for GitHub |
+| `claude/cool-faraday-jg5viu` | 2.19.1 | The same as `main` |
+| `claude/gallant-bell-av1444` | 2.18.0 | Stars, late game and economy, all of it in `main` since 2.18.1. Do not build on it |
+| `rename` | 2.15.1 | An old copy of `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -62,7 +63,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.14.1**: more storage from the two storage upgrades. The owner asked for a bit more late in the game; the numbers were our choice.
 - **2.15.0**: goblins learn by working, pick talents, have a mood and ask for things (`src/sim/goblins.ts`). The owner chose these four from six ideas; the numbers were our choice. Left out: friends and rivals among goblins, and errands outside the shop.
 - **2.15.1**: what hard testing the goblins turned up: talents that earned nothing or lost money, a wish that never came, cards that ran out of their frame. The owner asked for the hard testing.
-- Two sessions worked side by side from 2.15.1, so 2.16.0 to 2.18.0 exist twice. The first three below are the look, on `claude/cool-faraday-jg5viu`; the next five are the rules, on `claude/gallant-bell-av1444`. 2.18.1 joins them. **Look at all branches before starting, not only `main`.**
+- Two sessions worked side by side from 2.15.1, so 2.16.0 to 2.18.0 exist twice. The first three below are the look, on `claude/cool-faraday-jg5viu`; the next five are the rules, on `claude/gallant-bell-av1444`. 2.18.1 joins them. **Look at all branches before starting, not only `main`.** Both lines came together on `main` with 2.19.1.
 - **2.16.0**: a new look for the whole interface: planks, timber frames with iron corners, parchment notes, brass buttons, medieval fonts. The owner asked for medieval, castle, tavern, wooden, was shown three samples on the real screens (tavern, castle, merchant's book) and chose the tavern. No feature, figure or rule changed.
 - **2.17.0**: the 3D world wears the tavern look too: the new fonts on signs, price boards and rising gold, speech on parchment, patience bars framed in wood and brass. The owner chose this and "upgrades you can see" from a list of ten ideas, and approved the plan.
 - **2.18.0**: upgrades you can see. Fifteen of them now change the shop or the street. A new game starts plainer: a bare board over the door and unlit street lamps, which the owner agreed to. No price, effect or rule changed.
@@ -206,14 +207,17 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 
 ## Open
 
-- **Waiting on the owner**: whether text is large enough and the new headings easy to read on their 1440p screen.
-- **The late game**: the owner found that after the third debt payment nearly everything could be bought and nothing was left to optimize. Relics are the first answer. Ideas they turned down: customer groups with standards, prices that react to sales, scarce shelf space, big contracts, a second shop, investments, growing costs, a late rival, seasons.
+- **Waiting on the owner**: whether the calmer wood and the earlier fonts of 2.19.1 are the middle ground they meant.
+- **Is it too easy?** The owner paid the last debt by day 53, sooner than every automated player (day 64 to 77). It is not known whether that game had the old debt of 60,500 or the 86,400 of new games. If a new game goes as fast, a harder setting was suggested to them.
+- **Waiting on the owner**: whether golems are now worth building. In late shops a smith earned nothing that could be measured when goblins already craft.
+- The stalls of the night market get no snow in winter, and there may be a short hitch when the season changes.
+- **The late game**: the owner found that after the third debt payment nearly everything could be bought and nothing was left to optimize. Relics are the first answer. Ideas they turned down: customer groups with standards, prices that react to sales, scarce shelf space, big contracts, a second shop, investments, growing costs, a late rival. They turned seasons down as well at first, and then asked for them (2.19.0).
 - **Gold still piles up at the very end.** The best automated player has bought everything about day 93 to 100 and then earns some 10,000 a day with nothing to spend it on. Balancing cannot change that; it needs something new to do.
 - A guess at the limit from how far the offer moves hits it 4 times in 10, so Mind reader is easier than its three stars suggest.
 - **Waiting on the owner**: whether moods and wishes stay fun over a long game, and whether goblins learn at the right pace.
 - **Waiting on the owner**: whether 500 storage is enough late in the game, and whether the campaign now feels too short.
 - **Waiting on the owner**: whether one gift of each pair always looks like the obvious pick, and whether the night market is worth the trip early on.
-- Tuner and Winder, the two level 5 mending talents, add almost no gold. Pack mule and Runner were raised once more after the last measurement.
+- The four mending talents were rewritten for the golems of 2.19.0 and have not been measured since. Pack mule and Runner were raised once more after the last measurement.
 - Ideas offered and not chosen: late upgrades that can be bought again, goblin friends and rivals, goblin errands.
 - **Waiting on the owner**: whether the new Prices page is easier, and whether "Would pay it" tells too much.
 - **Waiting on the owner**: whether the haggle window in the middle suits them, as it covers the customer.

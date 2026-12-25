@@ -4,11 +4,14 @@ A dark little fantasy shop you run on foot, in third person. You inherit the sho
 
 - **Run the shop by hand.** Order goods, carry them in, fill the shelves, serve and haggle. There are 60 kinds of goods.
 - **Order from the ledger.** The Goods page shows a picture of everything, what you have, what it costs and what you would earn, with buttons to order 1, 5 or 10. It points out what is running low.
-- **Hand jobs over.** Goblins and golems take on the work you give them, and a workshop lets you craft fine goods yourself from 40 recipes.
+- **Hand jobs over.** Goblins take on the work you give them, and a workshop lets you craft fine goods yourself from 40 recipes.
+- **Build golems.** A porter makes orders cheaper and carries 30 goods at once, a smith works through the night, and a guardian draws customers and keeps the queue calm. They stand on plinths and need no bed.
 - **Raise your goblins.** They get better at the work they do, learn talents you choose, have moods, and now and then want something from you. Feed them and give them days off, or they leave.
 - **Plan the shelves.** Choose what goes in each place, make shelves longer, or rebuild them as furniture for one kind of goods.
 - **Know your customers.** Eighty townspeople of seven classes shop for their own things and remember how you treat them. The finest goods sell only to those who can use them.
 - **Listen to the town.** News, heard a day ahead, moves prices and crowds.
+- **Plan for the seasons.** Each lasts ten days and changes prices, customers and the look of the street. The crier warns you two days before.
+- **Earn stars.** Achievements give stars to spend on small perks, which you can take back.
 - **Beat the rival.** A shop down the street undercuts you and takes your regulars. Read their prices, answer them, or buy them out. Three market stalls sell a bargain each day.
 - **Sell at the night market.** Every seventh evening strangers fill the street. Rent a stall, choose 20 goods to bring and sell fast at higher prices, then try to beat your best night.
 - **Choose your way.** Each debt milestone lets you keep one of two gifts, such as bulk contracts or fewer, richer customers. The other is gone for that game.
@@ -24,7 +27,7 @@ The original 2D game is on the `build-game` branch. The two keep separate saves.
 - **Windows:** unzip the file and run `Shop Ledger.exe`. The app is not signed, so Windows may show a SmartScreen warning. Choose "More info", then "Run anyway".
 - **Linux:** make the AppImage executable and run it. If it reports a sandbox error, start it with `--no-sandbox`.
 
-It has been tested on Linux with software drawing only. The Windows version is built from the same code but has not been run.
+It has been tested on Linux with software drawing only. The Windows version is built from the same code. It is played, but the tests have never run on it.
 
 ## Controls
 
@@ -37,7 +40,7 @@ It has been tested on Linux with software drawing only. The Windows version is b
 | Q | Put down what you carry |
 | X | Switch between two crates, once you have good boots |
 | Tab | Open or close the ledger. Closing it, or any window, starts time again |
-| 1 to 9, 0, -, = | Switch pages while the ledger is open |
+| 1 to 9, 0, -, =, [ | Switch pages while the ledger is open |
 | Space | Stop or start time |
 | 1, 2, 3 | Time at 1x, 2x or 4x while walking |
 | F11 | Full screen |
@@ -63,6 +66,8 @@ npx tsx src/bots/solo.ts   # how a solo player fares
 npx tsx src/bots/crew.ts   # how shops run by helpers fare
 npx tsx src/bots/fuzz.ts 0 6      # play six shops at random and list broken rules
 npx tsx src/bots/talents.ts 920   # what each goblin talent earns in one shop
+npx tsx src/bots/golems.ts middle 1 13          # what each golem earns
+npx tsx src/bots/economy.ts full,casual 101 6 120   # whole games, start to finish
 ```
 
 `src/sim` holds the rules (`shop.ts`, `world.ts` and `layout.ts` are the 3D shop), `src/three` draws the world, `src/ui` is the interface (`style.css` places things, `tavern.css` says what they are made of) and `electron` the window and save files. [docs/HANDOFF.md](docs/HANDOFF.md) says how to test and package a version, and what is easy to break.

@@ -31,6 +31,25 @@ What changed, and why:
 
 Relics in the end, as a share of sales income: five at random add 16% at level 1 and 29% at level 3 in the middle. The best five out of 15 found add about 41%, out of 30 about 49%. A search through all of them at level 3 found 145 to 203% in three shops. A fourth gave 295%, which is too much: but the measurement was at fault there. It kept something up for six days that lasts one.
 
+### Seasons and golems (2.19.0)
+
+Sixteen pairs of the same game, 80 days each, with and without seasons (golems had not been changed in either).
+
+| Player | Profit without | Profit with | Last debt it paid by day 80, without and with |
+| --- | --- | --- | --- |
+| Good, 8 games | 206,800 | 185,100 | day 74 and 76 (fifth, in 6 and 5 of the 8 games) |
+| Casual, 8 games | 119,700 | 124,300 | day 70 and 69 (fourth) |
+
+Single games differed by up to 40% either way, so neither difference means much. Nobody went bankrupt.
+
+What a golem adds to a day's profit in the same shop. The middle shop has two goblins and a craft list and earns about 350 a day; the late one earns about 2,000.
+
+| | Price | Middle shop | Late shop, 6 games |
+| --- | --- | --- | --- |
+| Porter | 320 | 35 to 45, or 165 when it frees a goblin to craft | about 50, within chance |
+| Smith | 700 | 115 to 140 | nothing measurable |
+| Guardian | 400 | about 30 | about 300 |
+
 ## The 2D game (1.0.0)
 
 500 simulated games per style on seeds not used for tuning, version 1.0.0. Reproduce with `npm run balance -- --games 500 --seed 200000`.
