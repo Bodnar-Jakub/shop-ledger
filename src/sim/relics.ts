@@ -11,47 +11,47 @@ export interface Relic { id: string; name: string; /** At each level. */ by: [nu
 const pc = (x: number) => `${Math.round(x * 1000) / 10}%`
 const relic = (id: string, name: string, by: Relic['by'], text: Relic['text']): Relic => ({ id, name, by, text })
 
-export const MARKS = 10, RING = 0.25, EMBER = 0.1, MOST_EMBERS = 60, LEVELS = 3
+export const MARKS = 10, FEWEST = 5, RING = 0.25, EMBER = 0.1, MOST_EMBERS = 60, LEVELS = 3
 const BELL = 0.15, IDOL = 0.12, MISFORTUNE = 15, FEW = 8, WORTH = 30, POOR = 2000, BURN = 5
 export const RELICS: Relic[] = [
-  relic('tally', 'Tally stick', [1, 1.5, 2], x => `The sale that rings the tally pays ${pc(x)} more on top`),
-  relic('scales', "Baker's scales", [2, 3, 4], x => `Food sales add ${x} more marks to the tally`),
-  relic('tongue', 'Silver tongue', [5, 7, 10], x => `A haggle you close at their exact limit adds ${x} more marks`),
+  relic('tally', 'Tally stick', [0.8, 1.1, 1.5], x => `The sale that rings the tally pays ${pc(x)} more on top`),
+  relic('scales', "Baker's scales", [3, 4, 6], x => `Food sales add ${x} more marks to the tally`),
+  relic('tongue', 'Silver tongue', [6, 9, 12], x => `A haggle you close at their exact limit adds ${x} more marks`),
   relic('drum', 'Cracked drum', [2, 3, 4], x => `The tally rings ${x} marks sooner`),
   relic('bell', 'Harbour bell', [3, 4, 5], x => `Each ring of the tally makes the next ${x} sales pay ${pc(BELL)} more`),
-  relic('echo', 'Echo shell', [0.25, 0.35, 0.5], x => `${pc(x)} chance that the tally rings twice. Luck adds to it`),
-  relic('beads', "Merchant's beads", [1, 2, 3], x => `Each further piece in one sale adds ${x} ${x === 1 ? 'mark' : 'marks'}`),
-  relic('brazier', 'Travelling brazier', [4, 6, 8], x => `Each thing you craft by hand gives ${x} embers, and each a helper makes gives 1`),
+  relic('echo', 'Echo shell', [0.2, 0.3, 0.4], x => `${pc(x)} chance that the tally rings twice. Luck adds to it`),
+  relic('beads', "Merchant's beads", [2, 3, 4], x => `Each further piece in one sale adds ${x} ${x === 1 ? 'mark' : 'marks'}`),
+  relic('brazier', 'Travelling brazier', [6, 9, 12], x => `Each thing you craft by hand gives ${x} embers, and each a helper makes gives 1`),
   relic('heart', 'Heart of coal', [0.2, 0.3, 0.4], x => `A burning ember makes a sale pay ${pc(x)} more, not ${pc(EMBER)}, and helpers' sales burn them too`),
-  relic('furnace', 'Little furnace', [15, 25, 40], x => `Each ring of the tally burns up to ${BURN} embers for ${x} gold each`),
-  relic('flint', 'Flint heart', [8, 12, 18], x => `Every morning brings ${x} embers`),
+  relic('furnace', 'Little furnace', [20, 35, 55], x => `Each ring of the tally burns up to ${BURN} embers for ${x} gold each`),
+  relic('flint', 'Flint heart', [12, 18, 26], x => `Every morning brings ${x} embers`),
   relic('clover', 'Pressed clover', [4, 6, 9], x => `Luck +${x}`),
-  relic('dice', 'Loaded dice', [0.75, 1, 1.5], x => `Lucky sales pay ${pc(x)} more on top`),
+  relic('dice', 'Loaded dice', [0.75, 1.1, 1.5], x => `Lucky sales pay ${pc(x)} more on top`),
   relic('cat', 'Black cat', [2, 3, 4], x => `Each misfortune gives +${x} luck until morning, up to ${MISFORTUNE}: a lost mission, a customer who walks out, or nothing good from the cellar`),
-  relic('coin', 'Two-headed coin', [2, 3, 4], x => `A lucky sale adds ${x} marks`),
-  relic('moth', 'Moth in amber', [3, 4, 5], x => `The first ${x} sales of each day are lucky`),
+  relic('coin', 'Two-headed coin', [3, 4, 6], x => `A lucky sale adds ${x} marks`),
+  relic('moth', 'Moth in amber', [4, 5, 7], x => `The first ${x} sales of each day are lucky`),
   relic('idol', 'Hungry idol', [6, 8, 11], x => `Each cellar feeding makes the next ${x} sales pay ${pc(IDOL)} more`),
-  relic('bone', 'Gnawed bone', [4, 6, 8], x => `Each cellar feeding gives ${x} embers`),
+  relic('bone', 'Gnawed bone', [5, 8, 11], x => `Each cellar feeding gives ${x} embers`),
   relic('mouth', 'Second mouth', [1, 2, 3], x => `The cellar can be fed ${x} more ${x === 1 ? 'time' : 'times'} a day`),
-  relic('banner', 'Torn banner', [0.1, 0.15, 0.2], x => `For a day after a mission is won, sales pay ${pc(x)} more`),
-  relic('scar', 'Scarred shield', [15, 20, 30], x => `A lost mission gives ${x} embers`),
-  relic('stone', "Campaigner's stone", [0.06, 0.09, 0.12], x => `Weapons sell for ${pc(x)} more, and mission odds are ${Math.round(x * 67)} points better`),
-  relic('glove', 'White glove', [0.2, 0.3, 0.4], x => `Each sale you make in a row pays 2% more than the last, up to ${pc(x)}. A helper's sale ends the row`),
+  relic('banner', 'Torn banner', [0.08, 0.12, 0.16], x => `For a day after a mission is won, sales pay ${pc(x)} more`),
+  relic('scar', 'Scarred shield', [25, 35, 50], x => `A lost mission gives ${x} embers`),
+  relic('stone', "Campaigner's stone", [0.1, 0.15, 0.2], x => `Weapons sell for ${pc(x)} more, and mission odds are ${Math.round(x * 33)} points better`),
+  relic('glove', 'White glove', [0.15, 0.22, 0.3], x => `Each sale you make in a row pays 2% more than the last, up to ${pc(x)}. A helper's sale ends the row`),
   relic('whistle', "Foreman's whistle", [0.08, 0.11, 0.15], x => `Helpers' sales pay ${pc(x)} more`),
-  relic('horn', 'Listening horn', [0.06, 0.09, 0.12], x => `Haggled sales pay ${pc(x)} more, and ${Math.round(x * 200)} more customers in 100 want to haggle`),
+  relic('horn', 'Listening horn', [0.1, 0.15, 0.2], x => `Haggled sales pay ${pc(x)} more, and ${Math.round(x * 100)} more customers in 100 want to haggle`),
   relic('crown', 'Lonely crown', [0.3, 0.45, 0.6], x => `Selling the last one you have of something pays ${pc(x)} more`),
-  relic('patch', 'Patchwork cloak', [0.01, 0.015, 0.02], x => `Every kind of goods on your shelves beyond ${FEW} makes sales pay ${pc(x)} more, up to 20 kinds`),
-  relic('mirror', 'Twin mirror', [0.15, 0.22, 0.3], x => `Each sale in a row of the same category pays 3% more than the last, up to ${pc(x)}`),
+  relic('patch', 'Patchwork cloak', [0.008, 0.012, 0.016], x => `Every kind of goods on your shelves beyond ${FEW} makes sales pay ${pc(x)} more, up to 20 kinds`),
+  relic('mirror', 'Twin mirror', [0.15, 0.22, 0.3], x => `Each sale in a row of the same category pays 5% more than the last, up to ${pc(x)}`),
   relic('wheel', 'Painted wheel', [0.07, 0.1, 0.14], x => `A sale of another category than the one before pays ${pc(x)} more`),
   relic('sparrow', "Sparrow's nest", [0.25, 0.4, 0.6], x => `Goods with a base price under ${WORTH} pay ${pc(x)} more`),
-  relic('thread', 'Golden thread', [0.25, 0.4, 0.55], x => `The first sale of each item every day pays ${pc(x)} more`),
+  relic('thread', 'Golden thread', [0.22, 0.33, 0.45], x => `The first sale of each item every day pays ${pc(x)} more`),
   relic('moon', 'Moon vial', [8, 12, 18], x => `Luck +${x} for potions`),
   relic('nail', 'Bent nail', [0.15, 0.22, 0.3], x => `After selling materials, the next sale of something else pays ${pc(x)} more`),
-  relic('lantern', 'Night lantern', [0.2, 0.3, 0.4], x => `Each thing sold at the night market makes the next day's sales pay 1% more, up to ${pc(x)}`),
+  relic('lantern', 'Night lantern', [0.3, 0.45, 0.6], x => `Each thing sold at the night market makes the next day's sales pay 2% more, up to ${pc(x)}`),
   relic('mask', 'Festival mask', [5, 10, 15], x => `Room for ${x} more at your night market stall, and sales there add 2 more marks`),
   relic('purse', 'Bottomless purse', [0.06, 0.09, 0.13], x => `Sales pay 1% more for every 10,000 gold you hold, up to ${pc(x)}`),
   relic('bowl', "Beggar's bowl", [0.2, 0.3, 0.4], x => `Sales pay ${pc(x)} more while you hold less than ${POOR.toLocaleString('en-US')} gold`),
-  relic('bill', 'Unpaid bill', [0.03, 0.05, 0.07], x => `Sales pay ${pc(x)} more for every 1,000 you owe on the loan`),
+  relic('bill', 'Unpaid bill', [0.04, 0.06, 0.08], x => `Sales pay ${pc(x)} more for every 1,000 you owe on the loan`),
   relic('skull', 'Grinning skull', [0.4, 0.6, 0.8], x => `Sales pay ${pc(x)} more while the cellar has cursed you`),
   relic('frame', 'Empty frame', [0.07, 0.1, 0.13], x => `Every free place in your case makes sales pay ${pc(x)} more`),
   relic('mimic', 'Little mimic', [1, 2, 3], x => `Does what the relic to its left does, at level ${x}`),
@@ -60,9 +60,9 @@ const BY = new Map(RELICS.map(r => [r.id, r]))
 export const relicOf = (id: string) => BY.get(id)
 
 /** What each further place in the case costs. The first two come with it. */
-export const PLACES = [0, 0, 10_000, 25_000, 60_000]
+export const PLACES = [0, 0, 12_000, 35_000, 120_000]
 /** How often each deed turns up a relic, how many a day at most, and how many dawns may pass without one. */
-const FIND = { mission: 0.12, feed: 0.015, night: 0.25, limit: 0.02, craft: 0.01 }, FINDS = 1, DRY = 5
+const FIND = { mission: 0.05, feed: 0.015, night: 0.25, limit: 0.02, craft: 0.01 }, FINDS = 1, DRY = 5
 export const OPENS_AT = 3
 
 export interface Relics {
@@ -117,9 +117,9 @@ export function atWork(r: Relics): { id: string; level: number }[] {
 export const relicGives = (w: Has, id: string): number => (w?.relics.open ? atWork(w.relics).reduce((a, x) => a + (x.id === id ? BY.get(id)!.by[x.level - 1] : 0), 0) : 0)
 /** Marks, embers and luck only count once something is on show. */
 export const awake = (w: Has) => !!w?.relics.open && w.relics.places.some(p => p.id)
-export const marksNeeded = (w: Has) => Math.max(2, MARKS - relicGives(w, 'drum'))
+export const marksNeeded = (w: Has) => Math.max(FEWEST, MARKS - relicGives(w, 'drum'))
 export const luckOf = (w: Has, kind?: Category) => relicGives(w, 'clover') + (w?.relics.luck ?? 0) + (kind === 'potions' ? relicGives(w, 'moon') : 0)
-export const missionLuck = (w: Has) => relicGives(w, 'stone') * (2 / 3)
+export const missionLuck = (w: Has) => relicGives(w, 'stone') / 3
 
 // What happens
 
@@ -145,12 +145,12 @@ export function relicSale(s: GameState, x: Sale): void {
   add('patch', g('patch') * Math.max(0, Math.min(20, kinds) - FEW))
   if (r.kind === category) r.same++
   else { if (r.kind) add('wheel', g('wheel')); r.same = 0; r.kind = category }
-  add('mirror', Math.min(g('mirror'), 0.03 * r.same))
+  add('mirror', Math.min(g('mirror'), 0.05 * r.same))
   if (basePrice < WORTH) add('sparrow', g('sparrow'))
   if (!r.sold.includes(x.item)) { r.sold.push(x.item); add('thread', g('thread')) }
   if (category === 'materials') r.nail = true
   else if (r.nail) { r.nail = false; add('nail', g('nail')) }
-  add('lantern', Math.min(g('lantern'), 0.01 * r.carry))
+  add('lantern', Math.min(g('lantern'), 0.02 * r.carry))
   const before = s.gold - x.total
   add('purse', Math.min(g('purse'), 0.01 * Math.floor(Math.max(0, before) / 10_000)))
   if (before < POOR) add('bowl', g('bowl'))

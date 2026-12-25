@@ -47,7 +47,7 @@ export function dayEnds(s: GameState): void {
   if (sold.length && !other.length) {
     if (net >= 1000) reach(s, 'onetrick')
     else if (net >= 500) broke(s, 'onetrick', `Earned ${net} of 1,000 with food alone`, true)
-  } else if (net >= 1000 && food >= other.length) broke(s, 'onetrick', `Sold ${byId(other[0].cause.item!).name}, which is not food`, true)
+  } else if (other.length && net >= 1000 && food >= other.length) broke(s, 'onetrick', `Sold ${byId(other[0].cause.item!).name}, which is not food`, true)
   const dear = sold.filter(e => e.amount >= (e.cause.cogs ?? 0))
   if (sold.length >= 30 && !dear.length) reach(s, 'charity')
   else if (sold.length >= 10 && dear.length < sold.length / 2) broke(s, 'charity', dear.length ? `Sold ${byId(dear[0].cause.item!).name} without a loss` : `Made ${sold.length} of 30 sales at a loss`, true)

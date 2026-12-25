@@ -42,28 +42,28 @@ test('nothing is added before the case opens, nor while it is empty', () => {
 type Row = [id: string, setUp: (s: GameState) => void, o: Opt, by: [number, number, number]]
 const nothing = () => {}, W = (s: GameState) => s.world!, R = (s: GameState) => s.world!.relics
 const ROWS: Row[] = [
-  ['tally', s => { R(s).marks = 9 }, {}, [1250, 1750, 2250]],
+  ['tally', s => { R(s).marks = 9 }, {}, [1050, 1350, 1750]],
   ['heart', s => { R(s).embers = 1 }, { clerk: 'x' }, [200, 300, 400]],
-  ['furnace', s => { R(s).marks = 9; R(s).embers = 9 }, { clerk: 'x' }, [250 + 75, 250 + 125, 250 + 200]],
-  ['dice', s => { R(s).luck = 100 }, {}, [1750, 2000, 2500]],
+  ['furnace', s => { R(s).marks = 9; R(s).embers = 9 }, { clerk: 'x' }, [250 + 100, 250 + 175, 250 + 275]],
+  ['dice', s => { R(s).luck = 100 }, {}, [1750, 2100, 2500]],
   ['moth', nothing, {}, [1000, 1000, 1000]],
-  ['banner', s => { R(s).banner = 9e9 }, {}, [100, 150, 200]],
-  ['stone', nothing, { item: 'iron_sword' }, [60, 90, 120]],
-  ['glove', s => { R(s).row = 50 }, {}, [200, 300, 400]],
+  ['banner', s => { R(s).banner = 9e9 }, {}, [80, 120, 160]],
+  ['stone', nothing, { item: 'iron_sword' }, [100, 150, 200]],
+  ['glove', s => { R(s).row = 50 }, {}, [150, 220, 300]],
   ['whistle', nothing, { clerk: 'x' }, [80, 110, 150]],
-  ['horn', nothing, { kind: 'haggle' }, [60, 90, 120]],
+  ['horn', nothing, { kind: 'haggle' }, [100, 150, 200]],
   ['crown', s => { s.stock.plate.qty = 1 }, {}, [300, 450, 600]],
   ['mirror', s => { R(s).kind = 'armor'; R(s).same = 40 }, {}, [150, 220, 300]],
   ['wheel', s => { R(s).kind = 'food' }, {}, [70, 100, 140]],
   ['sparrow', nothing, { item: 'bread' }, [250, 400, 600]],
-  ['thread', nothing, {}, [250, 400, 550]],
+  ['thread', nothing, {}, [220, 330, 450]],
   ['nail', s => { R(s).nail = true }, {}, [150, 220, 300]],
-  ['lantern', s => { R(s).carry = 99 }, {}, [200, 300, 400]],
+  ['lantern', s => { R(s).carry = 99 }, {}, [300, 450, 600]],
   ['purse', s => { s.gold = 999_999 }, {}, [60, 90, 130]],
   ['bowl', s => { s.gold = 1999 }, {}, [200, 300, 400]],
-  ['bill', s => { s.loan = 2500 }, {}, [60, 100, 140]],
+  ['bill', s => { s.loan = 2500 }, {}, [80, 120, 160]],
   ['skull', s => { W(s).effects = [{ id: 'dread', until: 9e9 }] }, {}, [400, 600, 800]],
-  ['patch', s => { W(s).shelves = [['bread', 'cheese', 'dagger', 'cap', 'salve', 'iron', 'oak', 'glass', 'coal', 'twine'].map(item => ({ item, qty: 1 }))] }, {}, [20, 30, 40]],
+  ['patch', s => { W(s).shelves = [['bread', 'cheese', 'dagger', 'cap', 'salve', 'iron', 'oak', 'glass', 'coal', 'twine'].map(item => ({ item, qty: 1 }))] }, {}, [16, 24, 32]],
 ]
 test.each(ROWS)('one on show pays as it says at each level, and nothing without its reason (%#)', (id, setUp, o, by) => {
   by.forEach((want, i) => { const s = shop([id, i + 1]); s.world!.relics.places[1] = { id: null, day: 0 }; setUp(s); expect(sale(s, o)).toBe(want) })
@@ -75,13 +75,15 @@ test('conditions that are not met pay nothing', () => {
 })
 test('things that add marks', () => {
   const marks = (id: string, o: Opt) => [1, 2, 3].map(n => { const s = shop([id, n]); R(s).places[1].id = null; sale(s, o); return R(s).marks })
-  expect(marks('scales', { item: 'bread' })).toEqual([3, 4, 5])
-  expect(marks('tongue', { kind: 'haggle', exact: true })).toEqual([6, 8, 1])
+  expect(marks('scales', { item: 'bread' })).toEqual([4, 5, 7])
+  expect(marks('tongue', { kind: 'haggle', exact: true })).toEqual([7, 0, 3])
   expect(marks('tongue', { kind: 'haggle' })).toEqual([1, 1, 1])
-  expect(marks('beads', { item: 'bread', qty: 3 })).toEqual([3, 5, 7])
+  expect(marks('beads', { item: 'bread', qty: 3 })).toEqual([5, 7, 9])
   expect(marks('mask', { kind: 'night' })).toEqual([3, 3, 3])
-  expect([1, 2, 3].map(n => { const s = shop([ 'coin', n]); R(s).places[1].id = null; R(s).luck = 100; sale(s); return R(s).marks })).toEqual([3, 4, 5])
+  expect([1, 2, 3].map(n => { const s = shop([ 'coin', n]); R(s).places[1].id = null; R(s).luck = 100; sale(s); return R(s).marks })).toEqual([4, 5, 7])
   expect([1, 2, 3].map(n => marksNeeded(shop(['drum', n]).world!))).toEqual([8, 7, 6])
+  // However they are combined, a ring takes at least five.
+  expect(marksNeeded(shop(['drum', 3], ['mimic', 3]).world!)).toBe(5)
 })
 test('a ring is followed by better sales, and may come twice', () => {
   const s = shop('bell'); R(s).marks = 9; R(s).places[1].id = null; expect([sale(s), sale(s), sale(s), sale(s), sale(s)]).toEqual([250, 150, 150, 150, 0])
@@ -90,7 +92,7 @@ test('a ring is followed by better sales, and may come twice', () => {
 })
 test('embers come from work, the cellar, lost missions and the morning', () => {
   const got = (id: string, f: (s: GameState) => void) => { const s = shop(id); f(s); return R(s).embers }
-  expect([got('brazier', s => relicCraft(s, true)), got('brazier', s => relicCraft(s, false)), got('bone', s => relicFed(s, true)), got('scar', s => relicMission(s, false)), got('scar', s => relicMission(s, true)), got('flint', relicsDaily)]).toEqual([4, 1, 4, 15, 0, 8])
+  expect([got('brazier', s => relicCraft(s, true)), got('brazier', s => relicCraft(s, false)), got('bone', s => relicFed(s, true)), got('scar', s => relicMission(s, false)), got('scar', s => relicMission(s, true)), got('flint', relicsDaily)]).toEqual([6, 1, 5, 25, 0, 12])
   const s = shop('flint'); for (let i = 0; i < 30; i++) relicsDaily(s); expect(R(s).embers).toBe(60)
 })
 test('luck: always there, for potions only, or from misfortune until morning', () => {
@@ -104,7 +106,7 @@ test('feeding, room at the stall, and what one gives that copies another', () =>
   expect(relicGives(shop('clover', ['mimic', 3]).world, 'clover')).toBe(4 + 9)
   expect(relicGives(shop('mimic', 'clover').world, 'clover')).toBe(4)
   const e = shop('frame', '', ''); expect(sale(e)).toBe(140)
-  const n = shop('lantern'); R(n).night = 12; R(n).places[1].id = null; relicsDaily(n); expect(sale(n)).toBe(120); relicsDaily(n); expect(sale(n)).toBe(0)
+  const n = shop('lantern'); R(n).night = 12; R(n).places[1].id = null; relicsDaily(n); expect(sale(n)).toBe(240); relicsDaily(n); expect(sale(n)).toBe(0)
 })
 test('what they add is profit, and is booked to the item', () => {
   const s = shop('sparrow'); R(s).places[1].id = null; const before = netByDay(s)[0].net; sale(s, { item: 'bread' }); expect(Math.round(netByDay(s)[0].net - before)).toBe(1249)
@@ -136,7 +138,7 @@ test('places: filled freely, changed once a day, never the same thing twice', ()
 })
 test('more places cost gold, and are refused without it', () => {
   const s = shop('tally', ''); s.gold = 9999; const buy = () => applyRelics(s, { type: 'buyPlace' }).ok; expect(buy()).toBe(false)
-  s.gold = 95_000; expect([buy(), buy(), buy(), buy(), s.gold, R(s).places.length]).toEqual([true, true, true, false, 0, 5])
+  s.gold = 167_000; expect([buy(), buy(), buy(), buy(), s.gold, R(s).places.length]).toEqual([true, true, true, false, 0, 5])
 })
 test('saved as they are, given to older saves, and refused when damaged', () => {
   const s = shop('tally', 'bell'); sale(s); const text = serialize(s), a = deserialize(text); expect(a.ok && serialize(a.state)).toBe(text)

@@ -65,6 +65,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.17.0**: relics, the first answer to the late game (`src/sim/relics.ts`). They open with the third debt payment. **The owner wants to discover them while playing: never describe, list or show them in messages, notes or commit titles.** They asked for 30 to 40, stronger and weaker ones, all equally likely. Everything else about them was our choice.
 - **2.17.1**: relics are rarer and can no longer be bought, as the owner asked. 2.17.0 was never sent.
 - **2.17.2**: a picture for each relic, in a small gothic shrine whose metal goes from iron to brass to gold with its level. The owner found flat drawings childish, so these are 3D models made in code (`tools/relics/models.ts`) and rendered to `src/ui/relics` by `node tools/relics/render.mjs`. A new relic needs a model; a test checks that its picture is there.
+- **2.18.0**: the economy balanced again at every stage, now that perks and relics exist. The owner asked for it and wanted no questions. The numbers and how they were measured are in [balance.md](balance.md). Also fixed: a day that earned 1,000 or more without a single sale crashed the game, since 2.16.0.
 
 ### Tested
 
@@ -187,7 +188,8 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 ## Open
 
 - **The late game**: the owner found that after the third debt payment nearly everything could be bought and nothing was left to optimize. Relics are the first answer. Ideas they turned down: customer groups with standards, prices that react to sales, scarce shelf space, big contracts, a second shop, investments, growing costs, a late rival, seasons.
-- **Achievement and perk numbers** have not been balanced, as the owner wished. A guess at the limit from how far the offer moves hits it 4 times in 10, so Mind reader is easier than its three stars suggest.
+- **Gold still piles up at the very end.** The best automated player has bought everything about day 93 to 100 and then earns some 10,000 a day with nothing to spend it on. Balancing cannot change that; it needs something new to do.
+- A guess at the limit from how far the offer moves hits it 4 times in 10, so Mind reader is easier than its three stars suggest.
 - **Waiting on the owner**: whether moods and wishes stay fun over a long game, and whether goblins learn at the right pace.
 - **Waiting on the owner**: whether 500 storage is enough late in the game, and whether the campaign now feels too short.
 - **Waiting on the owner**: whether one gift of each pair always looks like the obvious pick, and whether the night market is worth the trip early on.

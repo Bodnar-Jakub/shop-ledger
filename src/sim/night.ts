@@ -39,8 +39,8 @@ export const NIGHT = {
   willing: 1.42, keen: 0.13, spread: 0.08,
 }
 /** What a stranger has to spend, middle of all, for each debt milestone reached. */
-const PURSES = [45, 75, 130, 190, 250, 320]
-const RENTS = [30, 50, 90, 140, 200, 260]
+const PURSES = [45, 75, 140, 230, 340, 480]
+const RENTS = [30, 50, 90, 150, 240, 350]
 
 export interface NightPile extends Pile { /** Extra worth of the well made ones among them. */ fine: number[] }
 export interface NightBuyer {

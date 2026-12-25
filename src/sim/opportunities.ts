@@ -47,7 +47,7 @@ export const scale = (s: GameState) => s.world ? 1 + s.world.suppliers * 0.35 + 
  * and after a few of those in one day only scraps, so pausing to click cannot farm profit.
  */
 const appetite = (s: GameState) => (s.dealPool > 0 ? 1 : s.sideDeals < 8 ? 0.18 : 0.04)
-const size = (s: GameState) => scale(s) * appetite(s) * TUNE.dealSize
+const size = (s: GameState) => scale(s) * appetite(s) * TUNE.dealSize * (s.world ? TUNE.shopDeals[s.campaign.milestone] : 1)
 
 type Draft = Pick<Opportunity, 'title' | 'low' | 'high' | 'data'> & { ticks: number }
 const goods = (s: GameState) => ITEMS.filter(i => (s.world ? sellsToYou(s, i.id) : supplied(s, i.id)))

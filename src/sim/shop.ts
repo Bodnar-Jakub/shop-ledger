@@ -116,7 +116,7 @@ export const HELP_UPGRADES: ShopUpgrade[] = [
   open('plating', 'Golem plating', 'Golems wear down 40% slower, and a worn one no longer slows down', 360, 'golems'),
   beds('loft', 'Sleeping loft', 2, 600, 'beds'),
   open('scout', 'Goblin scout', "Reads the Crooked Coin's prices every morning, and can keep yours just below them", 360, 'nook'),
-  open('overseer', "Overseer's bell", 'Helpers can pick their own jobs, in your order of importance', 950, 'training'),
+  open('overseer', "Overseer's bell", 'Helpers can pick their own jobs, in your order of importance', 750, 'training'),
 ]
 export const SHOP_UPGRADES: ShopUpgrade[] = [
   { id: 'basket', name: 'Carrying basket', text: 'Carry 20 units instead of 10', cost: 70, effect: s => { s.world!.carry = 20 } },
@@ -129,7 +129,7 @@ export const SHOP_UPGRADES: ShopUpgrade[] = [
   { id: 'supplier2', name: 'Caravan suppliers', text: 'Order costlier goods. Trade contacts open even more', cost: 700, after: 'supplier1', effect: s => { s.world!.suppliers = 2 } },
   { id: 'sign2', name: 'Lantern sign', text: '35% more customers', cost: 800, after: 'sign1', effect: s => { s.world!.fame += 0.35 } },
   shelf('shelf4', 'Fourth shelf', 900, 'shelf3'),
-  { id: 'crier', name: 'Town crier', text: '60% more customers. Choose what he shouts about, and 80% more of them want it', cost: 1600, after: 'sign2', effect: s => { s.world!.fame += 0.6 } },
+  { id: 'crier', name: 'Town crier', text: '60% more customers. Choose what he shouts about, and 80% more of them want it', cost: 1300, after: 'sign2', effect: s => { s.world!.fame += 0.6 } },
 ]
 
 const champion = (id: string, name: string, cost: number, after?: string): ShopUpgrade =>
@@ -140,26 +140,26 @@ export const LUCK_UPGRADES: ShopUpgrade[] = [
   open('chute', 'Feeding chute', 'Feeds the cellar twice each evening. It likes your own hand a little better', 240, 'nook'),
   open('runner', 'Order runner', 'Special orders are filled from stock for a tenth of the pay', 340, 'board'),
   open('standing', 'Standing orders', 'Ready champions leave by themselves on missions that are safe enough', 420, 'champion'),
-  champion('champion2', 'A second champion', 900, 'champion'),
-  champion('champion3', 'A third champion', 2200, 'champion2'),
+  champion('champion2', 'A second champion', 750, 'champion'),
+  champion('champion3', 'A third champion', 4000, 'champion2'),
 ]
 const late = (milestone: number, u: ShopUpgrade): ShopUpgrade => ({ ...u, milestone })
 /** Each debt milestone opens the next steps up. */
 export const LATE_UPGRADES: ShopUpgrade[] = [
   late(1, { id: 'lamps', name: 'Street lamps', text: '60% more customers, and strangers bring 20% more gold to the night market', cost: 1100, effect: s => { s.world!.fame += 0.6 } }),
   late(1, { id: 'vault', name: 'Stone storeroom', text: `Storage +${STORAGE.vault}, +10 rent a night`, cost: 900, after: 'rack', effect: s => { s.shop.capacity += STORAGE.vault } }),
-  late(2, open('cases', 'Display cases', 'Customers pay 6% more', 2400)),
-  late(2, beds('bunks', 'Bunkhouse', 2, 1900, 'loft')),
-  late(2, open('abacus', 'Counting frames', 'Helpers serve twice as fast, and one customer in four takes something more', 1500, 'training')),
-  late(3, { id: 'coach', name: 'Coach stop', text: '130% more customers', cost: 4800, effect: s => { s.world!.fame += 1.3 } }),
-  late(3, beds('hall', "Goblins' hall", 3, 4000, 'bunks')),
-  late(4, open('charter', 'Guild charter', 'Customers pay 10% more', 8000)),
+  late(2, open('cases', 'Display cases', 'Customers pay 6% more', 4500)),
+  late(2, beds('bunks', 'Bunkhouse', 2, 3200, 'loft')),
+  late(2, open('abacus', 'Counting frames', 'Helpers serve twice as fast, and one customer in four takes something more', 3000, 'training')),
+  late(3, { id: 'coach', name: 'Coach stop', text: '100% more customers', cost: 14_000, effect: s => { s.world!.fame += 1 } }),
+  late(3, beds('hall', "Goblins' hall", 3, 10_000, 'bunks')),
+  late(4, open('charter', 'Guild charter', 'Customers pay 10% more', 30_000)),
 ]
 export const owned = (s: GameState) => s.upgrades.filter(id => ALL_UPGRADES.some(u => u.id === id)).length
 export const ALL_UPGRADES = [...HELP_UPGRADES, ...SHOP_UPGRADES, ...LUCK_UPGRADES, ...LATE_UPGRADES]
 /** The debt before 2.2.0. A save from before the 3D shop had its own keeps to it, so nobody is asked for more. */
 export const FIRST_GOALS = [500, 1600, 6000, 14000, 28000]
-export const SHOP_GOALS = [600, 1800, 6600, 16000, 35500]
+export const SHOP_GOALS = [600, 1800, 7000, 22_000, 55_000]
 
 export function newShop(seed: number): GameState {
   const s = newGame(seed)
@@ -314,7 +314,7 @@ function choose(s: GameState, c: Customer): void {
   let unit = 0, base = 0
   const nice = shown(w, c.shelf)
   take(p)
-  c.haggles = base >= 20 && rand(s) < SOLO.haggleShare + 2 * relicGives(w, 'horn')
+  c.haggles = base >= 20 && rand(s) < SOLO.haggleShare + relicGives(w, 'horn')
   if (!c.haggles) {
     // Nobody likes to pay more than next door.
     const limit = willing(s) - knock(s, p.item, unit)

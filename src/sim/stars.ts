@@ -9,7 +9,7 @@ export interface Core { id: string; group: Group; name: string; /** What is coun
 const pc = (x: number) => `${Math.round(x * 1000) / 10}%`
 export const CORES: Core[] = [
   { id: 'trade', group: 'Trade', name: 'A growing trade', counts: 'sales', goals: [100, 1000, 3000, 6000], by: [0.01, 0.02, 0.03, 0.04], text: x => `Customers accept ${pc(x)} more` },
-  { id: 'money', group: 'Money', name: 'A day to remember', counts: 'profit in one day', goals: [500, 1000, 2000, 4000], by: [0.01, 0.02, 0.03, 0.04], text: x => `Orders cost ${pc(x)} less` },
+  { id: 'money', group: 'Money', name: 'A day to remember', counts: 'profit in one day', goals: [500, 1500, 3500, 8000], by: [0.01, 0.02, 0.03, 0.04], text: x => `Orders cost ${pc(x)} less` },
   { id: 'shop', group: 'Shop', name: 'A proper shop', counts: 'upgrades', goals: [5, 12, 20, 0], by: [0.01, 0.02, 0.04, 0.06], text: x => `Special furniture earns ${pc(0.06 + x)} more, not 6%` },
   { id: 'street', group: 'Down the street', name: 'A face they know', counts: 'night markets with a stall', goals: [1, 3, 6, 10], by: [0.03, 0.07, 0.11, 0.15], text: x => `A run of night market sales adds up to ${pc(0.25 + x)}, not 25%` },
   { id: 'crew', group: 'Helpers and craft', name: 'Master maker', counts: 'goods crafted', goals: [25, 100, 250, 500], by: [0.05, 0.1, 0.15, 0.2], text: x => `Goblins learn ${pc(x)} faster` },
