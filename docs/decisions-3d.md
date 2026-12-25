@@ -292,4 +292,4 @@ The owner found storage short late in the game. It ended at 270, while four plai
 - About one relic a day turns up. After two dawns without one, the next is certain. A dealer comes every third day with two, at 4,000 and 1,000 more for each one bought.
 - A second of the same makes it stronger, up to level 3.
 - A free place can always be filled. What was put in stays until morning.
-- Ten late days of two automated shops were replayed with about 1,000 random sets of five. They added 13% to income at level 1 and 22% at level 3 in the middle, and 81 to 84% at best. A search for the best set at level 3 reached 114 to 146% before a person's own choices of what to sell when.
+- Ten late days of two automated shops were replayed with about 1,000 random sets of five. They added 13% to income at level 1 and 22% at level 3 in the middle, and 81 to 84% at best. A search for the best set at level 3 added 214 to 246%, before a person's own choices of what to sell when. That is strong, and the first thing to look at if the late game gets too easy.
