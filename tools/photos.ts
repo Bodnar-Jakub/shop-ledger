@@ -41,13 +41,16 @@ if (only.includes('night')) {
 const P = Math.PI
 const spots = [['counter', 6.7, 0.9, P / 2, 0.2], ['shop', -1, 5.4, 0.35, 0.15], ['shelves', -3.6, -0.6, -P * 0.75 + P, 0.1], ['store', -1.2, -5, 0.6 - P / 2 + P, 0.25], ['faces', -2.2, -2.1, 2.9, 0.05], ['queue', 1.6, 4.4, -0.9, 0.05], ['gobs', -3, -7.3, 3.0, 0.1], ['hatch', -0.9, -6.6, P * 0.1, 0.75], ['work', -7.6, -5.6, -P / 2 + P, 0.15], ['yard', 3, -5.2, 0.4, 0.2], ['street', 1, 9.6, P + 0.4 - P, 0.1], ['door', -2, 8.8, 0.1, 0.05], ['till', 2.5, 1.2, -P / 2, 0.1], ['east', 4, 9.4, -P / 2, 0.08], ['market', 12.6, 8.4, -P / 2 - 0.25, 0.12], ['rival', 19.2, 9.3, 0, 0.06], ['prices', 15.6, 8.5, 0.05, 0.02], ['stall', 25.6, 8.6, P, 0.08], ['home', 24, 9, P / 2 - 0.05, 0.1], ['fire', 3.2, 8.6, P + 0.05, 0.06], ['hens', 5, -7.6, P + 0.55, 0.3], ['lane', 8.3, 9.3, P * 2 - 0.25 - P, 0.06], ['race', -2, 9.6, P, 0.05, null, 70.2], ['cart', -1.5, 9.6, P + 0.2, 0.05, null, 15], ['cat', -3.6, 10, P, 0.25], ['dog', 6.2, 10.1, P * 0.72, 0.4], ['front', -1, 10.9, 0.12, 0.02], ['night', 14.2, 7.9, P - 0.35, 0.08], ['nightback', 14.9, 10.95, 0.25, 0.12], ['nightstreet', 10.4, 8.7, -P / 2, 0.1], ['nightfar', 25.8, 8.6, P / 2, 0.08], ['title', 0, 0, 0, 0]].filter(x => !only || only.split(',').includes(x[0] as string))
 const { outputFiles } = await build({ entryPoints: [join(root, 'tools/photo-page.ts')], bundle: true, format: 'iife', write: false, nodePaths: [join(root, 'node_modules')] })
+// The page has no address, so the fonts go in with it.
+const fonts = [...readFileSync(join(root, 'src/ui/tavern.css'), 'utf8').matchAll(/@font-face \{.*\}/g)].map(m => m[0].replace(/url\('\.(.*?)'\)/, (_, f) => `url(data:font/woff2;base64,${readFileSync(join(root, 'src/ui', f)).toString('base64')})`)).join('')
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 mkdirSync(`${here}/${dir}`, { recursive: true })
 await Promise.all([0, 1, 2].map(async k => {
   const mine = spots.filter((_, i) => i % 3 === k); if (!mine.length || ((quality === 'lineup' || quality === 'study' || quality === 'live' || quality === 'items' || quality === 'sheet') && k)) return
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } })
   page.on('console', m => { if (m.type() !== 'log') console.log(m.text().slice(0, 1600)) }); page.on('pageerror', e => console.log('ERR', e.message))
-  await page.setContent('<body style="margin:0"><canvas style="width:100vw;height:100vh"></canvas>')
+  await page.setContent(`<style>${fonts}</style><body style="margin:0"><canvas style="width:100vw;height:100vh"></canvas>`)
+  await page.evaluate(() => Promise.all([...document.fonts].map(f => f.load())))
   await page.addScriptTag({ content: outputFiles[0].text })
   const out = await page.evaluate(([s, m, q]) => q === 'lineup' || q === 'study' || q === 'live' || q === 'items' || q === 'sheet' ? (window as any)[q](s) : (window as any).shoot(s, m, q), [s, mine, quality] as any) as Record<string, string>
   for (const [n, d] of Object.entries(out)) if (n.startsWith('draws')) console.log(n, d); else writeFileSync(`${here}/${dir}/${n}.png`, Buffer.from(d.split(',')[1], 'base64'))

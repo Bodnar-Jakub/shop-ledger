@@ -11,6 +11,7 @@ import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import { BOARDS, box, build, crate, type Part, spotOf, stand, tube } from './models'
 import { Person } from './people'
+import { BODY, TITLE } from './lettering'
 import { bubble } from './speech'
 
 export const TOP = 0.92
@@ -54,7 +55,6 @@ class Written {
     this.map.needsUpdate = true
   }
 }
-const FONT = '"Palatino Linotype", Palatino, Georgia, serif'
 
 interface Speaker { person: Person; at: Point; bubble: Sprite | null; age: number; ready: boolean }
 const HEARS = 3.2, FORGETS = 6, SPOKEN = 5
@@ -188,24 +188,24 @@ export class MarketView {
       g.fillStyle = '#17231f'; g.fillRect(0, 0, w, h)
       g.strokeStyle = '#a58344'; g.lineWidth = 5; g.strokeRect(9, 9, w - 18, h - 18)
       g.fillStyle = '#d9b765'; g.textAlign = 'center'; g.textBaseline = 'middle'
-      g.font = `700 ${h * (mine ? 0.46 : 0.56)}px ${FONT}`
+      g.font = `700 ${h * (mine ? 0.5 : 0.62)}px ${TITLE}`
       g.fillText(named ? RIVAL.name : 'To let', w / 2, mine ? h * 0.34 : h * 0.5)
-      if (mine) { g.font = `italic ${h * 0.2}px ${FONT}`; g.fillText('under new management', w / 2, h * 0.7) }
+      if (mine) { g.font = `italic ${h * 0.23}px ${BODY}`; g.fillText('under new management', w / 2, h * 0.7) }
     })
     const sale = open ? rivalSale(s) : null, key = open ? `${dayOf(s.tick)}${sale?.kind}` : ''
     this.prices.draw(`${key}.`, (g, w, h) => {
       g.fillStyle = '#1b1f1d'; g.fillRect(0, 0, w, h)
       if (!open) return
       g.fillStyle = '#e6e0cf'; g.textBaseline = 'middle'; g.textAlign = 'center'
-      g.font = `700 ${h * 0.085}px ${FONT}`; g.fillText('Today', w / 2, h * 0.09)
+      g.font = `700 ${h * 0.1}px ${TITLE}`; g.fillText('Today', w / 2, h * 0.09)
       // One thing of each kind; E reads them all.
       ;['bread', 'iron', 'healing', 'iron_sword', 'buckler', 'silver_ring'].forEach((id, i) => {
         const y = h * (0.21 + i * 0.105), cut = sale?.kind === byId(id).category
-        g.fillStyle = cut ? '#f0c04f' : '#cfcabb'; g.font = `${h * 0.066}px ${FONT}`
+        g.fillStyle = cut ? '#f0c04f' : '#cfcabb'; g.font = `${h * 0.074}px ${BODY}`
         g.textAlign = 'left'; g.fillText(byId(id).name, w * 0.08, y)
         g.textAlign = 'right'; g.fillText(String(r.tags[id]), w * 0.92, y)
       })
-      if (sale) { g.fillStyle = '#f0c04f'; g.textAlign = 'center'; g.font = `700 ${h * 0.078}px ${FONT}`; g.fillText(`${sale.kind} ${Math.round(RIVAL.sale * 100)}% off`, w / 2, h * 0.91) }
+      if (sale) { g.fillStyle = '#f0c04f'; g.textAlign = 'center'; g.font = `700 ${h * 0.082}px ${BODY}`; g.fillText(`${sale.kind} ${Math.round(RIVAL.sale * 100)}% off`, w / 2, h * 0.91) }
     })
   }
 

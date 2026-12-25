@@ -12,6 +12,7 @@ import { Beast, cartBody, coop, Hen, lute, SACK, wheel } from './creatures'
 import { advance, along, CART, LANE, LENGTH, passing, RACE } from './lane'
 import { ball, box, build, cone, crate, flame, lantern, oval, type Part, rock, tube, turned } from './models'
 import { Person } from './people'
+import { TITLE } from './lettering'
 import { bubble } from './speech'
 import { glow } from './textures'
 
@@ -56,7 +57,7 @@ function sign(): Mesh {
   const c = document.createElement('canvas'), g = c.getContext('2d')!, w = (c.width = 704), h = (c.height = 144)
   g.fillStyle = '#3a1518'; g.fillRect(0, 0, w, h)
   g.strokeStyle = '#b98f45'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20)
-  g.fillStyle = '#e2bd68'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px "Palatino Linotype", Palatino, Georgia, serif'
+  g.fillStyle = '#e2bd68'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 92px ${TITLE}`
   g.fillText('Shop Ledger', w / 2, h * 0.53)
   for (const x of [58, w - 58]) { g.beginPath(); g.arc(x, h / 2, 22, 0, Math.PI * 2); g.fill() }
   const map = new CanvasTexture(c)

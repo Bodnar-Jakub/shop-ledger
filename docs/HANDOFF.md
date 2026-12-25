@@ -38,7 +38,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | --- | --- | --- |
 | `main` | 2.15.1 | The 3D game, as the owner approved it for GitHub |
 | `rename` | 2.15.1 | The same as `main` |
-| `claude/cool-faraday-jg5viu` | 2.16.0 | The tavern look, waiting for the owner's yes before `main` |
+| `claude/cool-faraday-jg5viu` | 2.17.0 | The tavern look, waiting for the owner's yes before `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -63,6 +63,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.15.0**: goblins learn by working, pick talents, have a mood and ask for things (`src/sim/goblins.ts`). The owner chose these four from six ideas; the numbers were our choice. Left out: friends and rivals among goblins, and errands outside the shop.
 - **2.15.1**: what hard testing the goblins turned up: talents that earned nothing or lost money, a wish that never came, cards that ran out of their frame. The owner asked for the hard testing.
 - **2.16.0**: a new look for the whole interface: planks, timber frames with iron corners, parchment notes, brass buttons, medieval fonts. The owner asked for medieval, castle, tavern, wooden, was shown three samples on the real screens (tavern, castle, merchant's book) and chose the tavern. No feature, figure or rule changed.
+- **2.17.0**: the 3D world wears the tavern look too: the new fonts on signs, price boards and rising gold, speech on parchment, patience bars framed in wood and brass. The owner chose this and "upgrades you can see" from a list of ten ideas, and approved the plan.
 
 ### Tested
 
@@ -110,7 +111,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **Achievements give no gold**, so they never change the balance. An older save is quietly given what it had already done, dated the day it is first opened.
 - **Items** (`src/three/items.ts`) are the only source of how goods look. The pictures in the ledger are one image, `src/ui/items.png`, taken of those models. After changing a model, run `npx tsx tools/photos.ts any sheet`; a test fails until you do. `npx tsx tools/photos.ts x items` shows them large. Another test checks that each fits its place on a shelf and stays under 3,300 triangles.
 - **Rough goods**: on Low, shelves, stalls and crates use the same models with about half as many sides (`goods(id, true)`, `sides` in `models.ts`), 505 triangles on average instead of 1,243. Without them Low took about 38% longer per frame than 2.8.1 on full shelves; with them about the same (560 and 556 ms, drawn in software). Pictures always use the full models.
-- **The look** is in two files: `style.css` says where things stand and how large text is, `tavern.css`, loaded after it, what they are made of. Parchment sets its own `--ink`, `--pos`, `--neg` and `--gold`, because the bright green and red cannot be read on it; anything new on parchment needs the same. The heading font is loaded without its digits, whose 1 looks like an I. Wood, parchment and frames come from `python3 tools/skin.py` (numpy and pillow). `assetsInlineLimit` in `vite.config.ts` must stay 0, or the page's security rules refuse small images.
+- **The look** is in two files: `style.css` says where things stand and how large text is, `tavern.css`, loaded after it, what they are made of. Parchment sets its own `--ink`, `--pos`, `--neg` and `--gold`, because the bright green and red cannot be read on it; anything new on parchment needs the same. The heading font is loaded without its digits, whose 1 looks like an I. Wood, parchment and frames come from `python3 tools/skin.py` (numpy and pillow). Words painted in the 3D shop use the same fonts (`src/three/lettering.ts`), which `main.tsx` fetches before the first frame. Such paint cannot switch on a font's even digits, so `tools/digits.py` made them the standard ones inside the Alegreya Sans files; run it again if those are ever replaced. `assetsInlineLimit` in `vite.config.ts` must stay 0, or the page's security rules refuse small images.
 - **Styles are global.** A rule for `td small` meant for the Goods page once covered the Buy buttons on the Upgrades page in small windows. Name the table in the rule, and look at every page after changing `style.css`.
 - **Crates in the yard** (`arrive` in `src/sim/yard.ts`): whatever arrives first fills crates of the same goods that stand on the yard's own places, up to 10. A crate put down anywhere else is left alone. Orders of the same goods never arrive within two ticks of each other, so they come one by one. A crate that only grows has no new id, so its sound comes from `yard` in `src/ui/heard.ts`.
 - **Would pay it** (`takers` in `src/sim/shop.ts`) must use the same numbers as `willing`; a test compares them. It counts the rival's prices only as the player last read them.
@@ -184,7 +185,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 
 ## Open
 
-- **Waiting on the owner**: whether text is large enough and the new headings easy to read on their 1440p screen. Signs, price boards and speech in the 3D world still use the old fonts.
+- **Waiting on the owner**: whether text is large enough and the new headings easy to read on their 1440p screen.
 - **Waiting on the owner**: whether moods and wishes stay fun over a long game, and whether goblins learn at the right pace.
 - **Waiting on the owner**: whether 500 storage is enough late in the game, and whether the campaign now feels too short.
 - **Waiting on the owner**: whether one gift of each pair always looks like the obvious pick, and whether the night market is worth the trip early on.

@@ -28,6 +28,7 @@ import { buildStage, HEIGHT, solid } from './scene'
 import { bubble } from './speech'
 import { StreetView } from './street'
 import { bestTarget, type Target, targets } from './targets'
+import { BODY } from './lettering'
 
 export type Quality = 'low' | 'medium' | 'high'
 export interface Keys { forward: boolean; back: boolean; left: boolean; right: boolean; run: boolean }
@@ -42,6 +43,23 @@ const crateShape = crate(), shelfShape = stand('plain', false)
 interface Crew { person: Person; load: Group; held: string; flag: Sprite; grab: Grab }
 /** A hand going out to take or put down something, for a moment. */
 interface Grab { age: number; at: Vector3 }
+let framed: CanvasTexture | null = null
+/** The wooden frame round a patience bar, with a brass cap at each end. One picture serves everyone. */
+function barFrame(): CanvasTexture {
+  if (framed) return framed
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, w = (c.width = 416), h = (c.height = 76)
+  const across = (...stops: string[]) => { const f = g.createLinearGradient(0, 0, 0, h); stops.forEach((s, i) => f.addColorStop(i / (stops.length - 1), s)); return f }
+  g.fillStyle = '#1a0e06'; g.beginPath(); g.roundRect(10, 5, w - 20, h - 10, 8); g.fill()
+  g.fillStyle = across('#a5713c', '#7a4c25', '#4c2d15'); g.beginPath(); g.roundRect(14, 9, w - 28, h - 18, 6); g.fill()
+  g.fillStyle = '#0d0805'; g.fillRect(42, 21, w - 84, h - 42)
+  for (const x of [2, w - 36]) {
+    g.fillStyle = '#1a0e06'; g.beginPath(); g.roundRect(x, 0, 34, h, 8); g.fill()
+    g.fillStyle = across('#ffe39a', '#e2a840', '#96611a'); g.beginPath(); g.roundRect(x + 4, 4, 26, h - 8, 6); g.fill()
+  }
+  framed = new CanvasTexture(c)
+  framed.colorSpace = SRGBColorSpace
+  return framed
+}
 interface Walker { person: Person; bar: Sprite; back: Sprite; held: string; load: Group; /** What they hold up to look at. */ seen: string; bubble: Sprite | null; heard: number; age: number }
 /** Seconds a line stays up, and how far away it can be read. */
 const UP = new Vector3(0, 1, 0)
@@ -451,7 +469,7 @@ export class GameView {
     const c = document.createElement('canvas')
     c.width = 256; c.height = 80
     const g = c.getContext('2d')!, text = `${gold < 0 ? '−' : '+'}${Math.abs(gold).toLocaleString('en-US')}`
-    g.font = '700 54px "Palatino Linotype", Palatino, Georgia, serif'
+    g.font = `700 60px ${BODY}`
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.lineJoin = 'round'
     g.strokeStyle = '#120b06'; g.strokeText(text, 128, 42)
     g.fillStyle = gold < 0 ? '#f0907a' : '#ffd070'; g.fillText(text, 128, 42)
@@ -519,7 +537,9 @@ export class GameView {
   private welcome(c: Customer, trade: ClassId): Walker {
     const person = new Person(c.look, 'customer', trade, softOf(c.name)), load = person.load
     const sprite = (color: string, h: number, order: number) => { const m = new Sprite(new SpriteMaterial({ color, depthWrite: false, transparent: true, fog: false })); m.position.y = 2.15; m.scale.set(0.43, h, 1); m.renderOrder = order; return m }
-    const back = sprite('#14110d', 0.062, 5), bar = sprite('#9ad08f', 0.034, 6)
+    const back = sprite('#ffffff', 0.095, 5), bar = sprite('#9ad08f', 0.034, 6)
+    back.material.map = barFrame()
+    back.scale.x = 0.52
     person.root.add(back, bar)
     this.stage.scene.add(person.root)
     return { person, bar, back, held: '', seen: '', load, bubble: null, heard: -1, age: 0 }

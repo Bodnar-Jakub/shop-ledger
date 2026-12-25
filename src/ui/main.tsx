@@ -4,6 +4,9 @@ import './style.css'
 import './tavern.css'
 import { App } from './App'
 import { startClock } from './store'
+import { fontsReady } from '../three/lettering'
 
-render(<App />, document.getElementById('app')!)
-startClock()
+void fontsReady().then(() => {
+  render(<App />, document.getElementById('app')!)
+  startClock()
+})
