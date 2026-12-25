@@ -15,11 +15,18 @@ const [a, b] = process.argv.slice(2).map(Number), bad = new Map<string, string>(
 for (let seed = a; seed < b; seed++) {
   let s = newShop(seed), r = seed * 7919 + 1
   const rnd = () => ((r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 2 ** 32), of = <T,>(x: readonly T[]) => x[Math.floor(rnd() * x.length)]
-  s.gold = 30_000; s.startGold += 30_000 - 220; s.campaign.milestone = seed % 6
-  for (const u of ALL_UPGRADES) if (rnd() < 0.8) applyShop(s, { type: 'upgrade', id: u.id })
+  s.gold = 300_000; s.startGold += 300_000 - 220; s.campaign.milestone = seed % 6
+  // Some need one further down the list, so it takes a few rounds.
+  const wanted = ALL_UPGRADES.filter(() => rnd() < 0.8)
+  for (let i = 0; i < 4; i++) for (const u of wanted) if (!s.upgrades.includes(u.id)) applyShop(s, { type: 'upgrade', id: u.id })
   for (const c of CORES) for (let n = 1; n <= 3; n++) if (rnd() < 0.7) s.world!.feats[tierId(c.id, n)] = 0
   const flag = (k: string, x: string) => { if (!bad.has(k)) bad.set(k, `seed ${seed} day ${dayOf(s.tick)}: ${x}`) }
   for (let t = 0; t < 720 * 25; t++) {
+    // Enough to go on with once the upgrades are bought.
+    if (t % 720 === 0 && s.gold < 2000) { s.startGold += 2000; s.gold += 2000 }
+    // Now and then a golem on purpose, or a crew full of goblins would never let one in.
+    if (t % 360 === 0) applyShop(s, { type: 'buildGolem', body: of(BODIES) })
+    if (t % 500 === 0) for (const g of golemsOf(s)) g.wear = Math.min(99, g.wear + 30)
     try { tickShop(s) } catch (e) { flag('crash tick', String((e as Error).stack).slice(0, 300)); break }
     if (rnd() < 0.05) {
       const w = s.world!, h = of(w.helpers)?.id ?? 'x', c: any = of([
@@ -31,6 +38,7 @@ for (let seed = a; seed < b; seed++) {
       let res
       try { res = applyShop(s, c) } catch (e) { flag(`crash ${c.type}`, String((e as Error).stack).slice(0, 300)); break }
       if (!res.ok && serialize(s) !== before) flag(`refused but changed ${c.type}`, JSON.stringify(c))
+      if (!res.ok && c.type === 'buildGolem') count[`golem: ${res.error}`] = (count[`golem: ${res.error}`] ?? 0) + 1
       if (res.ok) { const k = c.type === 'answer' ? `answer ${ask} ${c.yes}` : c.type; count[k] = (count[k] ?? 0) + 1 }
       if (rnd() < 0.1) for (const x of w.helpers) x.soul.xp[of(JOBS)] += 200
       if (units(s) < s.shop.capacity - 20) addStock(s, of(ITEMS).id, 2, 10)
