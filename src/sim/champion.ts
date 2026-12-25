@@ -11,6 +11,9 @@ import { hasWorkshop, route } from './paths'
 import { between, pick, rand, randInt } from './rng'
 import { clamp, DAY, nextId } from './state'
 import { addStock, available, avgCost, takeStock } from './stock'
+import { missionLuck, relicMission } from './relics'
+import { core, perk } from './stars'
+import { broke, reach as managed } from './trials'
 import { TUNE } from './tuning'
 import { fail, type GameState, OK, type Result } from './types'
 import { settle } from './world'
@@ -58,9 +61,11 @@ export type ChampionCommand =
   | { type: 'chooseMission'; mission: string; option: number }
 
 export const SLOTS: Record<string, number> = { weapons: 1, armor: 2, potions: 1 }
-const LOSS = 0.3
-/** A guardian sends them off with everything strapped on tight. */
-const lossOf = (s: GameState) => (guardOf(s) ? LOSS / 2 : LOSS)
+/** Chance to lose each piece of gear on a failed mission. A guardian sends them off with everything strapped on tight. */
+const unguarded = (s: GameState) => 0.3 - perk(s.world, 'straps'), lossOf = (s: GameState) => unguarded(s) * (guardOf(s) ? 0.5 : 1)
+/** Long odds can pay a little more. */
+const DANGER = 0.4
+const danger = (s: GameState, chance: number) => (chance < DANGER ? 1 + perk(s.world, 'danger') : 1)
 export const MAX_CONTACTS = 6
 
 export const gearPower = (id: string) => byId(id).gear?.power ?? (byId(id).category === 'potions' ? Math.round(byId(id).basePrice / 14) + 1 : 0)
@@ -98,7 +103,9 @@ function job(s: GameState): Mission {
 }
 
 function chainMission(s: GameState): Mission | null {
-  const chain = CHAINS.find(c => !s.chain.finished.includes(c.id))
+  // Once all are told, the 3D shop hears them again from the first.
+  const told = s.world && s.chain.finished.length >= CHAINS.length ? s.world.trials.told : s.chain.finished
+  const chain = CHAINS.find(c => !told.includes(c.id))
   if (!chain || s.tick < s.chain.startsAt || s.missions.some(m => m.chain) || s.champions.some(c => c.mission?.chain)) return null
   const step = chain.steps[s.chain.step]
   const nth = CHAINS.indexOf(chain)
@@ -126,7 +133,7 @@ export function forecast(s: GameState, championId: string, missionId: string): F
   const m = s.missions.find(x => x.id === missionId) ?? (c?.mission?.id === missionId ? c.mission : undefined)
   if (!c || !m) return null
   const t = terms(m)
-  const chance = clamp(1 / (1 + Math.exp((t.difficulty - power(c) - (s.upgrades.includes('renown') ? 6 : 0)) / 7)), 0.05, 0.95)
+  const chance = clamp(1 / (1 + Math.exp((t.difficulty - power(c) - (s.upgrades.includes('renown') ? 6 : 0)) / 7)) + core(s.world, 'cellar') + missionLuck(s.world), 0.05, 0.95)
   const lossy = c.gear.filter(g => byId(g).gear)
   const drunk = c.gear.filter(g => !byId(g).gear)
   const lose = lossy.reduce((a, g) => a + marketPrice(s, g), 0) * lossOf(s) * (1 - chance)
@@ -134,7 +141,7 @@ export function forecast(s: GameState, championId: string, missionId: string): F
   const risks = [`Injured for 1 to 3 days if it fails (${Math.round((1 - chance) * 100)}%)`]
   if (lossy.length) risks.push(`Each piece of gear has a ${Math.round(lossOf(s) * 100)}% chance to be lost if it fails`)
   if (drunk.length) risks.push(`${drunk.map(g => byId(g).name).join(', ')} will be used up`)
-  return { chance, days: m.days, cost: m.cost, expectedValue: Math.round(chance * t.reward - m.cost - lose - used), risks }
+  return { chance, days: m.days, cost: m.cost, expectedValue: Math.round(chance * t.reward * danger(s, chance) - m.cost - lose - used), risks }
 }
 
 const repairCost = (s: GameState, c: Champion) =>
@@ -164,9 +171,25 @@ function giveFine(c: Champion, item: string): number {
   return all[0].bonus
 }
 
+/** Follows a story in which the greatest risk is chosen at every step. */
+function dare(s: GameState, m: Mission, o: ChainOption): void {
+  const t = s.world?.trials
+  if (!t || t.done.includes('hard')) return
+  if (o.risk < Math.max(...m.options!.map(x => x.risk))) return broke(s, 'hard', `You chose the safer way: ${o.label}`)
+  if (m.step === 'start') { t.run.hard = 1; delete t.why.hard }
+  else if (t.run.hard && !o.next) managed(s, 'hard')
+}
+function endStory(s: GameState, id: string): void {
+  if (!s.chain.finished.includes(id)) { s.chain.finished.push(id); return }
+  const t = s.world?.trials
+  if (!t) return
+  t.told.push(id)
+  if (CHAINS.every(c => t.told.includes(c.id))) t.told = []
+}
+
 export function resolveMission(s: GameState, c: Champion): void {
   const m = c.mission!
-  const f = forecast(s, c.id, m.id)!
+  const f = forecast(s, c.id, m.id)!, unarmed = !c.gear.length
   const success = rand(s) < f.chance
   delete c.mission
   if (s.world) c.moved = s.tick
@@ -178,7 +201,7 @@ export function resolveMission(s: GameState, c: Champion): void {
     if (!used) {
       if (success) continue
       const roll = rand(s)
-      if (roll >= lossOf(s)) { if (roll < LOSS) saved(s, marketPrice(s, g)); continue }
+      if (roll >= lossOf(s)) { if (roll < unguarded(s)) saved(s, marketPrice(s, g)); continue }
     }
     post(s, 0, { kind: used ? 'potionUsed' : 'gearLost', item: g, qty: 1, cogs: c.gearCost[i], ref: m.id, note: `${byId(g).name} ${used ? 'used' : 'lost'} by ${c.name}` })
     c.gear.splice(i, 1)
@@ -189,9 +212,12 @@ export function resolveMission(s: GameState, c: Champion): void {
   if (success) {
     c.status = 'ready'
     c.wins++
+    if (s.world) s.world.trials.won++
+    if (f.chance <= 0.1) managed(s, 'fool')
+    if (unarmed) managed(s, 'hands')
     if (c.wins >= c.level * 2 && c.level < 12) { c.level++; c.wins = 0; log(s, 'good', `${c.name} reached level ${c.level}`) }
     const o = m.chosen === undefined ? undefined : m.options?.[m.chosen]
-    const goods = haul(s, m.reward * (o?.reward ?? 1) * between(s, 0.85, 1.15))
+    const goods = haul(s, m.reward * (o?.reward ?? 1) * danger(s, f.chance) * between(s, 0.85, 1.15))
     for (const id of o?.items ?? []) goods[id] = (goods[id] ?? 0) + 1
     const names: string[] = [], sold: string[] = []
     let paid = 0
@@ -217,8 +243,9 @@ export function resolveMission(s: GameState, c: Champion): void {
     log(s, 'good', `${c.name} succeeded: ${m.name}`, report.value)
     if (left) log(s, 'info', left)
     if (m.chain && o) {
+      dare(s, m, o)
       if (o.next) s.chain.step = o.next
-      else { s.chain.finished.push(m.chain); s.chain.step = 'start'; s.chain.startsAt = s.tick + 3 * DAY }
+      else { endStory(s, m.chain); s.chain.step = 'start'; s.chain.startsAt = s.tick + 3 * DAY }
     }
   } else {
     c.status = 'injured'
@@ -227,6 +254,7 @@ export function resolveMission(s: GameState, c: Champion): void {
     log(s, 'bad', `${c.name} failed: ${m.name}`)
   }
   s.missionReports.push(report)
+  relicMission(s, success)
   if (s.missionReports.length > 60) s.missionReports.shift()
   refreshMissions(s)
 }

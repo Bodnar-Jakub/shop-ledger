@@ -2,6 +2,8 @@ import { byId, isItem, ITEMS } from './catalog'
 import { effect } from './cellar'
 import { classOf, suits } from './classes'
 import { hash } from './folk'
+import { relicCraft } from './relics'
+import { core, perk, showcased } from './stars'
 import { applyWorldOrder, atCounter, letGo, sellsToYou, whereIs } from './shop'
 import { dailyBills, wageOf } from './costs'
 import { craftSpot, make, made, MARK, missing, PARTS_COST, RECIPES, useMaterials } from './craft'
@@ -82,10 +84,11 @@ export const NIGHT_PARTS = 6
 /** What a smith makes while you sleep, and how much a tuner adds. */
 export const NIGHT_WORK = 3, TUNED = 2
 /** How fast golems wear down while they work, in points of 100 a tick. */
-export const wearOf = (s: GameState) => WEAR * (has(s, 'plating') ? 0.6 : 1) * (has(s, 'embers') ? 0.5 : 1) * (someone(s, 'tuner') ? 0.5 : 1)
+export const wearOf = (s: GameState) => WEAR * (has(s, 'plating') ? 0.6 : 1) * (has(s, 'embers') ? 0.5 : 1) * (someone(s, 'tuner') ? 0.5 : 1) * (1 - perk(s.world, 'joints'))
 /** How fast golems walk and work, before mending. */
-export const golemPace = (s: GameState) => (has(s, 'plating') ? 1.2 : 1) * (has(s, 'embers') ? STRONG : 1)
-const vigour = (s: GameState, h: Helper) => (h.kind === 'golem' ? (has(s, 'plating') ? 1.2 : 1) * (isStrong(s, h) ? STRONG : 1) : 1)
+const built = (s: GameState) => (has(s, 'plating') ? 1.2 : 1) * (1 + perk(s.world, 'joints'))
+export const golemPace = (s: GameState) => built(s) * (has(s, 'embers') ? STRONG : 1)
+const vigour = (s: GameState, h: Helper) => (h.kind === 'golem' ? built(s) * (isStrong(s, h) ? STRONG : 1) : 1)
 export const golemsOf = (s: GameState) => s.world!.helpers.filter(h => h.kind === 'golem')
 /** Places for golems. A save with more golems than these keeps them all. */
 export const plinths = (s: GameState) => ['golems', 'plinth2', 'plinth3', 'embers'].filter(id => has(s, id)).length
@@ -420,6 +423,7 @@ function finish(s: GameState, h: Helper, t: Task): void {
         const twice = comesDouble(s, h) && space(s) > 0
         if (needsNone(s, h) && space(s) > 0) made(s, t.item, 0, (has(s, 'mark') ? MARK : 0) + craftBonus(s, h))
         else make(s, t.item, (has(s, 'mark') ? MARK : 0) + craftBonus(s, h))
+        relicCraft(s, false)
         if (twice) { made(s, t.item, 0, 0); log(s, 'good', `${h.name} got two ${byId(t.item).name} out of one`) }
         h.worth += marketPrice(s, t.item) * 0.7 - cost
         log(s, 'info', `${h.name} made ${byId(t.item).name}`)
@@ -452,7 +456,7 @@ function sellFor(s: GameState, h: Helper, slip: boolean): void {
   release(s, item, c.qty)
   let unit = c.unit * (QUIRKS[h.quirk].price ?? 1) * (knows(h, 'silver') ? 1.08 : 1)
   if (c.haggles) {
-    const most = marketPrice(s, item) * (1 + (c.fine[0] ?? 0)) * between(s, 0.9, 1.05) * effect(s, 'pay')
+    const most = marketPrice(s, item) * (1 + (c.fine[0] ?? 0)) * between(s, 0.9, 1.05) * effect(s, 'pay') * showcased(s.world, item) * (1 + core(s.world, 'trade'))
     if (floorPrice(s, item) > most * 1.1) { log(s, 'info', `No deal between ${h.name} and ${c.name}`); return letGo(s, c, false) }
     const push = knows(h, 'haggler') ? 1.1 : 1
     unit = Math.max(floorPrice(s, item), Math.min(unit * push, most * push))
@@ -474,7 +478,7 @@ function another(s: GameState, h: Helper, c: Customer, not: string, spent: numbe
   const who = classOf(s, c.name), fair = (id: string) => listPrice(s, id) <= Math.min(marketPrice(s, id) * 1.2, Math.max(20, spent))
   const p = s.world!.shelves.flat().filter((p): p is Pile => !!p && p.item !== not && suits(who, p.item) && fair(p.item)).sort((a, b) => listPrice(s, b.item) - listPrice(s, a.item) || (a.item < b.item ? -1 : 1))[0]
   if (!p) return
-  const { item } = p, unit = Math.round(listPrice(s, item) * effect(s, 'pay')), cost = s.stock[item].avgCost
+  const { item } = p, unit = Math.round(listPrice(s, item) * effect(s, 'pay') * showcased(s.world, item)), cost = s.stock[item].avgCost
   p.qty--
   tidy(s.world!)
   sell(s, item, 1, unit, { kind: 'sale', clerk: h.id, buyer: who, note: `${h.name} also sold ${byId(item).name}` })
@@ -569,6 +573,7 @@ function nightShift(s: GameState, h: Helper): void {
     if (!item) break
     const cost = Object.entries(byId(item).recipe!).reduce((a, [m, k]) => a + s.stock[m].avgCost * k, 0)
     make(s, item, (has(s, 'mark') ? MARK : 0) + craftBonus(s, h))
+    relicCraft(s, false)
     h.worth += marketPrice(s, item) * 0.7 - cost
     h.done++
   }

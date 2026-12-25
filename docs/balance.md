@@ -1,5 +1,38 @@
 # Balance
 
+## The 3D shop (2.18.0)
+
+Measured with automated players in `src/bots/economy.ts`, on shops that were not used for tuning. They never tire and know every number, so a person will usually earn less.
+
+```bash
+npx tsx src/bots/economy.ts full,casual 101 6 120
+```
+
+Middle values. "Good" uses everything the game offers, "casual" is slower and shows any relics, "slow" loses time between jobs, takes every first offer and does only the shop itself.
+
+| | Good, 2.17.2 | Good | Casual | Slow | Shop only | No helpers |
+| --- | --- | --- | --- | --- | --- | --- |
+| Debts paid on day | 18, 44, 51, 57, 66 | 15, 34, 46, 59, 73 | 18, 41, 54, 67, 88 | 27, 62, 77, 97, 119 | 21, 50, 64, 78, 97 | 15, 33, 43, 56, 79 |
+| Everything bought on day | 83 | 93 | 118 | later than 120 | later than 105 | later than 105 |
+| Profit a day around day 60 | 3,300 | 3,500 | 2,000 | 530 | 1,400 | 1,800 |
+| Profit a day around day 90 | 7,400 | 8,800 | 4,300 | 1,900 | 5,600 | 3,500 |
+| Bankrupt | 0 of 5 | 0 of 6 | 0 of 6 | 0 of 6 | 0 of 5 | 0 of 5 |
+
+The first column was measured on other shops than the rest, 5 of them. Of the 6 slow players one had paid the last debt by day 120.
+
+What changed, and why:
+
+- The debt for new games is 600, 1,800, 7,000, 22,000 and 55,000, 86,400 in all (was 60,500). The last three payments used to come 6 to 9 days apart. A game that has begun keeps its old debt.
+- Late upgrades cost more, since they were all bought within days of opening. Coach stop also brings 100% more customers, not 130%.
+- Deals and the night market grow with the debt milestones. They were worth almost nothing late.
+- Relics: single strong combinations ran away from everything else, so what multiplies was lowered and weak ones were raised. Places in the case cost 12,000, 35,000 and 120,000. Missions find them less often, as good gear had made them the main source.
+- Core achievement "A day to remember" asks for 500, 1,500, 3,500 and 8,000.
+- Tried and undone: making the first upgrades cheaper. It put the first payment off from day 20 to day 25 and brought the second no closer.
+
+Relics in the end, as a share of sales income: five at random add 16% at level 1 and 29% at level 3 in the middle. The best five out of 15 found add about 41%, out of 30 about 49%. A search through all of them at level 3 found 145 to 203% in three shops. A fourth gave 295%, which is too much: but the measurement was at fault there. It kept something up for six days that lasts one.
+
+## The 2D game (1.0.0)
+
 500 simulated games per style on seeds not used for tuning, version 1.0.0. Reproduce with `npm run balance -- --games 500 --seed 200000`.
 
 | Target | Result |

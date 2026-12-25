@@ -3,6 +3,7 @@ import { post } from './ledger'
 import { log } from './log'
 import { fail, type GameState, OK, type Result } from './types'
 import { wholeNumber } from './validate'
+import { core } from './stars'
 import type { Pile, World } from './world'
 
 /** Places on a shelf as it is bought, and after a longer board goes in. */
@@ -30,8 +31,20 @@ export const newStand = (places = SLOTS): Stand => ({ kind: 'plain', plan: Array
 
 export const takes = (st: Stand, item: string) => { const t = STANDS[st.kind].takes; return !t || t.includes(byId(item).category) }
 export const holds = (st: Stand) => (st.kind === 'plain' ? SLOT_SIZE : SNUG)
+/** What special furniture is worth in this shop. */
+export const shownBy = (w: World) => SHOWN + core(w, 'shop')
 /** What good furniture adds to what they will pay. */
-export const shown = (w: World, shelf: number) => (w.stands[shelf] && w.stands[shelf].kind !== 'plain' ? SHOWN : 1)
+export const shown = (w: World, shelf: number) => (w.stands[shelf] && w.stands[shelf].kind !== 'plain' ? shownBy(w) : 1)
+/** The one kind of goods on all shelves, when each of them holds something. */
+export function themedKind(w: World): Category | null {
+  let kind: Category | null = null
+  for (const shelf of w.shelves) {
+    let any = false
+    for (const p of shelf) if (p) { const c = byId(p.item).category; if (kind && c !== kind) return null; kind = c; any = true }
+    if (!any) return null
+  }
+  return kind
+}
 export const planned = (w: World, item: string) => w.stands.some(st => st.plan.some(p => p?.item === item))
 /** Goods standing where the plan wants something else. */
 export const misplaced = (w: World, shelf: number, slot: number) => { const p = w.shelves[shelf][slot], plan = w.stands[shelf].plan[slot]; return !!p && !!plan && plan.item !== p.item }

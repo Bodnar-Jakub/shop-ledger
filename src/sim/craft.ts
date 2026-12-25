@@ -6,6 +6,8 @@ import { hasWorkshop } from './paths'
 import { isStrong } from './goblins'
 import { dayOf, nextId } from './state'
 import { addStock, release, reserve, space, takeStock } from './stock'
+import { relicCraft } from './relics'
+import { broke, step } from './trials'
 import { fail, type GameState, OK, type Result } from './types'
 import { CRATE_SIZE, incoming, inStore, settle } from './world'
 
@@ -79,7 +81,10 @@ export function craftByHand(s: GameState, id: string, skill: number): Result {
   const why = missing(s, id)
   if (why) return fail(why)
   const plain = quality(skill), bonus = plain && s.upgrades.includes('mark') ? Math.round((plain + 0.1) * 100) / 100 : plain
+  if (qualityName(plain) === 'Masterwork') step(s, 'steady', 10)
+  else broke(s, 'steady', `${byId(id).name} came out ${qualityName(plain).toLowerCase()}`)
   make(s, id, bonus)
+  relicCraft(s, true)
   log(s, 'good', `You made ${byId(id).name}: ${qualityName(bonus)}${bonus ? `, worth ${Math.round(bonus * 100)}% more` : ''}`)
   return OK
 }

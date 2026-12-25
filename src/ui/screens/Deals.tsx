@@ -1,7 +1,7 @@
 import { Pic } from '../Pic'
 import { useEffect, useState } from 'preact/hooks'
 import { marketPrice, orderPrice } from '../../sim/market'
-import { type Opportunity, RUNNER_CUT } from '../../sim/opportunities'
+import { feeOf, type Opportunity, RUNNER_CUT } from '../../sim/opportunities'
 import { sellsToYou, SOLO } from '../../sim/shop'
 import { available } from '../../sim/stock'
 import type { GameState } from '../../sim/types'
@@ -51,7 +51,7 @@ function Find({ s, id, d }: { s: GameState; id: string; d: Of<'appraise'> }) {
   return <>
     <dl class="facts"><dt>Asking price</dt><dd>{gold(d.price)}</dd><dt>If genuine</dt><dd>worth {gold(marketPrice(s, d.item))}</dd>
       <dt>Appraisal</dt><dd class={d.revealed ? sign(marketPrice(s, d.real) - d.price) : ''}>{!d.revealed ? 'Not done. It may be a fake, or something better.' : d.real === d.item ? 'Genuine' : `Really a ${name(d.real)}, worth ${gold(marketPrice(s, d.real))}`}</dd></dl>
-    <div class="row">{!d.revealed && <button class="primary" onClick={() => send({ type: 'appraise', id })}>Appraise for {gold(d.fee)}</button>}<button class={d.revealed ? 'primary' : ''} onClick={() => send({ type: 'buyFind', id })}>Buy for {gold(d.price)}</button></div>
+    <div class="row">{!d.revealed && <button class="primary" onClick={() => send({ type: 'appraise', id })}>Appraise for {gold(feeOf(s, d))}</button>}<button class={d.revealed ? 'primary' : ''} onClick={() => send({ type: 'buyFind', id })}>Buy for {gold(d.price)}</button></div>
   </>
 }
 

@@ -148,7 +148,7 @@ test('shoes, plating and counting frames do something you can see', () => {
   const g = shop(); buy(g, 'golems'); send(g, { type: 'buildGolem', body: 'porter' })
   const golem = g.world!.helpers[0], fresh = paceOf(g, golem)
   golem.wear = 99; expect(paceOf(g, golem)).toBeLessThan(fresh * 0.7)
-  buy(g, 'plating'); expect(paceOf(g, golem)).toBeCloseTo(fresh)
+  buy(g, 'plating'); expect(paceOf(g, golem)).toBeCloseTo(fresh * 1.2)
 
   // Frames: about one sale in four brings another, and every coin and unit is accounted for.
   const f = shop(12); buy(f, 'abacus'); buy(f, 'shelf4'); buy(f, 'coach')

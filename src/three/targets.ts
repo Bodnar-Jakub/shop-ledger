@@ -1,7 +1,7 @@
 import { openTalents } from '../sim/goblins'
 import { classOf, TRADES } from '../sim/classes'
 import { byId } from '../sim/catalog'
-import { APPETITE, cellarOpen } from '../sim/cellar'
+import { appetite, cellarOpen } from '../sim/cellar'
 import { championAt } from '../sim/champion'
 import { ANVIL, BENCH, BOARD, COUNTER, FORGE, HATCH, type Point, PRICE_BOARD, RACK, RIVAL_COUNTER, nightRect, stallRect, type Rect, rect, SHELVES, shelfRect } from '../sim/layout'
 import { nextBuyer, phase, waitingAt } from '../sim/night'
@@ -35,7 +35,7 @@ export function targets(s: GameState): Target[] {
   for (const h of s.world!.helpers) if (h.kind === 'golem' && h.wear >= 25) { const p = whereIs(h, s.tick); out.push({ id: h.id, yields: true, y: 2.2, box: rect(p.x, p.z, 0.8, 0.8), label: `Mend ${h.name} (${Math.round(h.wear)}% worn)`, act: { type: 'open', what: 'mend', helper: h.id } }) }
   for (const h of s.world!.helpers) if (h.kind === 'goblin' && (h.soul.ask || openTalents(h).length)) { const p = whereIs(h, s.tick); out.push({ id: h.id, yields: true, passing: p.walking, y: 1.7, box: rect(p.x, p.z, 0.7, 0.7), label: `Talk to ${h.name}`, act: { type: 'open', what: 'goblin', helper: h.id } }) }
   if (cellarOpen(s)) {
-    const full = s.world!.cellar.eaten >= APPETITE
+    const full = s.world!.cellar.eaten >= appetite(s)
     out.push({ id: 'hatch', y: 0.7, box: HATCH, ...(hands && !full ? { label: `Feed ${held} to whatever is down there`, act: { type: 'feed' } } : { label: full ? 'It is full until tomorrow' : 'Look into the cellar', act: { type: 'open', what: 'cellar' } }) })
   }
   if (s.upgrades.includes('board')) out.push({ id: 'board', y: 2.2, box: BOARD, label: `Read the notice board (${s.opportunities.length})`, act: { type: 'open', what: 'deals' } })

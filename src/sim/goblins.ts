@@ -6,6 +6,8 @@ import { post } from './ledger'
 import { log } from './log'
 import { clamp, DAY, dayOf, nextId } from './state'
 import { takeStock } from './stock'
+import { core, perk } from './stars'
+import { broke, step } from './trials'
 import { fail, type GameState, OK, type Result } from './types'
 import { inStore, onShelves, settle } from './world'
 
@@ -44,7 +46,7 @@ export const jobOf = (t: Task): Job | null => (t.do === 'serve' ? 'counter' : t.
 const DOES: Record<Job, string> = { carry: 'carrying', counter: 'serving', craft: 'crafting', repair: 'mending' }
 function gainPoints(s: GameState, h: Helper, job: Job, n: number): void {
   const before = levelOf(h, job)
-  h.soul.xp[job] += n
+  h.soul.xp[job] = Math.round((h.soul.xp[job] + n * (1 + core(s.world, 'crew'))) * 100) / 100
   const now = levelOf(h, job)
   if (now > before) log(s, 'good', `${h.name} is now level ${now} at ${DOES[job]}${now === 3 || now === 5 ? ' and can learn a talent' : ''}`)
 }
@@ -201,8 +203,10 @@ export function applyGoblin(s: GameState, c: GoblinCommand): Result {
     if (a.id === 'practice') { pay(cost, `${h.name} practised`); soul.ask = null; gainPoints(s, h, usual(h), PRACTICE) }
     if (a.id === 'cat') { pay(cost, 'A basket for the cat'); for (const x of w.helpers) if (x.kind === 'goblin') cheer(x, 5) }
     if (a.id === 'purse') cheer(h, 12)
+    step(s, 'soft', 5)
   } else {
     if (a.id === 'broke' || a.id === 'purse') { post(s, a.sum, { kind: 'wage', clerk: h.id, note: a.id === 'broke' ? `${h.name} paid for ${byId(a.item).name}` : `Gold ${h.name} found` }); if (a.id === 'broke') h.spent -= a.sum }
+    broke(s, 'soft', `You turned ${h.name} down`)
     cheer(h, { raise: -10, cousin: -5, broke: -15, dayoff: -8, practice: -3, cat: -8, purse: -4 }[a.id]!)
   }
   soul.ask = null
@@ -224,7 +228,8 @@ export function goblinNight(s: GameState): void {
       h.spent += cogs
     }
     const target = 50 + (food ? Math.min(30, 8 + food.basePrice * 0.8) : -15) + (rested ? 20 : 0) - Math.min(20, Math.max(0, soul.streak - 10) * 2) - (s.gold < wageOf(s, h) ? 30 : 0)
-    soul.mood = Math.round(clamp(soul.mood + (target - soul.mood) * 0.3, 0, 100))
+    const by = (target - soul.mood) * 0.3
+    soul.mood = Math.round(clamp(soul.mood + (by < 0 ? by * (1 - perk(w, 'master')) : by), 0, 100))
     soul.low = soul.mood < LEAVING ? soul.low + 1 : 0
     if (soul.low === 1) log(s, 'bad', `${h.name} is thinking of leaving`)
     if (soul.low >= 4) {
@@ -233,7 +238,7 @@ export function goblinNight(s: GameState): void {
       w.helpers = w.helpers.filter(x => x !== h)
       log(s, 'bad', `${h.name} has had enough and left the shop`)
     }
-    if (soul.ask && s.tick > soul.ask.until) { soul.ask = null; cheer(h, -5); log(s, 'info', `${h.name} gave up waiting for an answer`) }
+    if (soul.ask && s.tick > soul.ask.until) { soul.ask = null; cheer(h, -5); broke(s, 'soft', `${h.name} got no answer`); log(s, 'info', `${h.name} gave up waiting for an answer`) }
   }
   const here = crew.filter(h => w.helpers.includes(h)), scrap = here.find(h => knows(h, 'scrounger'))
   if (scrap) { post(s, SCRAP, { kind: 'wage', clerk: scrap.id, note: `Scrap ${scrap.name} sold` }); scrap.worth += SCRAP }

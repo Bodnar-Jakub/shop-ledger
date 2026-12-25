@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks'
 import { Pic } from './Pic'
 import { byId, type Category, ITEMS } from '../sim/catalog'
 import { classOf, TRADES } from '../sim/classes'
@@ -58,10 +59,18 @@ export function StallMenu({ s, stall }: { s: GameState; stall: number }) {
     <button onClick={close}>Leave</button></div>
 }
 
+/** Some achievements need a rival. Giving the shop away asks first. */
+function HandBack() {
+  const [sure, setSure] = useState(false)
+  if (!sure) return <div class="row"><button onClick={() => setSure(true)}>Hand it back to Silas</button></div>
+  return <><p>You get <b class="neg">nothing</b> for it and lose its nightly pay. {RIVAL.keeper} opens again in three days and competes with you as before.</p>
+    <div class="row"><button class="primary" onClick={() => send({ type: 'handBack' })}>Yes, hand it back</button><button onClick={() => setSure(false)}>Keep it</button></div></>
+}
+
 /** Where things stand with them, on the Market page. */
 export function RivalCard({ s }: { s: GameState }) {
   const r = s.world!.rival, day = dayOf(s.tick), full = ui.options.advanced
-  if (r.bought !== null) return <section class="card" aria-label={RIVAL.name}><h3>{RIVAL.name} <small>yours since day {dayOf(r.bought)}</small></h3><p>It pays you about <b class="pos">{gold(branchPay(s))}</b> each night, more as your reputation grows.</p></section>
+  if (r.bought !== null) return <section class="card" aria-label={RIVAL.name}><h3>{RIVAL.name} <small>yours since day {dayOf(r.bought)}</small></h3><p>It pays you about <b class="pos">{gold(branchPay(s))}</b> each night, more as your reputation grows.</p><HandBack /></section>
   if (day < r.opens) return day >= r.opens - 2 ? <section class="card" aria-label={RIVAL.name}><h3>{RIVAL.name} <small>opens on day {r.opens}</small></h3><p class="hint">Another shop, to the right of your door. People will compare prices.</p></section> : null
   const today = r.history.length
   return <section class="card" aria-label={RIVAL.name}><h3>{RIVAL.name} <small>down the street</small></h3>
