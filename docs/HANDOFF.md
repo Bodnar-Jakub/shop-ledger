@@ -180,6 +180,8 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 
 ## Open
 
+- **Known, not to be fixed yet**: the owner finds the late game broken. After the third debt payment nearly everything can be bought, and there is no other way left to optimize earnings. They asked to remember it and not act on it until they say so.
+- **Achievements** are being reworked with stars, perks and group prizes: [the design](superpowers/specs/2026-12-25-achievements-design.md). Balance is no concern for it.
 - **Waiting on the owner**: whether moods and wishes stay fun over a long game, and whether goblins learn at the right pace.
 - **Waiting on the owner**: whether 500 storage is enough late in the game, and whether the campaign now feels too short.
 - **Waiting on the owner**: whether one gift of each pair always looks like the obvious pick, and whether the night market is worth the trip early on.
