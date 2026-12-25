@@ -26,9 +26,12 @@ import { cameraRoom, cameraSide, cameraSpot, colliders, move } from './move'
 import { Person, type Pose } from './people'
 import { buildStage, HEIGHT, solid } from './scene'
 import { bubble } from './speech'
+import { SeasonView } from './season'
+import { seasonOf } from '../sim/seasons'
 import { StreetView } from './street'
 import { bestTarget, type Target, targets } from './targets'
-import { BoughtView } from './bought'
+import { BoughtView, plinthAt } from './bought'
+import { bodyOf } from '../sim/helpers'
 import { BODY } from './lettering'
 
 export type Quality = 'low' | 'medium' | 'high'
@@ -102,6 +105,7 @@ export class GameView {
   private readonly night = new NightView(solid)
   private readonly bought = new BoughtView(solid)
   private readonly street = new StreetView(solid, this.stage.chimneys)
+  private readonly season = new SeasonView(solid, t => this.stage.tint(t))
   private readonly board = new Mesh(board(0), solid)
   private papers = 0
   private readonly marker: Mesh
@@ -129,7 +133,7 @@ export class GameView {
     this.stage.scene.add(this.player.root, this.fixed, this.marker, this.frame)
     this.board.position.set((BOARD.x0 + BOARD.x1) / 2, 0, BOARD.z0)
     this.board.rotation.y = Math.PI
-    this.stage.scene.add(this.cellar.root, this.board, this.market.root, this.night.root, this.street.root, this.bought.root)
+    this.stage.scene.add(this.cellar.root, this.board, this.market.root, this.night.root, this.street.root, this.season.root, this.bought.root)
     this.around = around(this.renderer)
     this.quality(quality)
   }
@@ -142,6 +146,7 @@ export class GameView {
     this.fixed.traverse(o => { if (o instanceof Mesh && o.material === unseen) o.visible = look.shadows > 0 })
     this.stage.rich(look.rich)
     this.street.quality(look.rich)
+    this.season.quality(look.rich)
     this.night.quality(look.rich)
     plain(!look.rich)
     if (rougher(!look.rich)) {
@@ -151,6 +156,7 @@ export class GameView {
       this.market.restock()
       this.night.restock()
       this.bought.restock()
+      this.season.restock()
     }
     this.stage.scene.environment = look.rich ? this.around : null
     this.stage.scene.environmentIntensity = 0.5
@@ -237,7 +243,9 @@ export class GameView {
     this.cellar.update(dt, this.time, dayOf(s.tick), s.world!.cellar.eaten >= appetite(s), this.position)
     if (this.cellar.scratching && running) this.noises.push(['scratch', 1 - Math.hypot(this.position[0] + 0.3, this.position[1] + 8) / 11])
     this.notices(s)
-    this.street.root.visible = true
+    this.street.root.visible = this.season.root.visible = true
+    this.season.show(seasonOf(s))
+    this.season.update(running ? dt : 0, this.position, this.camera.position)
     this.stage.stroll((this.position[1] > FRONT + 0.3 && this.position[0] > 3) || this.position[0] > EAST + 0.2, dt, this.position[0])
     this.stage.market.visible = this.position[1] > 5 || this.position[0] > EAST + 0.2
     this.market.update(s, running ? dt : 0, this.position, this.eyes, this.chatter, this.bloom, text => { this.canvas.dataset.said = text })
@@ -442,7 +450,7 @@ export class GameView {
       let v = this.crew.get(h.id)
       const p = whereIs(h, at)
       if (!v) {
-        const person = new Person(h.look, h.kind), load = person.load, flag = new Sprite(new SpriteMaterial({ color: '#ff6b52', depthTest: false, transparent: true, fog: false }))
+        const person = new Person(h.look, h.kind, 'townsfolk', false, bodyOf(h)), load = person.load, flag = new Sprite(new SpriteMaterial({ color: '#ff6b52', depthTest: false, transparent: true, fog: false }))
         flag.position.y = person.height
         flag.scale.set(0.13, 0.13, 1)
         flag.renderOrder = 6
@@ -451,11 +459,13 @@ export class GameView {
         this.crew.set(h.id, (v = { person, load, held: '', flag, grab: { age: 9, at: new Vector3() } }))
       }
       const { root } = v.person, speed = running ? Math.hypot(p.x - root.position.x, p.z - root.position.z) / Math.max(dt, 0.001) : 0
-      root.position.set(p.x, 0, p.z)
+      root.position.set(p.x, h.kind === 'golem' ? plinthAt(s.upgrades, p.x, p.z) : 0, p.z)
       const busy = !p.walking && running > 0 && at < h.until && (h.task?.do === 'craft' || h.task?.do === 'repair' || h.task?.do === 'serve')
       if (p.walking) v.person.turn(p.dx, p.dz, dt)
       else if (h.task?.do === 'serve' || (h.job === 'counter' && !h.hands && p.x > 3)) v.person.turn(-1, 0, dt)
       else if (h.task?.do === 'craft') v.person.turn(p.z < -6.5 ? 0.6 : 0, p.z < -6.5 ? -0.8 : 1, dt)
+      // On their stones they face the room.
+      else if (!busy && root.position.y) v.person.turn(1, 0, dt)
       const scale = h.kind === 'golem' ? 1 : 0.6
       v.grab.age += dt
       v.person.animate(dt, p.walking ? speed : 0, {
@@ -502,7 +512,7 @@ export class GameView {
     this.time += dt
     const t = this.time * 0.05
     this.stage.stroll(false, 1, 0)
-    this.stage.market.visible = this.market.root.visible = this.night.root.visible = this.street.root.visible = false
+    this.stage.market.visible = this.market.root.visible = this.night.root.visible = this.street.root.visible = this.season.root.visible = false
     for (const o of [this.player.root, this.marker, this.frame, this.board]) o.visible = false
     this.stage.opened(false, false)
     this.bought.show([], 0)

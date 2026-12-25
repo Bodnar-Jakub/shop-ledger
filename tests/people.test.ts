@@ -90,3 +90,17 @@ test('steps in a long dress are shorter, and still do not slide', () => {
   expect(planted).toBeGreaterThan(0.3)
   expect(slid / planted).toBeLessThan(0.12)
 })
+test('golems of every body are whole, stand on their feet and hold what they carry', () => {
+  for (const body of ['porter', 'smith', 'guardian'] as const) {
+    const p = new Person(1, 'golem', 'townsfolk', false, body), g = skin(p).geometry
+    expect((g.getAttribute('position').array as Float32Array).every(Number.isFinite), body).toBe(true)
+    expect(g.getAttribute('position').count / 3, body).toBeLessThan(9000)
+    g.computeBoundingBox()
+    expect(Math.abs(g.boundingBox!.min.y), body).toBeLessThan(0.02)
+    for (let i = 0; i < 120; i++) p.animate(1 / 60, 0, { carry: 0.3 })
+    for (const b of ['footL', 'footR']) expect(Math.abs(place(p, b).y - 0.12), `${body} ${b}`).toBeLessThan(0.02)
+    const box = p.load.getWorldPosition(new Vector3())
+    for (const h of [place(p, 'handL'), place(p, 'handR')]) { expect(Math.abs(h.x), body).toBeGreaterThan(0.25); expect(Math.abs(h.y - box.y), body).toBeLessThan(0.3) }
+    p.dispose()
+  }
+})

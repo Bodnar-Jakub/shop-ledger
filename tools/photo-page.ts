@@ -26,6 +26,8 @@ w.study = () => {
   shot('town2', row(11, 0.82, i => new Person(51 + i, 'customer', CLASSES[1 + (i % 6)], i % 2 === 0), p => still(p)), [0, 1.4, 8.4], [0, 1, 0])
   shot('back', row(11, 0.82, i => (i ? new Person(51 + i, i === 10 ? 'hero' : 'customer', CLASSES[1 + (i % 6)], i % 2 === 0) : new Person(0, 'keeper')), p => still(p, {}, 3.5)), [0, 1.4, 8.4], [0, 1, 0])
   shot('crew', row(9, 0.95, i => new Person(i, i < 6 ? 'goblin' : i < 8 ? 'golem' : 'hero'), (p, i) => still(p, i === 1 || i === 7 ? { carry: i === 7 ? 0.3 : 0.18 } : {}, 0.3, i === 2 || i === 6 ? 2 : 0)), [0, 1.3, 8], [0, 0.95, 0])
+  const bodies = ['porter', 'smith', 'guardian', 'porter', 'smith', 'guardian'] as const, close = (name: string, turn: number) => shot(name, row(6, 1.7, i => new Person(i, 'golem', 'townsfolk', false, bodies[i]), (p, i) => still(p, i === 3 ? { carry: 0.3 } : i === 4 ? { work: 'hammer' } : {}, turn, i === 5 ? 1.5 : 0)), [0, 1.6, 8.4], [0, 1.25, 0])
+  close('golems', 0.45); close('golemsback', 3.6)
   shot('goblins', row(5, 0.45, i => new Person(i, 'goblin'), p => still(p, {}, 0.35)), [0, 1.1, 2.6], [0, 0.85, 0])
   const strip = (name: string, speed: number, kind: 'keeper' | 'goblin' | 'customer', soft = false) => shot(name, row(9, 0.98, () => new Person(3, kind, 'townsfolk', soft), (p, i) => { still(p, {}, Math.PI / 2, speed, 60); (p as any).stride = i / 9; p.animate(0.0001, speed) }), [0, 1.1, 8.8], [0, 0.9, 0])
   strip('walk', 1.4, 'keeper'); strip('brisk', 2.4, 'customer', true); strip('jog', 3, 'keeper'); strip('run', 5.2, 'keeper'); strip('scurry', 6, 'goblin')

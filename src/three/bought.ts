@@ -1,6 +1,6 @@
 import { AdditiveBlending, type BufferGeometry, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Sprite, SpriteMaterial, SRGBColorSpace } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { COUNTER, EAST, FRONT, HATCH, RACK, REST_SPOTS } from '../sim/layout'
+import { COUNTER, EAST, FRONT, HATCH, PLINTHS, RACK, REST_SPOTS } from '../sim/layout'
 import type { GameState } from '../sim/types'
 import { goods } from './items'
 import { TITLE } from './lettering'
@@ -76,6 +76,18 @@ const abacus = (): Part[] => {
     ...[0.075, 0.125, 0.175, 0.225].flatMap((h, r): Part[] => [[box(0.006, 0.006, 0.32), '#8b949b', [x, y + h, z]], ...Array.from({ length: 6 }, (_, i): Part => [ball(0.021, 7), ['#a33a2a', '#d9a441', '#3f7a68', '#d8caa0'][r], [x, y + h, z - 0.135 + i * 0.038 + (i > (r * 2 + 1) % 5 ? 0.055 : 0)]])]),
   ]
 }
+/** Low stones for golems to stand on, with a rune along the edge. People walk over them, so they stay this flat. */
+export const PLINTH_HIGH = 0.08
+const PLINTH_IDS = ['golems', 'plinth2', 'plinth3']
+/** How high the floor is there, so that golems stand on their stones and step down from them. */
+export function plinthAt(owned: readonly string[], x: number, z: number): number {
+  const i = PLINTHS.findIndex(([px, pz], n) => owned.includes(PLINTH_IDS[n]) && Math.abs(x - px) < 0.62 && Math.abs(z - pz) < 0.45)
+  return i < 0 ? 0 : PLINTH_HIGH * Math.min(1, (0.62 - Math.abs(x - PLINTHS[i][0])) / 0.2, (0.45 - Math.abs(z - PLINTHS[i][1])) / 0.12)
+}
+const plinth = (): Part[] => [
+  [box(0.94, 0.045, 0.86), STONE2, [0, 0.0225, 0]], [box(0.84, 0.035, 0.76), STONE, [0, PLINTH_HIGH - 0.0175, 0]], [ring(0.3, 0.012).rotateX(Math.PI / 2).scale(1, 0.3, 1), '#ffb347', [0, PLINTH_HIGH, 0], undefined, 1.2],
+  ...[-0.27, -0.09, 0.09, 0.27].flatMap((z, i): Part[] => [[box(0.008, 0.026, 0.05), '#ffb347', [0.421, 0.062, z], [(i % 2 ? 1 : -1) * 0.5, 0, 0], 1.6]]), ...[-1, 1].flatMap(i => [-1, 1].map((k): Part => [box(0.09, 0.012, 0.09), IRON, [i * 0.36, PLINTH_HIGH, k * 0.32]])),
+]
 const bell = (): Part[] => {
   const x = IN.west, z = 0.6
   return [
@@ -147,6 +159,7 @@ export function props(owned: readonly string[], beds: number): { inside: BufferG
     // The same goods on both boards, in another order.
     for (const [row, y] of [[0, 1.33], [1, 1.76]]) all.forEach((_, k) => inside.push(at(goods(all[(k + row) % all.length]).clone().scale(1.15, 1.15, 1.15).translate(((k + 0.5) / all.length - 0.5) * (w - 0.1), y, 0.11), x, 0, z, turn)))
   })
+  PLINTHS.forEach(([x, z], i) => { if (has(PLINTH_IDS[i])) inside.push(at(build(plinth()), x, 0, z)) })
   if (has('sign2')) { outside.push(build(hanging())); for (const p of HUNG) outside.push(at(lantern(), ...p)) }
   if (has('coach')) { outside.push(at(build(coach()), COACH.x, 0, COACH.z), build(signpost()), at(lantern(), ...LAMP)) }
   if (has('crier')) outside.push(at(build([[box(0.62, 0.42, 0.5), WOOD, [0, 0.21, 0]], [box(0.68, 0.05, 0.56), PALE, [0, 0.44, 0]]]), CRIER[0], 0, CRIER[1]))
