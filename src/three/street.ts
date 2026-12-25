@@ -10,7 +10,7 @@ import type { GameState } from '../sim/types'
 import type { SoundName } from '../ui/heard'
 import { Beast, cartBody, coop, Hen, lute, SACK, wheel } from './creatures'
 import { advance, along, CART, LANE, LENGTH, passing, RACE } from './lane'
-import { ball, box, build, cone, crate, flame, lantern, oval, type Part, rock, tube, turned } from './models'
+import { ball, box, build, cone, crate, flame, lantern, type Part, rock, tube, turned } from './models'
 import { Person } from './people'
 import { bubble } from './speech'
 import { glow } from './textures'
@@ -18,12 +18,8 @@ import { glow } from './textures'
 const CLOTH = ['#7a2f2a', '#b08a3c', '#2f4f5c', '#5c6b3a', '#6a4a72']
 /** Boxes of flowers under the shop windows, a bench and firewood by the wall, and pennants across the street. */
 const dressing = () => build([
-  ...[1.2, 4, 6.8].flatMap((x, w): Part[] => [
-    [box(1.4, 0.2, 0.22), '#5d3d22', [x, 1.13, FRONT + 0.3]],
-    ...Array.from({ length: 15 }, (_, i): Part[] => { const at = x - 0.6 + i * 0.086, up = 0.08 + ((i * 7) % 5) * 0.022, z = FRONT + 0.27 + ((i * 3) % 4) * 0.03; return [[oval(0.055, 0.075, 0.05, 7), ['#33502c', '#3f5f33', '#2b4527'][i % 3], [at, 1.24, z]], [ball(0.034, 7), [['#c9543f', '#e0a23c'], ['#8f6fc0', '#d9d0c0'], ['#d07a96', '#c9543f']][w][i % 2], [at, 1.24 + up, z + 0.02]]] }).flat(),
-    // Some of it hangs over the edge.
-    ...Array.from({ length: 22 }, (_, i): Part => [oval(0.028, 0.036, 0.014, 6), ['#33502c', '#3f5f33', '#2b4527'][i % 3], [x - 0.62 + ((i * 0.618) % 1) * 1.24, 1.2 - ((i * 0.377) % 1) ** 2 * 0.24, FRONT + 0.42], [0, 0, i]]),
-  ]),
+  // What grows in them is up to the season.
+  ...[1.2, 4, 6.8].map((x): Part => [box(1.4, 0.2, 0.22), '#5d3d22', [x, 1.13, FRONT + 0.3]]),
   // Under the windows, where nobody can stand anyway.
   [box(1.5, 0.06, 0.3), '#7a5230', [4, 0.44, FRONT + 0.31]], ...[-0.62, 0.62].map((x): Part => [box(0.08, 0.42, 0.26), '#4a3020', [4 + x, 0.21, FRONT + 0.3]]),
   ...Array.from({ length: 13 }, (_, i): Part => { const row = i < 5 ? 0 : i < 9 ? 1 : 2, k = i - [0, 5, 9][row]; return [tube(0.075, 0.075, 0.42, 8), ['#6b4a2e', '#7c5736', '#5b3f28'][i % 3], [6.45 + k * 0.155 + row * 0.077, 0.08 + row * 0.135, FRONT + 0.37], [Math.PI / 2, 0, 0]] }),
@@ -48,7 +44,6 @@ const washing = () => build([[box(6.9, 0.012, 0.012), '#8a7a5a', [0, 0, 0]], ...
 /** By the fence of the yard: hay, a chopping block and logs, clear of where crates are left. */
 const yardThings = () => build([
   ...Array.from({ length: 11 }, (_, i): Part => { const row = i < 5 ? 0 : i < 9 ? 1 : 2, k = i - [0, 5, 9][row]; return [tube(0.08, 0.08, 0.3, 8), ['#6b4a2e', '#7c5736', '#5b3f28'][i % 3], [6.6 + k * 0.165 + row * 0.08, 0.085 + row * 0.145, -9.69], [Math.PI / 2, 0, 0]] }),
-  ...Array.from({ length: 26 }, (_, i): Part => { const x = [1.3, 8.7][i % 2] + Math.sin(i * 3.1) * 0.1, z = -9.4 + ((i * 0.618) % 1) * 5; return [cone(0.05, 0.2 + ((i * 5) % 4) * 0.05, 4), ['#33482a', '#3c5230', '#2a3d24'][i % 3], [x, 0.1, z], [Math.sin(i) * 0.2, i, 0]] }),
 ])
 
 /** Soft grey, for smoke. */

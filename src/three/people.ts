@@ -1,5 +1,6 @@
 import { Euler, Group, Matrix4, Mesh, Quaternion, type SkinnedMesh, Sprite, Vector3 } from 'three'
 import type { ClassId } from '../sim/classes'
+import type { Body } from '../sim/helpers'
 import { type Kind, type Look, lookOfKind } from './looks'
 import { build, box, surfaces, tube } from './models'
 import { clamp01, level, lerp, ramp, reach, Rig } from './rig'
@@ -71,14 +72,14 @@ export class Person {
   private blink = 1
   private readonly seed: number
 
-  constructor(look: number, kind: Kind = 'customer', trade: ClassId = 'townsfolk', soft = false) {
+  constructor(look: number, kind: Kind = 'customer', trade: ClassId = 'townsfolk', soft = false, body: Body = 'porter') {
     this.seed = (look * 0.618) % 1 * 40
     this.clock = this.seed
     this.stride = this.seed % 1
-    this.made = lookOfKind(look, kind, trade, soft)
+    this.made = lookOfKind(look, kind, trade, soft, body)
     const f = this.made.frame
     this.stone = kind === 'golem'
-    this.height = kind === 'goblin' ? 1.5 : kind === 'golem' ? 2.35 : trade === 'mage' ? 2.4 : 2.15
+    this.height = kind === 'goblin' ? 1.5 : kind === 'golem' ? (body === 'guardian' ? 2.6 : 2.35) : trade === 'mage' ? 2.4 : 2.15
     this.arm = (f.upper + f.fore) / 0.52
     this.leg = (f.thigh + f.shin) / 0.81
     this.rig = new Rig(f)
@@ -88,7 +89,7 @@ export class Person {
     this.root.add(this.body)
     this.tool = new Mesh(build([[tube(0.012, 0.014, 0.3, 7), '#8a6a42', [0, 0, 0.06], [1.57, 0, 0]], [box(0.05, 0.12, 0.05), '#7d858b', [0, 0, 0.2]]]), material)
     this.tool.position.y = -0.085
-    this.tool.scale.setScalar(this.stone ? 1.8 : this.arm)
+    this.tool.scale.setScalar(this.stone ? (body === 'smith' ? 2.6 : 1.8) : this.arm)
     this.tool.visible = false
     this.rig.bone.handR.add(this.tool)
     this.animate(0.5, 0)

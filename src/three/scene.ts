@@ -2,13 +2,14 @@ import { AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, Color, DoubleS
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { BARRELS, COUNTER, EAST, FENCES, FRONT, FLOOR, HATCH, type Rect, STOREROOM, WALLS, WORKSHOP, YARD, FORGE, ANVIL, BENCH, MARKET_FENCES, RIVAL_COUNTER, RIVAL_FRONT, RIVAL_SHOP, RIVAL_WALLS, SETBACK } from '../sim/layout'
 import { anvil, barrel, bench, boarded, brew, chest, coals, counter, drying, forge, flame, lamppost, lantern, pine, surfaces, timbers } from './models'
+import { PINES, type Tint } from './season'
 import { beam, glow, ground, pane, plaster, planks, rug, shingles, stones, type Surface } from './textures'
 
 export const HEIGHT = 3.4
 export const solid = surfaces(0.24)
 interface Lamp { light: PointLight; fire?: Mesh; halo: Sprite; power: number; phase: number; /** Where it hangs, and where its light is lent to while you are in the market. */ home?: Vector3; lent?: Vector3; /** Hung close to a wall there, so it burns lower. */ dim?: number; /** Not lit yet. */ out?: boolean }
 
-export interface Stage { scene: Scene; /** Tops of the chimneys across the street. */ chimneys: [number, number, number][]; /** The still parts of the market. */ market: Group; /** Moves light and moon shadows along with you to the market and back. */ stroll(out: boolean, dt: number, x: number): void; lamps: Lamp[]; flicker(t: number): void; /** Shows what upgrades have opened. */ opened(workshop: boolean, street: boolean): void; shadows(count: number, size: number): void; /** Relief and shine on walls and floors, for faster graphics cards. */ rich(on: boolean): void }
+export interface Stage { scene: Scene; /** Tops of the chimneys across the street. */ chimneys: [number, number, number][]; /** The still parts of the market. */ market: Group; /** Moves light and moon shadows along with you to the market and back. */ stroll(out: boolean, dt: number, x: number): void; lamps: Lamp[]; flicker(t: number): void; /** Shows what upgrades have opened. */ opened(workshop: boolean, street: boolean): void; shadows(count: number, size: number): void; /** Relief and shine on walls and floors, for faster graphics cards. */ rich(on: boolean): void; /** Colours the ground and the roofs for the time of year. */ tint(t: Tint): void }
 
 /** Everything that never moves: building, yard, street and lights. */
 export function buildStage(): Stage {
@@ -139,7 +140,7 @@ export function buildStage(): Stage {
   mat.position.set(-0.9, 0.012, 1.6)
   add(mat, false)
   for (const [x, z, turn] of [[-1.4, 2.4, Math.PI / 2], [7, -1.6, Math.PI / 2], [-4.6, -5.5, 0], [-9, -5.5, 0]]) put(drying(), x, z, turn).position.y = HEIGHT - 0.25
-  for (const [x, z, h] of [[-13, -13, 5.5], [-8.5, -12.6, 6.8], [-3.6, -13.5, 6], [1.8, -12.5, 7.2], [5.6, -14, 5.8], [9.8, -12, 6.6], [12.4, -8.8, 5.6], [13.5, -3.2, 7], [12.6, 1.6, 6], [17, -1.6, 6.8], [21.4, -0.6, 6], [25.6, 1.8, 7.2], [28.6, 3.6, 5.8], [32, 5.5, 6.6], [32.4, 9.6, 6.2], [-14.5, -7.5, 6.6], [-15, -1.4, 5.4], [-12.6, 1.8, 6.2]]) put(pine(h), x, z, x)
+  for (const [x, z, h] of PINES) put(pine(h), x, z, x)
   put(chest(), 11, 4.2, 0.5)
   for (const [x, turn] of [[-6.4, Math.PI / 2], [6.2, Math.PI / 2]]) put(lamppost(), x, FRONT + 4.95, turn)
   const keg = barrel()
@@ -263,6 +264,7 @@ export function buildStage(): Stage {
     rich(on) {
       for (const { material, from } of Object.values(shared)) { material.normalMap = on ? from.normalMap : null; material.roughnessMap = on ? from.roughnessMap : null; material.roughness = on ? 1 : 0.85; material.needsUpdate = true }
     },
+    tint({ ground, stones, roofs }) { shared.dirt.material.color.setRGB(...ground); shared.cobble.material.color.setRGB(...stones); shared.roof.material.color.setRGB(...roofs) },
     shadows(count, size) {
       moon.castShadow = count > 0
       // Without shadows the moon would shine straight through the roof.
