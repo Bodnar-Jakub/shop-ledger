@@ -35,6 +35,7 @@ test('put relics on show, buy a place, and find it all after loading', async () 
   await page.getByRole('button', { name: 'Buy another place' }).click()
   await page.getByText('2 of 3 places used').waitFor()
   await shot('relics')
+  expect(await page.locator('.shrine img').evaluateAll(l => l.length > 0 && l.every(i => (i as HTMLImageElement).naturalWidth > 0 && i.clientWidth > 30))).toBe(true)
   if (SHOTS) { await resize(app, 2560, 1440); await shot('relics-large'); await resize(app, 1180, 700) }
   await page.keyboard.press('Tab')
   await page.getByTestId('tally').waitFor()

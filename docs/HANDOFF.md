@@ -64,7 +64,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.16.0**: 31 tricky achievements, stars, 16 small perks that can be taken back, and one core achievement per group whose buff grows ([the design](superpowers/specs/2026-12-25-achievements-design.md)). The owner chose the shape of it; the numbers were our choice and are to be adjusted together with the late game.
 - **2.17.0**: relics, the first answer to the late game (`src/sim/relics.ts`). They open with the third debt payment. **The owner wants to discover them while playing: never describe, list or show them in messages, notes or commit titles.** They asked for 30 to 40, stronger and weaker ones, all equally likely. Everything else about them was our choice.
 - **2.17.1**: relics are rarer and can no longer be bought, as the owner asked. 2.17.0 was never sent.
-- **2.17.2**: a drawing for each relic, in a small shrine whose metal goes from iron to brass to gold with its level (`src/ui/RelicIcon.tsx`). A new relic needs a line in `DRAWN`; a test checks.
+- **2.17.2**: a picture for each relic, in a small gothic shrine whose metal goes from iron to brass to gold with its level. The owner found flat drawings childish, so these are 3D models made in code (`tools/relics/models.ts`) and rendered to `src/ui/relics` by `node tools/relics/render.mjs`. A new relic needs a model; a test checks that its picture is there.
 
 ### Tested
 

@@ -22,7 +22,7 @@ export function Relics({ s }: { s: GameState }) {
     <section class="card full"><h3>Your display case <small>{r.places.filter(p => p.id).length} of {r.places.length} places used</small></h3>
       <ol class="case">{r.places.map((p, i) => {
         const x = p.id ? relicOf(p.id)! : null, fixed = !!x && p.day === today
-        return <li key={i} class={x ? 'full' : ''} aria-label={`Place ${i + 1}`}>{x ? <><RelicIcon id={x.id} level={r.owned[x.id]} size={92} /><b>{x.name}</b><Level n={r.owned[x.id]} /><small>{x.text(x.by[r.owned[x.id] - 1])}</small>
+        return <li key={i} class={x ? 'full' : ''} aria-label={`Place ${i + 1}`}>{x ? <><RelicIcon id={x.id} level={r.owned[x.id]} size={116} /><b>{x.name}</b><Level n={r.owned[x.id]} /><small>{x.text(x.by[r.owned[x.id] - 1])}</small>
           {fixed ? <small class="hint">Can be changed tomorrow</small> : <button class="small" aria-label={`Take out ${x.name}`} onClick={() => put(i, null)}>Take out</button>}</>
           : picked ? <button class="primary" onClick={() => put(i, picked)}>Put it here</button> : <small>Free place {i + 1}</small>}</li>
       })}
@@ -33,7 +33,7 @@ export function Relics({ s }: { s: GameState }) {
         <div><dt>Luck <b data-testid="luck">{luck}</b></dt><dd>The chance in 100 that a sale is lucky and pays double.</dd></div></dl>
       {!any && <p class="hint">None of these work while the case is empty.</p>}</section>
     <section class="card full"><h3>Found <small data-testid="found">{mine.length} of {RELICS.length}</small></h3>
-      <ul class="collection">{mine.map(x => { const n = r.owned[x.id]; return <li key={x.id} class={picked === x.id ? 'picked' : ''}><RelicIcon id={x.id} level={n} size={60} /><span><b>{x.name}</b> <Level n={n} />{r.fresh.includes(x.id) && <em class="tabcount">New</em>}<small>{x.text(x.by[n - 1])}</small>{n < LEVELS && <small class="hint">Next level: {x.text(x.by[n])}</small>}</span>
+      <ul class="collection">{mine.map(x => { const n = r.owned[x.id]; return <li key={x.id} class={picked === x.id ? 'picked' : ''}><RelicIcon id={x.id} level={n} size={76} /><span><b>{x.name}</b> <Level n={n} />{r.fresh.includes(x.id) && <em class="tabcount">New</em>}<small>{x.text(x.by[n - 1])}</small>{n < LEVELS && <small class="hint">Next level: {x.text(x.by[n])}</small>}</span>
         {shown.has(x.id) ? <small class="pos">On show</small> : <button class="small" aria-label={`Pick ${x.name}`} aria-pressed={picked === x.id} onClick={() => setPicked(picked === x.id ? null : x.id)}>{picked === x.id ? 'Picked' : 'Put on show'}</button>}</li> })}</ul>
       {picked && !r.places.some(p => !p.id) && <p class="hint">Take something out of the case first.</p>}
       <p class="hint">Relics are rare. They turn up on missions, in the cellar, at the night market, at the counter and at the workbench. Each is as likely as any other. A second one of the same makes it stronger.</p></section>

@@ -198,4 +198,5 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 .collection li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 11px; align-items: center; padding: 9px; border: 1px solid var(--line); border-radius: 7px; } .collection li small { display: block; } .collection li.picked { border-color: var(--gold); }
 .relics .pips { display: inline-flex; gap: 4px; } .relics .pips i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--gold); } .relics .pips i.on { background: var(--gold); }
 .earnings { columns: 3 220px; list-style: none; margin: 6px 0; padding: 0; } .earnings li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 12px 2px 0; }
-.shrine { flex: none; overflow: visible; filter: drop-shadow(0 3px 5px #000a); } .case li.full .shrine { margin-top: 4px; }
+.shrine { position: relative; display: inline-block; flex: none; filter: drop-shadow(0 3px 5px #000a); } .shrine img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shrine img.relic { left: 20%; top: 31%; width: 60%; height: 48%; object-fit: contain; filter: drop-shadow(0 3px 3px #000b); } .case li.full .shrine { margin-top: 4px; }
