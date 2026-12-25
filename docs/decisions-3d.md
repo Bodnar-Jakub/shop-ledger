@@ -331,3 +331,10 @@ The owner approved a list of what each upgrade shows, and that a new game starts
 - Measured first without them, a porter and a guardian earned nothing: carrying is seldom what holds a shop up. So a porter also takes 5% off orders and a guardian brings 12% more customers.
 - In a shop of about three weeks that earns 350 a day, a porter adds about 40 a day, or 165 when it frees a goblin to craft, a smith 115 to 140 and a guardian 30. In a late shop a guardian adds about 300, a porter about 50 and a smith nothing that could be measured, if goblins already make what sells. Six late games only.
 - Golems mend themselves at night from 15% wear for a piece of coal and 6 gold. Mending by hand, or by a goblin, gives a porter or smith a strong day, 40% faster.
+
+## A calmer tavern (2.19.1)
+
+- The owner found the tavern fonts and the planks too much, and asked for a mix with the old look.
+- Almendra stays on the name of the game, the day and the painted signs only. Headings are Palatino and all else Segoe UI, as before 2.16.0, at about the sizes they had then.
+- The boards are wider, nearly one tone, with soft joints and no nails. Cards, buttons and the top beam lost most of their contrast too.
+- Frames, iron corners, brass and parchment did not change.

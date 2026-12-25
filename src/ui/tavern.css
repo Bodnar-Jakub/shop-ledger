@@ -1,10 +1,12 @@
 /* The tavern look: what everything is made of. Where things stand is in style.css, which this file follows.
    Wood, parchment and frames are made by tools/skin.py. On parchment, numbers need the darker green and red set below. */
-/* Without its digits, whose 1 looks like an I: numbers in headings come from the next font in line. */
+/* Three fonts. Almendra is for the name of the game, the day and painted signs, without its digits, whose 1 looks like an I.
+   Headings are in Palatino and everything else in Segoe UI, which Windows has. Selawik is a free font as wide as Segoe UI, for where that is missing.
+   Both are drawn a little smaller than they say, so one size in style.css fits them all. */
 @font-face { font-family: 'Almendra'; src: url('./skin/almendra-700.woff2') format('woff2'); font-weight: 400 700; unicode-range: U+20-2F, U+3A-2AF, U+2000-206F; }
-@font-face { font-family: 'Alegreya Sans'; src: url('./skin/alegreya-sans-400.woff2') format('woff2'); font-weight: 400; }
-@font-face { font-family: 'Alegreya Sans'; src: url('./skin/alegreya-sans-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; }
-@font-face { font-family: 'Alegreya Sans'; src: url('./skin/alegreya-sans-700.woff2') format('woff2'); font-weight: 700; }
+@font-face { font-family: 'Shop Heading'; src: local('Palatino Linotype Bold'), local('PalatinoLinotype-Bold'), local('P052-Bold'), local('P052 Bold'), local('Georgia Bold'); font-weight: 400 700; size-adjust: 86%; }
+@font-face { font-family: 'Shop Text'; src: local('Segoe UI'), url('./skin/selawik-400.woff2') format('woff2'); font-weight: 400; size-adjust: 89%; }
+@font-face { font-family: 'Shop Text'; src: local('Segoe UI Bold'), url('./skin/selawik-700.woff2') format('woff2'); font-weight: 700; size-adjust: 89%; }
 :root { --beam: url('./skin/beam.webp') 0 0 / 512px 80px; --planks: url('./skin/planks.webp') 0 0 / 512px; --parchment: url('./skin/parchment.webp') 0 0 / 640px;
   --dark: #0b0603; --iron: linear-gradient(#54585f, #2b2d31); --brass: linear-gradient(#ffe39a, #e2a840 45%, #a96f1d); --edge: inset 0 1px 0 #ffd9a03d; }
 
@@ -25,7 +27,7 @@ input.num, select { background: #140c06; border-radius: 3px; box-shadow: inset 0
 /* The beam along the top, with an iron strip. */
 .top { position: relative; gap: 12px; padding: 9px 16px 14px; border: 0; background: linear-gradient(#0002, #0006), var(--beam); box-shadow: 0 6px 20px #000b; text-shadow: 0 1px 2px #000c; }
 .top::after { content: ''; position: absolute; inset: auto 0 0; height: 7px; background: radial-gradient(circle at 5px 3px, #8d9299 0 1.4px, #1115 2px 3px, #0000 3.4px) 12px 0 / 44px 7px repeat-x, linear-gradient(#5a5e65, #2b2d31 60%, #111); }
-.when b { color: #ffdf9a; }
+.when b { font-family: var(--sign); color: #ffdf9a; } .title h1 { font-family: var(--sign); }
 .stat { padding: 3px 13px 4px; border-radius: 4px; background: #120a05a6; box-shadow: inset 0 2px 5px #000c, 0 1px 0 #ffd9a02e; }
 
 /* While walking: notes on the left, a hanging board on the right. */
@@ -86,4 +88,4 @@ input.num, select { background: #140c06; border-radius: 3px; box-shadow: inset 0
 .pips i { border-color: #c99a45; } .pips .on { background: var(--brass); }
 .tabcount { background: var(--brass); font-family: var(--body); font-size: 12px; } .perks li { border-top: 1px solid var(--line); }
 .meters dd { font-size: 14px; }
-@media (max-width: 1300px) { .book > .tabs button { font-size: 14px; padding-inline: 3px; } .book > .tabs .switch { font-size: 12px; } }
+@media (max-width: 1300px) { .book > .tabs button { font-size: 15.5px; padding-inline: 3px; } .book > .tabs .switch { font-size: 13px; } }

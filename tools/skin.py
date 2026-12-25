@@ -27,18 +27,15 @@ def grain(h,w,seed,scale=1):
     ring=np.sin(2*np.pi*np.round(h/(15*scale))*y/h+noise(h,w,330*scale,20*scale,seed+1)*2.2)
     fib=noise(h,w,130*scale,1.6*scale,seed+2); pore=ss(.55,1.3,noise(h,w,46*scale,1.5*scale,seed+3))
     t=np.clip(.5+ring*.17+fib*.16+noise(h,w,300,60,seed+4)*.14-pore*.26,0,1); return t,ring*.35+fib*.5-pore*1.3
-def planks(name,w,ph,n,dark,light,seed,k=.55,gap=5):
+def planks(name,w,ph,n,dark,light,seed,k,gap=7):
+    "wide boards of nearly one tone, with soft joints and no nails: a background must not compete with the text"
     rows=[];hs=[]
     for i in range(n):
-        t,g=grain(ph,w,seed+i*11); y=np.arange(ph)[:,None]*np.ones((1,w)); d=np.minimum(y,ph-1-y); x0=int(np.random.default_rng(seed+i).integers(0,w)); x=np.arange(w)[None]*np.ones((ph,1)); dx=np.abs((x-x0+w/2)%w-w/2); d=np.minimum(d,dx)
-        e=ss(0,gap,d); tone=1+np.random.default_rng(seed+i+99).uniform(-.12,.12); c=mix(dark,light,t)*tone*(.28+.72*e)[...,None]; h=g+e*5
-        for s in (-1,1):
-            for yy in (.2,.8):
-                r=np.hypot((x-(x0+s*20)+w/2)%w-w/2,y-ph*yy); m=ss(6.5,5,r); h=h*(1-m)+m*(6+np.sqrt(np.clip(36-r*r,0,None))*.5); c=c*(1-m[...,None])+col('#3b3734')*m[...,None]; c*=(1-.4*ss(10,6,r)*(1-m))[...,None]
-        rows.append(c);hs.append(h)
+        t,g=grain(ph,w,seed+i*11,1.6); y=np.arange(ph)[:,None]*np.ones((1,w)); e=ss(0,gap,np.minimum(y,ph-1-y))
+        rows.append(mix(dark,light,t)*(1+np.random.default_rng(seed+i+99).uniform(-.035,.035))*(.74+.26*e)[...,None]); hs.append(g+e*1.5)
     save(name,np.vstack(rows)*lit(np.vstack(hs),k)[...,None])
-planks('planks',1024,128,4,'#1d120a','#3c2616',1)
-t,g=grain(160,1024,87,1); save('beam',mix('#2b190c','#643d1e',t)*lit(g,.6)[...,None])
+planks('planks',1024,256,4,'#22170f','#2e2015',1,.16)
+t,g=grain(160,1024,87,1.4); save('beam',mix('#35210f','#4b301a',t)*lit(g,.2)[...,None])
 f=noise(1024,1024,420,420,51)*.5+noise(1024,1024,90,90,52)*.35+noise(1024,1024,4,4,53)*.22+noise(1024,1024,26,3,54)*.16
 save('parchment',mix('#cfae78','#efdcb2',np.clip(.62+f*.42,0,1))*lit(noise(1024,1024,5,5,55)*.7,.09)[...,None])
 # --- frames: 9-slice, corner C, middle M

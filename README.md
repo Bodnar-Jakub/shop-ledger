@@ -1,6 +1,6 @@
 # Shop Ledger
 
-A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 2.19.0.
+A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 2.19.1.
 
 - **Run the shop by hand.** Order goods, carry them in, fill the shelves, serve and haggle. There are 60 kinds of goods.
 - **Order from the ledger.** The Goods page shows a picture of everything, what you have, what it costs and what you would earn, with buttons to order 1, 5 or 10. It points out what is running low.
@@ -49,7 +49,7 @@ If the game runs slowly, choose Medium or Low under Settings. Low also draws sim
 
 ## Fonts
 
-Almendra and Alegreya Sans, both under the SIL Open Font License. The licences are in `public/licenses` and ship with the game.
+Almendra and Selawik, both under the SIL Open Font License. The licences are in `public/licenses` and ship with the game.
 
 ## Development
 

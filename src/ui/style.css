@@ -1,7 +1,7 @@
 :root { accent-color: var(--gold);
   --bg: #17100a; --panel: #2b1b0f; --raised: #4a3018; --line: #6e4c2a;
   --ink: #f6e9cf; --dim: #cbb48f; --gold: #f0bd55; --pos: #8fe07f; --neg: #ff8068; --series: #f0bd55;
-  --title: 'Almendra', 'Alegreya Sans', Georgia, serif; --body: 'Alegreya Sans', system-ui, 'Segoe UI', sans-serif;
+  --sign: 'Almendra', 'Shop Text', Georgia, serif; --title: 'Shop Heading', Georgia, serif; --body: 'Shop Text', system-ui, 'Segoe UI', sans-serif;
   color-scheme: dark; font: 16px/1.35 var(--body); font-variant-numeric: lining-nums tabular-nums;
 }
 *, ::before, ::after { box-sizing: border-box; }
@@ -186,7 +186,7 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 .coreline { display: grid; gap: 5px; padding: 9px; border: 1px solid #6b4f2e; border-radius: 6px; background: #1a1410; } .coreline p:first-child { display: flex; gap: 9px; align-items: center; } .coreline p:first-child small { margin-left: auto; } .coreline .bar { width: 100%; }
 .pips { display: inline-flex; gap: 3px; } .pips i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--gold); } .pips .won { background: color-mix(in srgb, var(--gold) 40%, transparent); } .pips .on { background: var(--gold); }
 .perks { display: grid; gap: 4px; } .perks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 0; } .perks li small { display: block; } .perks li .lv { display: inline; } .perkbuttons { display: grid; gap: 4px; } .showpick { display: grid; gap: 2px; margin-top: 4px; justify-items: start; }
-.worth { display: grid; gap: 3px; justify-items: end; }
+.feats .worth { display: grid; gap: 3px; justify-items: end; }
 .tabcount { font-style: normal; margin-left: 5px; font-size: 11px; font-weight: 650; padding: 0 6px; border-radius: 9px; background: var(--gold); color: #1c1207; } .tabs .on .tabcount { background: #1c1207; color: var(--gold); }
 
 .relics { display: grid; gap: 12px; align-content: start; }
