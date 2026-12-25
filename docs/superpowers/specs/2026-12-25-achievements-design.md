@@ -1,6 +1,6 @@
 # Achievements worth getting: design
 
-Status: waiting for the owner's approval.
+Status: approved 2026-12-25.
 "(proposal)" marks a choice the owner has not explicitly made.
 
 ## Intent
