@@ -124,19 +124,23 @@ test('every wish can be granted or refused, once, and does what it says', () => 
   }
 })
 test('wishes turn up by themselves, one at a time, and lapse when nobody answers', () => {
-  const s = shop(), seen = new Set<string>()
-  goblin(s); goblin(s, 'counter')
-  let most = 0, lapsed = 0
-  for (let d = 0; d < 60; d++) {
-    const before = w(s).helpers.filter(h => h.soul.ask).length
-    s.gold = 50_000; addStock(s, 'bread', 3, 3); addStock(s, 'dagger', 1, 10); night(s)
-    const asking = w(s).helpers.filter(h => h.soul.ask)
-    most = Math.max(most, asking.length); asking.forEach(h => seen.add(h.soul.ask!.id))
-    if (before && !asking.length) lapsed++
+  // One game may meet only two kinds in sixty days, so three are played.
+  const seen = new Set<string>()
+  for (const seed of [4, 5, 6]) {
+    const s = shop(seed)
+    goblin(s); goblin(s, 'counter')
+    let most = 0, lapsed = 0
+    for (let d = 0; d < 60; d++) {
+      const before = w(s).helpers.filter(h => h.soul.ask).length
+      s.gold = 50_000; addStock(s, 'bread', 3, 3); addStock(s, 'dagger', 1, 10); night(s)
+      const asking = w(s).helpers.filter(h => h.soul.ask)
+      most = Math.max(most, asking.length); asking.forEach(h => seen.add(h.soul.ask!.id))
+      if (before && !asking.length) lapsed++
+    }
+    expect(most).toBe(1)
+    expect(lapsed).toBeGreaterThan(0)
   }
-  expect(most).toBe(1)
   expect(seen.size).toBeGreaterThan(3)
-  expect(lapsed).toBeGreaterThan(0)
 })
 test('older saves give goblins the skill their work earned, and damaged ones are refused', () => {
   const s = shop(), h = goblin(s), at = goblin(s, 'counter')
