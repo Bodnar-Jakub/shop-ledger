@@ -285,3 +285,11 @@ The owner found storage short late in the game. It ended at 270, while four plai
 - "Last try" shows for a whole day only when it came close.
 - Once all stories are told they start over, so "The hard way" can be tried again. A rival you bought can be handed back for nothing; his purse and opening day start afresh.
 - One-trick shop stays at 1,000: a finished shop selling only food by hand made 1,600 to 2,200 a day in 12 automated days, with goods bought at the normal order price and stock never running out.
+
+### Relics (2.17.0)
+
+- The case opens with the third debt payment, with two places and one relic. Three more places cost 10,000, 25,000 and 60,000.
+- About one relic a day turns up. After two dawns without one, the next is certain. A dealer comes every third day with two, at 4,000 and 1,000 more for each one bought.
+- A second of the same makes it stronger, up to level 3.
+- A free place can always be filled. What was put in stays until morning.
+- Ten late days of two automated shops were replayed with about 1,000 random sets of five. They added 13% to income at level 1 and 22% at level 3 in the middle, and 81 to 84% at best. A search for the best set at level 3 reached 114 to 146% before a person's own choices of what to sell when.

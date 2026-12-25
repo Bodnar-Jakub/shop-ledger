@@ -24,6 +24,7 @@ import { applyOpportunity, type OpportunityCommand, tickDeals } from './opportun
 import { applyRival, grudged, knock, loyal, type RivalCommand, rivalDaily, rivalOpen, theirPrice } from './rival'
 import { between, pick, rand, randInt } from './rng'
 import { applyRule, listPrice, type RuleCommand } from './rules'
+import { applyRelics, misfortune, openCase, type RelicCommand, relicGives, relicsDaily } from './relics'
 import { core, perk, showcased } from './stars'
 import { clamp, DAY, dayOf, nextId } from './state'
 import { broken, dayEnds, nightEnds, watch } from './attempts'
@@ -58,6 +59,7 @@ export type ShopCommand = WorldCommand | StandCommand | HaggleCommand | LoanComm
   | Extract<RuleCommand, { type: 'setMarkup' | 'setPrice' | 'setMinMargin' | 'setRestock' }>
   | ChoiceCommand
   | StarCommand
+  | RelicCommand
   | Extract<CampaignCommand, { type: 'payDebt' }>
 
 export const SOLO = {
@@ -312,7 +314,7 @@ function choose(s: GameState, c: Customer): void {
   let unit = 0, base = 0
   const nice = shown(w, c.shelf)
   take(p)
-  c.haggles = base >= 20 && rand(s) < SOLO.haggleShare
+  c.haggles = base >= 20 && rand(s) < SOLO.haggleShare + 2 * relicGives(w, 'horn')
   if (!c.haggles) {
     // Nobody likes to pay more than next door.
     const limit = willing(s) - knock(s, p.item, unit)
@@ -333,7 +335,7 @@ function choose(s: GameState, c: Customer): void {
     }
   }
   const place = w.customers.filter(x => x.place >= 0).length
-  if (place >= QUEUE_PLACES.length) { s.stats.leftQueue++; speak(s, c, 'crowded'); return leave(s, c, 'cross') }
+  if (place >= QUEUE_PLACES.length) { s.stats.leftQueue++; misfortune(s); speak(s, c, 'crowded'); return leave(s, c, 'cross') }
   c.item = p.item
   c.unit = unit
   c.qty = c.haggles ? 1 : Math.min(p.qty, base < 32 ? randInt(s, 1, 4) : 1)
@@ -356,6 +358,7 @@ function tickVisitors(s: GameState): void {
       const h = s.haggles.find(x => x.id === c.haggle)
       s.stats.leftQueue++
       s.reputation = clamp(s.reputation - 1.5, 0, 100)
+      misfortune(s)
       log(s, 'bad', `${c.name} got tired of waiting`)
       feel(s, c.name, -2.5)
       if (h) { applyHaggle(s, { type: 'haggleRefuse', id: h.id }); if (h.bundle) putBack(s, h.bundle, 1) }
@@ -445,6 +448,7 @@ function serve(s: GameState): Result {
 
 function newDay(s: GameState): void {
   dayEnds(s)
+  relicsDaily(s)
   s.lastStats = s.stats
   s.stats = { visitors: 0, sales: 0, noStock: 0, tooDear: 0, leftQueue: 0 }
   spoilDaily(s)
@@ -477,6 +481,7 @@ export function tickShop(s: GameState): void {
   if (s.champions.length) tickChampions(s)
   tickDeals(s)
   watch(s)
+  openCase(s)
   // Every quarter of an hour on the shop clock is often enough.
   if (s.tick % 15 === 0) award(s)
 }
@@ -640,6 +645,7 @@ function obey(s: GameState, c: ShopCommand): Result {
     case 'payDebt': return applyCampaign(s, c)
     case 'choose': return applyChoice(s, c)
     case 'collect': case 'collectAll': case 'buyPerk': case 'dropPerk': case 'setShowcase': return applyStars(s, c)
+    case 'showRelic': case 'buyPlace': case 'buyRelic': case 'seenRelics': return applyRelics(s, c)
     case 'hire': case 'buildGolem': case 'dismiss': case 'setJob': case 'setPriorities': case 'setCraft': case 'setHidden': case 'setLeaveHaggles': case 'talent': case 'answer': case 'bonus': case 'setMeals': case 'setTurns': return applyHelper(s, c)
     case 'refit': case 'widen': case 'setPlace': case 'planAsIs': case 'clearPlan': return applyStand(s, c)
     case 'feed': case 'setFeeding': return applyCellar(s, c)

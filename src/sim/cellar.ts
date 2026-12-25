@@ -9,6 +9,7 @@ import { newsFor } from './news'
 import { clamp, DAY, dayOf, nextId } from './state'
 import { addStock, takeStock } from './stock'
 import { fail, type GameState, OK, type Result } from './types'
+import { CURSES, relicFed, relicGives } from './relics'
 import { perk } from './stars'
 import { themedKind } from './stands'
 import { broke, step } from './trials'
@@ -37,7 +38,7 @@ export type CellarCommand = { type: 'feed' } | { type: 'setFeeding'; item: strin
 /** Feedings a day, and how many of them the chute manages. */
 export const APPETITE = 4
 export const CHUTE = 2
-export const appetite = (s: GameState) => APPETITE + perk(s.world, 'helping')
+export const appetite = (s: GameState) => APPETITE + perk(s.world, 'helping') + relicGives(s.world, 'mouth')
 const OPENS = 3, SUPPER = 660
 
 export interface Effect { name: string; text: string; good: boolean; visits?: number; pace?: number; pay?: number }
@@ -71,6 +72,8 @@ export function oddsFor(c: { sulk: number; craving: Category }, kind: Category, 
   const good = GOOD.reduce((a, k) => a + base[k], 0)
   return { ...Object.fromEntries(GOOD.map(k => [k, (base[k] * left) / good])), nothing, curse: base.curse } as Odds
 }
+
+for (const [id, e] of Object.entries(EFFECTS)) if (!e.good) CURSES.add(id)
 
 export const cellarOpen = (s: GameState) => dayOf(s.tick) >= OPENS
 /** Known from the day alone, so it never touches the dice. */
@@ -134,6 +137,7 @@ function eat(s: GameState, fed: string, value: number, cogs: number, byHand: boo
   if (outcome === 'nothing' || outcome === 'curse') step(s, 'unlucky', 5)
   else broke(s, 'unlucky', 'The cellar gave something good')
   if (byHand && byId(fed).basePrice >= 200) step(s, 'dining', 4)
+  relicFed(s, outcome !== 'nothing' && outcome !== 'curse')
   const row = (c.record[kind] ??= { fed: 0, spent: 0, back: 0, seen: {} })
   row.fed++
   row.spent += value

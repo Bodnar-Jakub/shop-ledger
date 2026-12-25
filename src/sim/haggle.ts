@@ -9,6 +9,7 @@ import { log } from './log'
 import { marketPrice, recordTrade } from './market'
 import { between, pick, rand, randInt } from './rng'
 import { floorPrice, MAX_PRICE } from './rules'
+import { relicLimit } from './relics'
 import { perk } from './stars'
 import { clamp, nextId } from './state'
 import { addStock, available, avgCost, release, reserve, space } from './stock'
@@ -123,7 +124,8 @@ function close(s: GameState, h: Haggle, price: number, byPlayer: boolean, refuse
     main = price - share
     sell(s, h.bundle, 1, share, { kind: 'haggle', ref: h.id, buyer: h.buyer, note: `${byId(h.bundle).name} added to a deal with ${h.customer}` })
   }
-  sell(s, h.item, 1, main, { kind: 'haggle', ref: h.id, buyer: h.buyer, note: `${who} sold ${name} to ${h.customer}` })
+  sell(s, h.item, 1, main, { kind: 'haggle', ref: h.id, buyer: h.buyer, note: `${who} sold ${name} to ${h.customer}` }, byPlayer && price === h.maxPrice)
+  if (byPlayer && price === h.maxPrice) relicLimit(s)
   log(s, 'good', `${who} sold ${name}${h.bundle ? ` and ${byId(h.bundle).name}` : ''} to ${h.customer}`, price)
 }
 

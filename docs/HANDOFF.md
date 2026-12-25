@@ -62,6 +62,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.15.0**: goblins learn by working, pick talents, have a mood and ask for things (`src/sim/goblins.ts`). The owner chose these four from six ideas; the numbers were our choice. Left out: friends and rivals among goblins, and errands outside the shop.
 - **2.15.1**: what hard testing the goblins turned up: talents that earned nothing or lost money, a wish that never came, cards that ran out of their frame. The owner asked for the hard testing.
 - **2.16.0**: 31 tricky achievements, stars, 16 small perks that can be taken back, and one core achievement per group whose buff grows ([the design](superpowers/specs/2026-12-25-achievements-design.md)). The owner chose the shape of it; the numbers were our choice and are to be adjusted together with the late game.
+- **2.17.0**: relics, the first answer to the late game (`src/sim/relics.ts`). They open with the third debt payment. **The owner wants to discover them while playing: never describe, list or show them in messages, notes or commit titles.** They asked for 30 to 40, stronger and weaker ones, all equally likely. Everything else about them was our choice.
 
 ### Tested
 
@@ -106,6 +107,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **New townspeople** go at the end of `FOLK`, and in `SOFT` if they should have softer faces. Classes are dealt to the first forty and to the newcomers apart, so nobody in an older game changes class or face. A test holds one game's classes as 2.4.0 dealt them.
 - **The floor plan** is all in `src/sim/layout.ts`, but the turning points in `src/sim/paths.ts` and the coordinates in `e2e/` must be moved with it. Places in a save belong to the plan in `world.plan`; moving walls or furniture again needs a new number and a step like `spread` in `paths.ts`.
 - **The 2D rules still use `src/sim/events.ts`**, and its balance tests depend on it. The 3D shop never does, except to turn an older save's event into news.
+- **Relics** pay through `relicSale`, called from `sell`, as a ledger entry of the kind `relic`. A sale's own price never changes, so customers, haggles and achievements do not notice them. They roll their own dice (`world.relics.rng`). Shared by all: marks, embers and luck, which only count while something is on show. A new one is a line in `RELICS` and one `relicGives(s.world, id)` where it counts.
 - **Achievements** hold their state in `src/sim/trials.ts` (tries) and `src/sim/stars.ts` (perks and core tiers); both know nothing of the other rules, so anything may import them. `src/sim/attempts.ts` judges days and nights. A new perk is a line in `PERKS` and one `perk(s.world, id)` where its number is used. Nothing here rolls the main dice: a shop without perks plays exactly as 2.15.1. An older save finds its rewards waiting, and a day it was loaded in never counts as a whole day.
 - **Items** (`src/three/items.ts`) are the only source of how goods look. The pictures in the ledger are one image, `src/ui/items.png`, taken of those models. After changing a model, run `npx tsx tools/photos.ts any sheet`; a test fails until you do. `npx tsx tools/photos.ts x items` shows them large. Another test checks that each fits its place on a shelf and stays under 3,300 triangles.
 - **Rough goods**: on Low, shelves, stalls and crates use the same models with about half as many sides (`goods(id, true)`, `sides` in `models.ts`), 505 triangles on average instead of 1,243. Without them Low took about 38% longer per frame than 2.8.1 on full shelves; with them about the same (560 and 556 ms, drawn in software). Pictures always use the full models.
@@ -163,7 +165,7 @@ PACKAGED_APP=$PWD/release/linux-unpacked/shop-ledger xvfb-run -a npx vitest run 
 ```
 
 - Without `PACKAGED_APP` the tests start the app from `dist`, so run `npm run build` first.
-- There are seventeen test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
+- There are eighteen test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
 - `e2e/walk.ts` walks with real keys and counts **game frames, not milliseconds**. Keep it so. Timed key taps get lost or overshoot when frames are slow.
 - `e2e/rival.spec.ts` once ended with "Never offered Talk to Silas Crook" while testing 2.9.0 and passed every other time but one, when it ran out of time beside other tests. The cause was not found. It needs about 140 of its 170 seconds, so give it a quiet machine.
 - A loaded game starts with time stopped. Press 1 to start it, or close any window.
@@ -182,7 +184,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 
 ## Open
 
-- **Known, not to be fixed yet**: the owner finds the late game broken. After the third debt payment nearly everything can be bought, and there is no other way left to optimize earnings. They asked to remember it and not act on it until they say so.
+- **The late game**: the owner found that after the third debt payment nearly everything could be bought and nothing was left to optimize. Relics are the first answer. Ideas they turned down: customer groups with standards, prices that react to sales, scarce shelf space, big contracts, a second shop, investments, growing costs, a late rival, seasons.
 - **Achievement and perk numbers** have not been balanced, as the owner wished. A guess at the limit from how far the offer moves hits it 4 times in 10, so Mind reader is easier than its three stars suggest.
 - **Waiting on the owner**: whether moods and wishes stay fun over a long game, and whether goblins learn at the right pace.
 - **Waiting on the owner**: whether 500 storage is enough late in the game, and whether the campaign now feels too short.

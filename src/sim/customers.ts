@@ -5,6 +5,7 @@ import { post } from './ledger'
 import { log } from './log'
 import { marketPrice, recordTrade } from './market'
 import { countSale, newsOn } from './news'
+import { type Sale, relicSale } from './relics'
 import { rand, randInt } from './rng'
 import { floorPrice, listPrice } from './rules'
 import { clamp, DAY } from './state'
@@ -47,12 +48,15 @@ function choose(s: GameState): string | null {
   return options[options.length - 1].id
 }
 
-export function sell(s: GameState, id: string, qty: number, total: number, cause: { kind: string; note: string; clerk?: string; ref?: string; buyer?: ClassId }): void {
+export function sell(s: GameState, id: string, qty: number, total: number, cause: { kind: string; note: string; clerk?: string; ref?: string; buyer?: ClassId }, exact = false): void {
   if (!cause.clerk && total / qty <= marketPrice(s, id) / 2) reach(s, 'generous')
   const cogs = takeStock(s, id, qty)
   post(s, total, { ...cause, item: id, qty, cogs })
   recordTrade(s, id, qty)
-  if (s.world) countSale(s, byId(id).category, qty, total)
+  if (!s.world) return
+  countSale(s, byId(id).category, qty, total)
+  const sale: Sale = { item: id, qty, total, mine: !cause.clerk, kind: cause.kind, exact }
+  relicSale(s, sale)
 }
 
 function serve(s: GameState): void {

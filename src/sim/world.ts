@@ -8,6 +8,7 @@ import { newTown, type Town } from './news'
 import { type Night, newNight } from './night'
 import { newRival, type Rival } from './rival'
 import type { Stand } from './stands'
+import { newRelics, type Relics } from './relics'
 import { type Stars, newStars } from './stars'
 import { available } from './stock'
 import { newTrials, type Trials } from './trials'
@@ -92,6 +93,7 @@ export interface World {
   /** How far the tricky ones have come, and what their stars bought. */
   trials: Trials
   stars: Stars
+  relics: Relics
   /** Town news now, soon and before. */
   town: Town
   /** Everyone who has been in, by name. */
@@ -106,7 +108,7 @@ export interface World {
   plan: number
 }
 export const NEW_WORLD = (seed: number, day = 1): Omit<World, 'shelves' | 'crates' | 'deliveries' | 'hands' | 'carry' | 'fame' | 'suppliers' | 'boots' | 'customers'> =>
-  ({ helpers: [], candidates: [], slots: 0, crafts: {}, second: null, cry: null, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, meals: 'plain', turns: false, cousin: false, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, trials: newTrials(), stars: newStars(), town: newTown(), folk: {}, rival: newRival(day), night: newNight(), stands: [], plan: 2 })
+  ({ relics: newRelics(seed), helpers: [], candidates: [], slots: 0, crafts: {}, second: null, cry: null, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, meals: 'plain', turns: false, cousin: false, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, trials: newTrials(), stars: newStars(), town: newTown(), folk: {}, rival: newRival(day), night: newNight(), stands: [], plan: 2 })
 
 const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
 /** Units out of the storeroom but not in a customer's arms. Those are reserved. */

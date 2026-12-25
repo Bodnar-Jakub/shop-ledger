@@ -2,6 +2,7 @@ import { byId, isItem, ITEMS } from './catalog'
 import { effect } from './cellar'
 import { classOf, suits } from './classes'
 import { hash } from './folk'
+import { relicCraft } from './relics'
 import { core, perk, showcased } from './stars'
 import { applyWorldOrder, atCounter, letGo, sellsToYou, whereIs } from './shop'
 import { dailyBills, wageOf } from './costs'
@@ -352,6 +353,7 @@ function finish(s: GameState, h: Helper, t: Task): void {
         const twice = comesDouble(s, h) && space(s) > 0
         if (needsNone(s, h) && space(s) > 0) made(s, t.item, 0, (has(s, 'mark') ? MARK : 0) + craftBonus(s, h))
         else make(s, t.item, (has(s, 'mark') ? MARK : 0) + craftBonus(s, h))
+        relicCraft(s, false)
         if (twice) { made(s, t.item, 0, 0); log(s, 'good', `${h.name} got two ${byId(t.item).name} out of one`) }
         h.worth += marketPrice(s, t.item) * 0.7 - cost
         log(s, 'info', `${h.name} made ${byId(t.item).name}`)

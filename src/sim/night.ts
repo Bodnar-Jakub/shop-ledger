@@ -9,6 +9,7 @@ import { marketPrice } from './market'
 import { rand, randInt } from './rng'
 import { clamp, DAY, dayOf } from './state'
 import { avgCost, release, reserve } from './stock'
+import { relicGives, relicNight } from './relics'
 import { core, perk } from './stars'
 import { reach } from './trials'
 import { fail, type GameState, OK, type Result } from './types'
@@ -110,7 +111,7 @@ const keen = (s: GameState, item: string) => sought(s, nextMarket(s)).includes(b
 export const nightRent = (s: GameState) => RENTS[clamp(s.campaign.milestone, 0, 5)]
 const purse = (s: GameState) => PURSES[clamp(s.campaign.milestone, 0, 5)] * (s.upgrades.includes('lamps') ? 1.2 : 1) * (s.upgrades.includes('lanterns') ? 1.3 : 1)
 /** How many goods a stall may be brought in one evening. */
-export const stallRoom = (s: GameState) => NIGHT.room + (s.upgrades.includes('lanterns') ? 15 : 0) + perk(s.world, 'cart')
+export const stallRoom = (s: GameState) => NIGHT.room + (s.upgrades.includes('lanterns') ? 15 : 0) + perk(s.world, 'cart') + relicGives(s.world, 'mask')
 const WIDE = 0.4
 /** What the middle half of them carry. */
 export const purses = (s: GameState): [number, number] => [Math.round(purse(s) * 3 ** -WIDE), Math.round(purse(s) * 3 ** WIDE)]
@@ -247,6 +248,7 @@ function finish(s: GameState, t: NightStall): void {
   if (n.past.length > 12) n.past.shift()
   if (!n.best || profit > n.best.profit) n.best = { day: t.day, profit }
   n.held++
+  relicNight(s, count(t.sold))
   n.stall = null
   log(s, profit >= 0 ? 'good' : 'bad', `The night market is over. ${count(t.sold)} sold${left ? `, ${left} back in the storeroom` : ''}. Profit`, profit)
 }

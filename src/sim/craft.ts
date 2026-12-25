@@ -5,6 +5,7 @@ import { log } from './log'
 import { hasWorkshop } from './paths'
 import { nextId } from './state'
 import { addStock, release, reserve, space, takeStock } from './stock'
+import { relicCraft } from './relics'
 import { broke, step } from './trials'
 import { fail, type GameState, OK, type Result } from './types'
 import { CRATE_SIZE, incoming, inStore, settle } from './world'
@@ -82,6 +83,7 @@ export function craftByHand(s: GameState, id: string, skill: number): Result {
   if (qualityName(plain) === 'Masterwork') step(s, 'steady', 10)
   else broke(s, 'steady', `${byId(id).name} came out ${qualityName(plain).toLowerCase()}`)
   make(s, id, bonus)
+  relicCraft(s, true)
   log(s, 'good', `You made ${byId(id).name}: ${qualityName(bonus)}${bonus ? `, worth ${Math.round(bonus * 100)}% more` : ''}`)
   return OK
 }

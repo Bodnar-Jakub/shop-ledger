@@ -9,6 +9,7 @@ import { netByDay } from '../sim/reports'
 import { clockOf, dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import { gold, left, name, sign, signed, tint } from './format'
+import { awake, luckOf, marksNeeded } from '../sim/relics'
 import { rivalOpen } from '../sim/rival'
 import { TownCorner } from './News'
 import { open, setSpeed, togglePause, useUi } from './store'
@@ -50,6 +51,9 @@ export function Hud({ s }: { s: GameState }) {
     <ul class="needs" aria-label="To do">
       {next && <li class={s.gold >= next.cost ? 'gold' : ''}>{next.id === 'debt' ? `${s.gold >= next.cost ? 'You can make' : 'Save for'} ${next.name}` : `${s.gold >= next.cost ? 'You can buy' : 'Save for'} ${next.name}`}: {gold(next.cost)}</li>}
       {openChoices(s).slice(0, 1).map(c => <li key={c.title} class="gold">Upgrades: choose {c.pair[0].name} or {c.pair[1].name}</li>)}
+      {awake(w) && <li class="gold" data-testid="tally">Tally {w.relics.marks} / {marksNeeded(w)}{w.relics.embers > 0 && `, ${w.relics.embers} embers`}{luckOf(w) > 0 && `, luck ${luckOf(w)}`}</li>}
+      {w.relics.offers.length > 0 && <li class="gold">The relic dealer is in town</li>}
+      {w.relics.places.some(p => !p.id) && Object.keys(w.relics.owned).length > w.relics.places.filter(p => p.id).length && <li>A free place in your display case</li>}
       {waiting > 0 && <li class="gold">{waiting} at the counter</li>}
       {w.crates.length > 0 && <li>{w.crates.length} {w.crates.length === 1 ? 'crate' : 'crates'} to carry in</li>}
       {w.deliveries.length > 0 && <li>{w.deliveries.length} {w.deliveries.length === 1 ? 'order' : 'orders'} on the way</li>}
