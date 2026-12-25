@@ -16,6 +16,7 @@ function middle(seed: number): void {
   const base: Plan = [g('carry'), g('counter')], day = (plan: Plan) => crew(seed, 'big', plan, DAYS, true).perDay, none = day(base)
   note('no golem', none); note('one more goblin, carrying', day([...base, g('carry')]) - none); note('one more goblin, crafting', day([...base, g('craft')]) - none)
   for (const b of BODIES) note(b, day([...base, o(b)]) - none)
+  note('porter, so a goblin crafts', day([g('craft'), g('counter'), o('porter')]) - none)
 }
 /** A late shop of the automated player with a full crew and two champions. */
 function late(seed: number): void {

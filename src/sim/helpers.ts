@@ -81,6 +81,8 @@ export const HIRE_FEE = 40
 const COAL_TICKS = 360, WEAR = 0.05
 /** Gold a golem needs to mend itself overnight, with one coal. */
 export const NIGHT_PARTS = 6
+/** Less wear than this is left for another night. */
+export const LIGHT = 15
 /** What a smith makes while you sleep, and how much a tuner adds. */
 export const NIGHT_WORK = 3, TUNED = 2
 /** How fast golems wear down while they work, in points of 100 a tick. */
@@ -551,7 +553,7 @@ function nightOwl(s: GameState, h: Helper): void {
 
 /** Golems mend themselves with one coal and a little gold. Without either they wear on, and the rent comes first. */
 function selfMend(s: GameState, h: Helper): void {
-  if (h.wear < 1) return
+  if (h.wear < LIGHT) return
   const coal = !has(s, 'embers'), parts = someone(s, 'scrounger') ? 0 : NIGHT_PARTS
   if ((coal && available(s, 'coal') < 1) || s.gold < parts + dailyBills(s)) { log(s, 'info', `${h.name} could not mend itself: ${coal && available(s, 'coal') < 1 ? 'no coal' : 'not enough gold'}`); return }
   if (coal) {
@@ -600,8 +602,8 @@ export function tickHelpers(s: GameState): void {
   if (s.tick % 60 === 0) orderBook(s)
   const burn = (h: Helper) => { if (!has(s, 'embers')) h.fuel--; h.wear = Math.min(100, h.wear + wearOf(s)) }
   for (const h of [...s.world!.helpers]) {
-    // Standing guard is work too, if only half as hard.
-    if (s.tick % 2 === 0 && h === guardOf(s)) burn(h)
+    // Standing guard is work too, if only a quarter as hard.
+    if (s.tick % 4 === 0 && h === guardOf(s)) burn(h)
     if (s.tick < h.until) {
       if (h.kind === 'golem' && h.task?.do !== 'wait') burn(h)
       continue
