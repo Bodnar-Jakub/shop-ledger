@@ -1,4 +1,4 @@
-import { AdditiveBlending, CanvasTexture, Float32BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Points, PointsMaterial, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three'
+import { AdditiveBlending, CanvasTexture, Float32BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Points, PointsMaterial, Sprite, SpriteMaterial, Vector3 } from 'three'
 import { classOf } from '../sim/classes'
 import { FOLK, hash, lookOf, softOf } from '../sim/folk'
 import { FIRESIDE, FRONT, type Point } from '../sim/layout'
@@ -12,7 +12,6 @@ import { Beast, cartBody, coop, Hen, lute, SACK, wheel } from './creatures'
 import { advance, along, CART, LANE, LENGTH, passing, RACE } from './lane'
 import { ball, box, build, cone, crate, flame, lantern, oval, type Part, rock, tube, turned } from './models'
 import { Person } from './people'
-import { TITLE } from './lettering'
 import { bubble } from './speech'
 import { glow } from './textures'
 
@@ -52,21 +51,6 @@ const yardThings = () => build([
   ...Array.from({ length: 26 }, (_, i): Part => { const x = [1.3, 8.7][i % 2] + Math.sin(i * 3.1) * 0.1, z = -9.4 + ((i * 0.618) % 1) * 5; return [cone(0.05, 0.2 + ((i * 5) % 4) * 0.05, 4), ['#33482a', '#3c5230', '#2a3d24'][i % 3], [x, 0.1, z], [Math.sin(i) * 0.2, i, 0]] }),
 ])
 
-/** A sign of your own over the door. */
-function sign(): Mesh {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, w = (c.width = 704), h = (c.height = 144)
-  g.fillStyle = '#3a1518'; g.fillRect(0, 0, w, h)
-  g.strokeStyle = '#b98f45'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20)
-  g.fillStyle = '#e2bd68'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 92px ${TITLE}`
-  g.fillText('Shop Ledger', w / 2, h * 0.53)
-  for (const x of [58, w - 58]) { g.beginPath(); g.arc(x, h / 2, 22, 0, Math.PI * 2); g.fill() }
-  const map = new CanvasTexture(c)
-  map.colorSpace = SRGBColorSpace
-  map.anisotropy = 4
-  const m = new Mesh(new PlaneGeometry(2.2, 0.45), new MeshStandardMaterial({ map, roughness: 0.9, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.24 }))
-  m.position.set(-2, 2.76, FRONT + 0.24)
-  return m
-}
 /** Soft grey, for smoke. */
 function puff(): CanvasTexture {
   const c = document.createElement('canvas'), g = c.getContext('2d')!
@@ -116,7 +100,6 @@ export class StreetView {
   constructor(private readonly material: MeshStandardMaterial, private readonly chimneys: [number, number, number][]) {
     const add = (g: BufferGeometry, to: Group, x = 0, y = 0, z = 0) => { const m = new Mesh(g, material); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; to.add(m); return m }
     add(dressing(), this.still)
-    this.still.add(sign())
     this.wash = add(washing(), this.still, -8.1, 3.6, FRONT + 8)
     add(embers(), this.still, FIRE[0], 0, FIRE[1])
     const hot = new MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false }), halo = glow()

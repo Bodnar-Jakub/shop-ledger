@@ -1,6 +1,6 @@
 {
   "name": "shop-ledger",
-  "version": "2.17.0",
+  "version": "2.18.0",
   "description": "A numbers-first fantasy shop tycoon",
   "main": "dist-electron/main.cjs",
   "scripts": {

@@ -38,7 +38,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | --- | --- | --- |
 | `main` | 2.15.1 | The 3D game, as the owner approved it for GitHub |
 | `rename` | 2.15.1 | The same as `main` |
-| `claude/cool-faraday-jg5viu` | 2.17.0 | The tavern look, waiting for the owner's yes before `main` |
+| `claude/cool-faraday-jg5viu` | 2.18.0 | The tavern look and visible upgrades, waiting for the owner's yes before `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -64,6 +64,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.15.1**: what hard testing the goblins turned up: talents that earned nothing or lost money, a wish that never came, cards that ran out of their frame. The owner asked for the hard testing.
 - **2.16.0**: a new look for the whole interface: planks, timber frames with iron corners, parchment notes, brass buttons, medieval fonts. The owner asked for medieval, castle, tavern, wooden, was shown three samples on the real screens (tavern, castle, merchant's book) and chose the tavern. No feature, figure or rule changed.
 - **2.17.0**: the 3D world wears the tavern look too: the new fonts on signs, price boards and rising gold, speech on parchment, patience bars framed in wood and brass. The owner chose this and "upgrades you can see" from a list of ten ideas, and approved the plan.
+- **2.18.0**: upgrades you can see. Fifteen of them now change the shop or the street. A new game starts plainer: a bare board over the door and unlit street lamps, which the owner agreed to. No price, effect or rule changed.
 
 ### Tested
 
@@ -87,6 +88,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - 2.15.0: 307 of 307 and 29 of 29, in the same way. Twelve saves from 2.10.0 opened and played on.
 - 2.15.1: 310 of 310 and 29 of 29, two of them on a second run: the achievements pace test ran out of time on a busy machine, and the night market test missed a 5 second click (every step there now has 30). Also 48 shops of 25 days played at random without a broken rule. Twelve saves from 2.10.0 opened and played on.
 - 2.16.0: 310 of 310 and 29 of 29, two of them on a second run alone: the achievements pace test and the rival walk both ran out of time beside other work. Every ledger page and nearly every menu was looked at in the smallest window, 1180 by 700. The rules did not change, so saves are as in 2.15.1.
+- 2.17.0: 310 of 310 and 29 of 29. Run two at a time, four app tests waited more than five seconds for a click on a machine about 10% slower than the day before; each passed alone. On Low as fast as 2.16.0 (about 370 ms a frame on a busy day 81, drawn in software).
 
 ### Never tested
 
@@ -111,6 +113,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **Achievements give no gold**, so they never change the balance. An older save is quietly given what it had already done, dated the day it is first opened.
 - **Items** (`src/three/items.ts`) are the only source of how goods look. The pictures in the ledger are one image, `src/ui/items.png`, taken of those models. After changing a model, run `npx tsx tools/photos.ts any sheet`; a test fails until you do. `npx tsx tools/photos.ts x items` shows them large. Another test checks that each fits its place on a shelf and stays under 3,300 triangles.
 - **Rough goods**: on Low, shelves, stalls and crates use the same models with about half as many sides (`goods(id, true)`, `sides` in `models.ts`), 505 triangles on average instead of 1,243. Without them Low took about 38% longer per frame than 2.8.1 on full shelves; with them about the same (560 and 556 ms, drawn in software). Pictures always use the full models.
+- **Bought things** (`src/three/bought.ts`) follow `s.upgrades` and change nothing else. They are joined into one shape indoors and one outdoors, built again only when the list or the number of goblins changes. `tests/bought.test.ts` fails when anything below two metres stands where people walk. The street lamps stay lights with no strength until bought, because adding or removing a light stalls the picture. `tools/photos.ts` takes `own=all`, `own=none` or `own=rack+vault`.
 - **The look** is in two files: `style.css` says where things stand and how large text is, `tavern.css`, loaded after it, what they are made of. Parchment sets its own `--ink`, `--pos`, `--neg` and `--gold`, because the bright green and red cannot be read on it; anything new on parchment needs the same. The heading font is loaded without its digits, whose 1 looks like an I. Wood, parchment and frames come from `python3 tools/skin.py` (numpy and pillow). Words painted in the 3D shop use the same fonts (`src/three/lettering.ts`), which `main.tsx` fetches before the first frame. Such paint cannot switch on a font's even digits, so `tools/digits.py` made them the standard ones inside the Alegreya Sans files; run it again if those are ever replaced. `assetsInlineLimit` in `vite.config.ts` must stay 0, or the page's security rules refuse small images.
 - **Styles are global.** A rule for `td small` meant for the Goods page once covered the Buy buttons on the Upgrades page in small windows. Name the table in the rule, and look at every page after changing `style.css`.
 - **Crates in the yard** (`arrive` in `src/sim/yard.ts`): whatever arrives first fills crates of the same goods that stand on the yard's own places, up to 10. A crate put down anywhere else is left alone. Orders of the same goods never arrive within two ticks of each other, so they come one by one. A crate that only grows has no new id, so its sound comes from `yard` in `src/ui/heard.ts`.
@@ -190,7 +193,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 - **Waiting on the owner**: whether 500 storage is enough late in the game, and whether the campaign now feels too short.
 - **Waiting on the owner**: whether one gift of each pair always looks like the obvious pick, and whether the night market is worth the trip early on.
 - Tuner and Winder, the two level 5 mending talents, add almost no gold. Pack mule and Runner were raised once more after the last measurement.
-- Ideas offered and not chosen: upgrades you can see in the shop, late upgrades that can be bought again, goblin friends and rivals, goblin errands.
+- Ideas offered and not chosen: late upgrades that can be bought again, goblin friends and rivals, goblin errands.
 - **Waiting on the owner**: whether the new Prices page is easier, and whether "Would pay it" tells too much.
 - **Waiting on the owner**: whether the haggle window in the middle suits them, as it covers the customer.
 - **Waiting on the owner**: whether the new Goods page is easier to order from, and how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.

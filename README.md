@@ -1,6 +1,6 @@
 # Shop Ledger
 
-A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 2.17.0.
+A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 2.18.0.
 
 - **Run the shop by hand.** Order goods, carry them in, fill the shelves, serve and haggle. There are 60 kinds of goods.
 - **Order from the ledger.** The Goods page shows a picture of everything, what you have, what it costs and what you would earn, with buttons to order 1, 5 or 10. It points out what is running low.

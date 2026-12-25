@@ -288,3 +288,13 @@ The owner asked for better fonts and borders, and a medieval, castle, tavern, wo
 - The list on the right hangs on a board from chains. It is hidden while a window stands over it.
 - The textures weigh about 140 KB and the fonts 85 KB. On Low, drawn in software, a frame takes as long as before.
 - The Goods list shows about one row less at a time than before, because of the frame.
+
+## Upgrades you can see (2.18.0)
+
+The owner approved a list of what each upgrade shows, and that a new game starts plainer so that the sign and the lamps mean something.
+
+- The storeroom already had stone walls, so the Stone storeroom adds stone piers and arches, an iron grille behind the rack and iron round the yard door.
+- The loft hangs on the wall above the beds, because posts would stand where helpers walk. The hall's table stands on the loft and its banners hang on the wall below, for the same reason.
+- The crier stands on a box behind the low wall, and the coach behind the west fence, so neither is in anyone's way.
+- The lanterns of the hanging sign and the coach glow but light nothing around them, to stay light on slow computers.
+- Good boots, suppliers, training and the like show nothing.

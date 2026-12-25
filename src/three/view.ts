@@ -28,6 +28,7 @@ import { buildStage, HEIGHT, solid } from './scene'
 import { bubble } from './speech'
 import { StreetView } from './street'
 import { bestTarget, type Target, targets } from './targets'
+import { BoughtView } from './bought'
 import { BODY } from './lettering'
 
 export type Quality = 'low' | 'medium' | 'high'
@@ -99,6 +100,7 @@ export class GameView {
   private readonly cellar = new CellarView(solid)
   private readonly market = new MarketView(solid)
   private readonly night = new NightView(solid)
+  private readonly bought = new BoughtView(solid)
   private readonly street = new StreetView(solid, this.stage.chimneys)
   private readonly board = new Mesh(board(0), solid)
   private papers = 0
@@ -127,7 +129,7 @@ export class GameView {
     this.stage.scene.add(this.player.root, this.fixed, this.marker, this.frame)
     this.board.position.set((BOARD.x0 + BOARD.x1) / 2, 0, BOARD.z0)
     this.board.rotation.y = Math.PI
-    this.stage.scene.add(this.cellar.root, this.board, this.market.root, this.night.root, this.street.root)
+    this.stage.scene.add(this.cellar.root, this.board, this.market.root, this.night.root, this.street.root, this.bought.root)
     this.around = around(this.renderer)
     this.quality(quality)
   }
@@ -148,6 +150,7 @@ export class GameView {
       this.heldKey = '-'
       this.market.restock()
       this.night.restock()
+      this.bought.restock()
     }
     this.stage.scene.environment = look.rich ? this.around : null
     this.stage.scene.environmentIntensity = 0.5
@@ -226,7 +229,9 @@ export class GameView {
       carry: s.world!.hands ? 0.24 : undefined, work: crafting ? (this.position[1] < -6.5 ? 'hammer' : 'stir') : '', pose: mine ? 'talk' : '',
       reach: this.grab.at, far: grabbing(this.grab), look: talk && mine ? this.walkers.get(talk.id)?.person.root.position.clone().setY(1.6) : null,
     })
-    this.stage.opened(hasWorkshop(s), s.world!.helpers.filter(h => h.kind === 'goblin').length)
+    this.stage.opened(hasWorkshop(s), s.upgrades.includes('lamps'))
+    this.bought.show(s.upgrades, s.world!.helpers.filter(h => h.kind === 'goblin').length)
+    this.bought.update(s, running ? dt : 0, this.position, this.camera.position)
     this.helpers(s, at, dt, running)
     this.champions(s, at, dt, running)
     this.cellar.update(dt, this.time, dayOf(s.tick), s.world!.cellar.eaten >= APPETITE, this.position)
@@ -499,7 +504,8 @@ export class GameView {
     this.stage.stroll(false, 1, 0)
     this.stage.market.visible = this.market.root.visible = this.night.root.visible = this.street.root.visible = false
     for (const o of [this.player.root, this.marker, this.frame, this.board]) o.visible = false
-    this.stage.opened(false, 0)
+    this.stage.opened(false, false)
+    this.bought.show([], 0)
     this.cellar.update(dt, this.time, 1, false, [9, 9])
     if (!this.bare) { this.bare = true; for (const p of SHELVES) { const m = new Mesh(shelfShape.clone(), solid); m.castShadow = m.receiveShadow = true; m.position.set(p.x, 0, p.z); m.rotation.y = Math.atan2(p.dx, p.dz); this.fixed.add(m) } }
     this.camera.position.set(4.9 + Math.sin(t) * 0.7, 1.72 + Math.sin(t * 1.7) * 0.06, 5.4)
