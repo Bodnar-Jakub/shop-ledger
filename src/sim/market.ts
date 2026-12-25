@@ -1,3 +1,4 @@
+import { core } from './stars'
 import { byId, CATEGORIES, ITEMS } from './catalog'
 import { eventsDaily } from './events'
 import { rand } from './rng'
@@ -50,7 +51,7 @@ export const DEAL = 0.2
 /** What a contract takes off a large order. */
 export const BULK = { from: 5, off: 0.12 }
 /** What a whole order costs. */
-export const orderPrice = (s: GameState, id: string, qty: number) => Math.round(wholesalePrice(s, id) * qty * (qty >= BULK.from && s.upgrades.includes('bulk') ? 1 - BULK.off : 1) * (s.world?.helpers.some(h => h.soul.talents.includes('pack')) ? 0.95 : 1))
+export const orderPrice = (s: GameState, id: string, qty: number) => Math.round(wholesalePrice(s, id) * qty * (qty >= BULK.from && s.upgrades.includes('bulk') ? 1 - BULK.off : 1) * (s.world?.helpers.some(h => h.soul.talents.includes('pack')) ? 0.95 : 1) * (1 - core(s.world, 'money')))
 
 /** What suppliers charge. Trade contacts lower it, and town news and the season move it either way. */
 export const wholesalePrice = (s: GameState, id: string) =>

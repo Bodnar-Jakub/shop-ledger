@@ -1,4 +1,5 @@
 import { type Personality, PERSONALITIES } from './haggle'
+import { perk } from './stars'
 import { clamp, dayOf } from './state'
 import type { GameState } from './types'
 
@@ -38,7 +39,7 @@ const knownAs = (s: GameState, name: string): Regular => regularOf(s, name) ?? (
 export function greet(s: GameState, name: string): Regular {
   const r = knownAs(s, name)
   r.visits++
-  r.regard *= 0.85
+  r.regard *= 0.85 + perk(s.world, 'friendly')
   r.last = dayOf(s.tick)
   return r
 }

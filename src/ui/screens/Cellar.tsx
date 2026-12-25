@@ -1,6 +1,6 @@
 import { Pic } from '../Pic'
 import { CATEGORIES, type Category, ITEMS } from '../../sim/catalog'
-import { APPETITE, cellarOpen, CHUTE, EFFECTS, type FeedRecord, KINDS_ODDS, OUTCOMES, type Outcome, tell } from '../../sim/cellar'
+import { appetite, cellarOpen, CHUTE, EFFECTS, type FeedRecord, KINDS_ODDS, OUTCOMES, type Outcome, tell } from '../../sim/cellar'
 import { clockOf, dayOf } from '../../sim/state'
 import type { GameState } from '../../sim/types'
 import { inStore } from '../../sim/world'
@@ -31,7 +31,7 @@ export function Cellar({ s }: { s: GameState }) {
   return <>
     <div class="cards">
       <section class="card"><h3>What lives down there</h3>
-        <dl class="facts"><dt>Appetite</dt><dd class={c.eaten >= APPETITE ? '' : 'pos'}>{c.eaten >= APPETITE ? 'Full until tomorrow' : `${APPETITE - c.eaten} of ${APPETITE} feedings left today`}</dd><dt>Craves today</dt><dd><b>{title(c.craving)}</b></dd><dt>Mood</dt><dd class={c.sulk >= 2 ? 'pos' : ''}>{mood}</dd>
+        <dl class="facts"><dt>Appetite</dt><dd class={c.eaten >= appetite(s) ? '' : 'pos'}>{c.eaten >= appetite(s) ? 'Full until tomorrow' : `${appetite(s) - c.eaten} of ${appetite(s)} feedings left today`}</dd><dt>Craves today</dt><dd><b>{title(c.craving)}</b></dd><dt>Mood</dt><dd class={c.sulk >= 2 ? 'pos' : ''}>{mood}</dd>
           <dt>In force</dt><dd>{w.effects.length ? w.effects.map(e => <span key={e.id} class={EFFECTS[e.id].good ? 'pos' : 'neg'}>{EFFECTS[e.id].name}: {EFFECTS[e.id].text.toLowerCase()}, {left(e.until - s.tick)} left</span>) : 'No blessing or curse'}</dd></dl>
         <p class="hint">Carry something to the hatch in the storeroom and feed it by hand. It eats one piece at a time, and what it gives depends mostly on luck and on how much the piece was worth.</p></section>
       <section class="card"><h3>Feeding chute</h3>{s.upgrades.includes('chute') ? <><label>Every evening, drop in <select aria-label="Feed every evening" value={c.auto ?? ''} onChange={e => send({ type: 'setFeeding', item: e.currentTarget.value || null })}><option value="">nothing</option>{ITEMS.filter(i => c.auto === i.id || (s.stock[i.id]?.qty ?? 0) > 0).map(i => <option key={i.id} value={i.id}>{i.name} ({inStore(s, i.id)} in the storeroom)</option>)}</select></label><p class="hint">Up to {CHUTE} pieces at 19:00, from the storeroom only.</p></> : <p>With a chute from the Upgrades page it is fed every evening without you.</p>}</section>

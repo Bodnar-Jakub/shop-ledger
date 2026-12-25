@@ -8,7 +8,10 @@ import { newTown, type Town } from './news'
 import { type Night, newNight } from './night'
 import { newRival, type Rival } from './rival'
 import type { Stand } from './stands'
+import { newRelics, type Relics } from './relics'
+import { type Stars, newStars } from './stars'
 import { available } from './stock'
+import { newTrials, type Trials } from './trials'
 import type { GameState } from './types'
 
 export const CRATE_SIZE = 10
@@ -87,6 +90,10 @@ export interface World {
   autoSend: number
   /** Achievements, and the tick each was earned at. */
   feats: Record<string, number>
+  /** How far the tricky ones have come, and what their stars bought. */
+  trials: Trials
+  stars: Stars
+  relics: Relics
   /** Town news now, soon and before. */
   town: Town
   /** Everyone who has been in, by name. */
@@ -101,13 +108,25 @@ export interface World {
   plan: number
 }
 export const NEW_WORLD = (seed: number, day = 1): Omit<World, 'shelves' | 'crates' | 'deliveries' | 'hands' | 'carry' | 'fame' | 'suppliers' | 'boots' | 'customers'> =>
-  ({ helpers: [], candidates: [], slots: 0, crafts: {}, second: null, cry: null, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, meals: 'plain', turns: false, cousin: false, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, town: newTown(), folk: {}, rival: newRival(day), night: newNight(), stands: [], plan: 2 })
+  ({ relics: newRelics(seed), helpers: [], candidates: [], slots: 0, crafts: {}, second: null, cry: null, hidden: { coal: true }, fine: {}, priorities: ['counter', 'carry', 'repair', 'craft'], leaveHaggles: true, meals: 'plain', turns: false, cousin: false, making: null, cellar: newCellar(seed, day), effects: [], autoOrders: true, autoSend: 0, feats: {}, trials: newTrials(), stars: newStars(), town: newTown(), folk: {}, rival: newRival(day), night: newNight(), stands: [], plan: 2 })
 
-const sum = (piles: (Pile | null)[], id: string) => piles.reduce((a, p) => a + (p?.item === id ? p.qty : 0), 0)
 /** Units out of the storeroom but not in a customer's arms. Those are reserved. */
-const placed = (w: World, id: string) => sum(w.shelves.flat(), id) + sum(w.crates, id) + sum([w.hands, w.second], id) + sum(w.helpers.map(h => h.hands), id)
+/** Written as plain loops, because helpers ask this many times a tick. */
+function placed(w: World, id: string): number {
+  let n = 0
+  for (const p of w.crates) if (p.item === id) n += p.qty
+  if (w.hands?.item === id) n += w.hands.qty
+  if (w.second?.item === id) n += w.second.qty
+  for (const h of w.helpers) if (h.hands?.item === id) n += h.hands.qty
+  return n + shelved(w, id)
+}
+function shelved(w: World, id: string): number {
+  let n = 0
+  for (const shelf of w.shelves) for (const p of shelf) if (p?.item === id) n += p.qty
+  return n
+}
 export const inStore = (s: GameState, id: string) => available(s, id) - placed(s.world!, id)
-export const onShelves = (s: GameState, id: string) => sum(s.world!.shelves.flat(), id)
+export const onShelves = (s: GameState, id: string) => shelved(s.world!, id)
 export const incoming = (s: GameState) => s.world!.deliveries.reduce((a, d) => a + d.qty, 0)
 
 /** After goods spoil or join a deal, takes missing units off the shelves first, then crates, then helpers' hands, then yours. */

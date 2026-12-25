@@ -1,3 +1,4 @@
+import { spendStars, tendCase } from './builds'
 import { openTalents, WISHES } from '../sim/goblins'
 import { byId, CATEGORIES, ITEMS } from '../sim/catalog'
 import { ONLY } from '../sim/classes'
@@ -12,8 +13,9 @@ import { DAY, dayOf } from '../sim/state'
 import { netByDay } from '../sim/reports'
 import { freeFor, holds, takes } from '../sim/stands'
 import { buyoutPrice, rivalOpen } from '../sim/rival'
-import { nightPrice, nightRent, nightRoom, phase, sought, spare } from '../sim/night'
-import { APPETITE, cellarOpen } from '../sim/cellar'
+import { nightPrice, nightRent, nightRoom, nightTakers, phase, sought, spare } from '../sim/night'
+import { appetite, cellarOpen } from '../sim/cellar'
+import { feeOf } from '../sim/opportunities'
 import { bestMission, gearPower, SLOTS } from '../sim/champion'
 import { available } from '../sim/stock'
 import { freeSpace } from '../sim/yard'
@@ -41,7 +43,7 @@ export function rich(s: GameState, slots: number): string[] {
 
 export interface SoloStats { worked: number; pay: boolean }
 /** Plays the solo shop by hand, walking between everything it does. */
-export function solo(seed: number, days: number, style: { haggles: boolean; /** Keeps a stall at the night market: by hand, or left to the goblin. */ nights?: 'hand' | 'goblin'; /** Which of the two it takes at each milestone, or none. */ picks?: 0 | 1 | -1; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Plays to the end: later upgrades and costlier goods. */ far?: boolean; /** Rebuilds two shelves as furniture and widens them all. */ stands?: boolean; /** Walks to the stalls each day for goods it sells anyway. */ stalls?: boolean; /** Keeps its prices just below the rival's. */ follows?: boolean; /** Buys the rival out once it can. */ buyout?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
+export function solo(seed: number, days: number, style: { haggles: boolean; /** Takes the first offer of whoever haggles. */ accepts?: boolean; /** Keeps a stall at the night market: by hand, or left to the goblin. */ nights?: 'hand' | 'goblin'; /** Which of the two it takes at each milestone, or none. */ picks?: 0 | 1 | -1; idle?: boolean; hires?: boolean; /** What it bothers with besides the shop. */ feeds?: boolean; deals?: boolean; hero?: boolean; /** Plays to the end: later upgrades and costlier goods. */ far?: boolean; /** Rebuilds two shelves as furniture and widens them all. */ stands?: boolean; /** Walks to the stalls each day for goods it sells anyway. */ stalls?: boolean; /** Keeps its prices just below the rival's. */ follows?: boolean; /** Buys the rival out once it can. */ buyout?: boolean; /** Collects achievements and spends their stars. */ stars?: boolean; /** Shows relics: a worked out set, or whatever turned up. */ relics?: 'best' | 'any'; /** Buys every upgrade there is in the end. */ all?: boolean; /** Ticks lost between jobs to thinking, looking around and the ledger. */ slow?: number } = { haggles: true }, each?: (s: GameState) => void): { s: GameState; worked: number } {
   const s = newShop(seed), w = s.world!, plan = [...(style.hires ? CREW_PLAN : PLAN), ...(style.far ? ['lamps', 'vault', 'cases', 'bunks', 'abacus', 'coach', 'hall', 'charter'] : [])]
   if (style.follows) plan.splice(6, 0, 'scout')
   plan.splice(3, 0, ...(style.deals ? ['board'] : []), ...(style.hero ? ['champion'] : []))
@@ -59,7 +61,7 @@ export function solo(seed: number, days: number, style: { haggles: boolean; /** 
   }
   const decide = () => {
     if (style.nights === 'hand' && phase(s) === 'open' && w.night.stall) { at = NIGHT_STALL; return go(NIGHT_STALL, { type: 'sellNight' }, 1) }
-    if (style.feeds && cellarOpen(s) && w.cellar.eaten < APPETITE && !atCounter(s)) {
+    if (style.feeds && cellarOpen(s) && w.cellar.eaten < appetite(s) && !atCounter(s)) {
       if (w.hands && byId(w.hands.item).category === w.cellar.craving) return go([-0.3, -7.2], { type: 'feed' }, 3)
       const snack = !w.hands && Object.keys(s.stock).filter(i => inStore(s, i) > 0 && byId(i).category === w.cellar.craving).sort((a, b) => byId(b).basePrice - byId(a).basePrice)[0]
       if (snack) return go(RACK_SPOT, { type: 'takeStore', item: snack }, 2)
@@ -68,9 +70,9 @@ export function solo(seed: number, days: number, style: { haggles: boolean; /** 
     const h = s.haggles[0]
     if (h) {
       const target = Math.round(h.offer * 1.1)
-      return go(START, h.patience < 2 || h.offer >= h.clerkPrice ? { type: 'haggleCounter', id: h.id, price: h.offer } : { type: 'haggleCounter', id: h.id, price: target }, 8)
+      return go(START, style.accepts || h.patience < 2 || h.offer >= h.clerkPrice ? { type: 'haggleCounter', id: h.id, price: h.offer } : { type: 'haggleCounter', id: h.id, price: target }, 8)
     }
-    if (c && !(c.haggles && !style.haggles)) return go(START, { type: 'serve' }, 2)
+    if (c && !(c.haggles && !style.haggles && !style.accepts)) return go(START, { type: 'serve' }, 2)
     if (w.hands) {
       const i = shelfFor(w.hands.item)
       return i >= 0 ? go(browseSpot(i, 0), { type: 'shelve', shelf: i }) : go(RACK_SPOT, { type: 'stow' })
@@ -88,8 +90,8 @@ export function solo(seed: number, days: number, style: { haggles: boolean; /** 
     const day = dayOf(s.tick), t = w.night.stall, now = phase(s)
     if (now === 'before' && !t && s.gold > nightRent(s) + keep + 60) applyShop(s, { type: 'rentNight' })
     if (now === 'before' && t && s.tick % DAY < 30) for (const c of sought(s, day)) {
-      const typical = [45, 75, 130, 190, 250, 320][s.campaign.milestone]
-      const i = ITEMS.filter(i => i.category === c && sellsToYou(s, i.id) && nightPrice(s, i.id) < typical).sort((a, b) => b.basePrice - a.basePrice)[0]
+      const worth = (id: string) => (nightPrice(s, id) - wholesalePrice(s, id)) * nightTakers(s, id)
+      const i = ITEMS.filter(i => i.category === c && sellsToYou(s, i.id)).sort((a, b) => worth(b.id) - worth(a.id))[0]
       const qty = i ? Math.min(10 - spare(s, i.id), freeSpace(s), Math.floor((s.gold - keep) / wholesalePrice(s, i.id))) : 0
       if (qty > 0) applyShop(s, { type: 'order', item: i.id, qty })
     }
@@ -123,14 +125,14 @@ export function solo(seed: number, days: number, style: { haggles: boolean; /** 
       else if (d.kind === 'swing') {
         const qty = d.mode === 'buy' ? Math.min(d.max, freeSpace(s), Math.floor((s.gold - keep) / d.price)) : Math.min(d.max, available(s, d.item))
         if (qty > 0) applyShop(s, { type: 'takeSwing', id: o.id, qty })
-      } else if (d.kind === 'appraise' && s.gold > keep + d.price + d.fee) {
+      } else if (d.kind === 'appraise' && s.gold > keep + d.price + feeOf(s, d)) {
         if (!d.revealed) applyShop(s, { type: 'appraise', id: o.id })
         else if (marketPrice(s, d.real) > d.price * 1.3) applyShop(s, { type: 'buyFind', id: o.id })
       }
     }
     if (style.hero) for (const c of s.champions) if (c.status === 'ready') {
       for (const kind of Object.keys(SLOTS)) while (c.gear.filter(g => byId(g).category === kind).length < SLOTS[kind]) {
-        const best = Object.keys(s.stock).filter(i => byId(i).category === kind && available(s, i) > 0 && gearPower(i) && byId(i).basePrice < 70).sort((a, b) => gearPower(b) - gearPower(a))[0]
+        const best = Object.keys(s.stock).filter(i => byId(i).category === kind && available(s, i) > 0 && gearPower(i) && byId(i).basePrice < [70, 70, 110, 170, 300, 400][s.campaign.milestone]).sort((a, b) => gearPower(b) - gearPower(a))[0]
         if (!best || !applyShop(s, { type: 'equip', champion: c.id, item: best }).ok) break
       }
       for (const m of s.missions) if (m.options && m.chosen === undefined) applyShop(s, { type: 'chooseMission', mission: m.id, option: 0 })
@@ -138,12 +140,20 @@ export function solo(seed: number, days: number, style: { haggles: boolean; /** 
       if (b) applyShop(s, { type: 'sendMission', champion: c.id, mission: b.mission.id })
     }
   }
+  let tended = 0
   const manage = () => {
     adventures()
+    if (tended < dayOf(s.tick)) {
+      tended = dayOf(s.tick)
+      if (style.stars) spendStars(s)
+      if (style.relics) tendCase(s, style.relics, dailyBills(s) + nextPayment(s) + 1500)
+    }
     const keep = dailyBills(s) + 20
     const side = style.picks ?? 0
     if (side !== -1) for (const c of openChoices(s)) applyShop(s, { type: 'choose', id: c.pair[side].id })
     const up = ALL_UPGRADES.find(u => u.id === plan.find(id => !s.upgrades.includes(id) && (ALL_UPGRADES.find(x => x.id === id)!.milestone ?? 0) <= s.campaign.milestone))
+    const last = !up && style.all ? ALL_UPGRADES.filter(u => !s.upgrades.includes(u.id) && (u.milestone ?? 0) <= s.campaign.milestone && (!u.after || s.upgrades.includes(u.after))).sort((a, b) => a.cost - b.cost)[0] : undefined
+    if (last && s.gold > last.cost + keep + 400) applyShop(s, { type: 'upgrade', id: last.id })
     if (up && s.gold > up.cost + keep + 120) applyShop(s, { type: 'upgrade', id: up.id })
     if (style.far && !s.campaign.milestone && s.upgrades.length >= 8 && s.gold > nextPayment(s) + keep + 100) applyShop(s, { type: 'payDebt', amount: nextPayment(s) })
     if (!up || s.gold > 900) { const due = nextPayment(s); if (due && s.gold > due + 400) applyShop(s, { type: 'payDebt', amount: due }) }

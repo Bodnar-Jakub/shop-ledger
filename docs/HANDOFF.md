@@ -38,7 +38,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | --- | --- | --- |
 | `main` | 2.15.1 | The 3D game, as the owner approved it for GitHub |
 | `rename` | 2.15.1 | The same as `main` |
-| `claude/cool-faraday-jg5viu` | 2.18.0 | The tavern look and visible upgrades, waiting for the owner's yes before `main` |
+| `claude/cool-faraday-jg5viu` | 2.18.1 | The tavern look, visible upgrades, and everything of `claude/gallant-bell-av1444`, waiting for the owner's yes before `main` |
 | `build-game` | 1.0.0 | The original 2D game |
 
 - **1.0.0**: the 2D game.
@@ -62,9 +62,16 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **2.14.1**: more storage from the two storage upgrades. The owner asked for a bit more late in the game; the numbers were our choice.
 - **2.15.0**: goblins learn by working, pick talents, have a mood and ask for things (`src/sim/goblins.ts`). The owner chose these four from six ideas; the numbers were our choice. Left out: friends and rivals among goblins, and errands outside the shop.
 - **2.15.1**: what hard testing the goblins turned up: talents that earned nothing or lost money, a wish that never came, cards that ran out of their frame. The owner asked for the hard testing.
+- Two sessions worked side by side from 2.15.1, so 2.16.0 to 2.18.0 exist twice. The first three below are the look, on `claude/cool-faraday-jg5viu`; the next five are the rules, on `claude/gallant-bell-av1444`. 2.18.1 joins them. **Look at all branches before starting, not only `main`.**
 - **2.16.0**: a new look for the whole interface: planks, timber frames with iron corners, parchment notes, brass buttons, medieval fonts. The owner asked for medieval, castle, tavern, wooden, was shown three samples on the real screens (tavern, castle, merchant's book) and chose the tavern. No feature, figure or rule changed.
 - **2.17.0**: the 3D world wears the tavern look too: the new fonts on signs, price boards and rising gold, speech on parchment, patience bars framed in wood and brass. The owner chose this and "upgrades you can see" from a list of ten ideas, and approved the plan.
 - **2.18.0**: upgrades you can see. Fifteen of them now change the shop or the street. A new game starts plainer: a bare board over the door and unlit street lamps, which the owner agreed to. No price, effect or rule changed.
+- **2.16.0**: 31 tricky achievements, stars, 16 small perks that can be taken back, and one core achievement per group whose buff grows ([the design](superpowers/specs/2026-12-25-achievements-design.md)). The owner chose the shape of it; the numbers were our choice and are to be adjusted together with the late game.
+- **2.17.0**: relics, the first answer to the late game (`src/sim/relics.ts`). They open with the third debt payment. **The owner wants to discover them while playing: never describe, list or show them in messages, notes or commit titles.** They asked for 30 to 40, stronger and weaker ones, all equally likely. Everything else about them was our choice.
+- **2.17.1**: relics are rarer and can no longer be bought, as the owner asked. 2.17.0 was never sent.
+- **2.17.2**: a picture for each relic, in a small gothic shrine whose metal goes from iron to brass to gold with its level. The owner found flat drawings childish, so these are 3D models made in code (`tools/relics/models.ts`) and rendered to `src/ui/relics` by `node tools/relics/render.mjs`. A new relic needs a model; a test checks that its picture is there.
+- **2.18.0**: the economy balanced again at every stage, now that perks and relics exist. The owner asked for it and wanted no questions. The numbers and how they were measured are in [balance.md](balance.md). Also fixed: a day that earned 1,000 or more without a single sale crashed the game, since 2.16.0.
+- **2.18.1**: both lines of 2.16.0 to 2.18.0 in one game. The owner played 2.18.0 of the look and missed the stars.
 
 ### Tested
 
@@ -89,6 +96,8 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - 2.15.1: 310 of 310 and 29 of 29, two of them on a second run: the achievements pace test ran out of time on a busy machine, and the night market test missed a 5 second click (every step there now has 30). Also 48 shops of 25 days played at random without a broken rule. Twelve saves from 2.10.0 opened and played on.
 - 2.16.0: 310 of 310 and 29 of 29, two of them on a second run alone: the achievements pace test and the rival walk both ran out of time beside other work. Every ledger page and nearly every menu was looked at in the smallest window, 1180 by 700. The rules did not change, so saves are as in 2.15.1.
 - 2.17.0: 310 of 310 and 29 of 29. Run two at a time, four app tests waited more than five seconds for a click on a machine about 10% slower than the day before; each passed alone. On Low as fast as 2.16.0 (about 370 ms a frame on a busy day 81, drawn in software).
+- 2.16.0: 377 of 377 (the achievements pace test on a second run, alone) and 31 of 31 on the packaged Linux app, two of them after the tests themselves were corrected. Eight shops played at random without a broken rule. Twelve saves made by 2.15.1 opened and played on. The full review of the branch that the plan asked for was not done.
+- 2.18.0: 418 of 418 rule tests and 32 of 32 on the packaged Linux app, one on a second run: the relic test still expected the old price of a place. 2.17.0 to 2.17.2 never had a full run on the packaged app. 54 shops played at random, which found the crash after a day without sales. Twelve saves from 2.15.1 and four from 2.16.0 opened and played on. The economy was measured in whole games by automated players (balance.md).
 
 ### Never tested
 
@@ -110,7 +119,8 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - **New townspeople** go at the end of `FOLK`, and in `SOFT` if they should have softer faces. Classes are dealt to the first forty and to the newcomers apart, so nobody in an older game changes class or face. A test holds one game's classes as 2.4.0 dealt them.
 - **The floor plan** is all in `src/sim/layout.ts`, but the turning points in `src/sim/paths.ts` and the coordinates in `e2e/` must be moved with it. Places in a save belong to the plan in `world.plan`; moving walls or furniture again needs a new number and a step like `spread` in `paths.ts`.
 - **The 2D rules still use `src/sim/events.ts`**, and its balance tests depend on it. The 3D shop never does, except to turn an older save's event into news.
-- **Achievements give no gold**, so they never change the balance. An older save is quietly given what it had already done, dated the day it is first opened.
+- **Relics** pay through `relicSale`, called from `sell`, as a ledger entry of the kind `relic`. A sale's own price never changes, so customers, haggles and achievements do not notice them. They roll their own dice (`world.relics.rng`). Shared by all: marks, embers and luck, which only count while something is on show. A new one is a line in `RELICS` and one `relicGives(s.world, id)` where it counts.
+- **Achievements** hold their state in `src/sim/trials.ts` (tries) and `src/sim/stars.ts` (perks and core tiers); both know nothing of the other rules, so anything may import them. `src/sim/attempts.ts` judges days and nights. A new perk is a line in `PERKS` and one `perk(s.world, id)` where its number is used. Nothing here rolls the main dice: a shop without perks plays exactly as 2.15.1. An older save finds its rewards waiting, and a day it was loaded in never counts as a whole day.
 - **Items** (`src/three/items.ts`) are the only source of how goods look. The pictures in the ledger are one image, `src/ui/items.png`, taken of those models. After changing a model, run `npx tsx tools/photos.ts any sheet`; a test fails until you do. `npx tsx tools/photos.ts x items` shows them large. Another test checks that each fits its place on a shelf and stays under 3,300 triangles.
 - **Rough goods**: on Low, shelves, stalls and crates use the same models with about half as many sides (`goods(id, true)`, `sides` in `models.ts`), 505 triangles on average instead of 1,243. Without them Low took about 38% longer per frame than 2.8.1 on full shelves; with them about the same (560 and 556 ms, drawn in software). Pictures always use the full models.
 - **Bought things** (`src/three/bought.ts`) follow `s.upgrades` and change nothing else. They are joined into one shape indoors and one outdoors, built again only when the list or the number of goblins changes. `tests/bought.test.ts` fails when anything below two metres stands where people walk. The street lamps stay lights with no strength until bought, because adding or removing a light stalls the picture. `tools/photos.ts` takes `own=all`, `own=none` or `own=rack+vault`.
@@ -169,7 +179,7 @@ PACKAGED_APP=$PWD/release/linux-unpacked/shop-ledger xvfb-run -a npx vitest run 
 ```
 
 - Without `PACKAGED_APP` the tests start the app from `dist`, so run `npm run build` first.
-- There are sixteen test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
+- There are eighteen test files in `e2e/`. They can be run one by one by naming the file. At most two at once, with nothing heavy beside them. **If the machine is slow, run one app at a time**: with two open it once fell to about 2 frames a second and walks failed for no real reason.
 - `e2e/walk.ts` walks with real keys and counts **game frames, not milliseconds**. Keep it so. Timed key taps get lost or overshoot when frames are slow.
 - `e2e/rival.spec.ts` once ended with "Never offered Talk to Silas Crook" while testing 2.9.0 and passed every other time but one, when it ran out of time beside other tests. The cause was not found. It needs about 140 of its 170 seconds, so give it a quiet machine.
 - A loaded game starts with time stopped. Press 1 to start it, or close any window.
@@ -189,6 +199,9 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 ## Open
 
 - **Waiting on the owner**: whether text is large enough and the new headings easy to read on their 1440p screen.
+- **The late game**: the owner found that after the third debt payment nearly everything could be bought and nothing was left to optimize. Relics are the first answer. Ideas they turned down: customer groups with standards, prices that react to sales, scarce shelf space, big contracts, a second shop, investments, growing costs, a late rival, seasons.
+- **Gold still piles up at the very end.** The best automated player has bought everything about day 93 to 100 and then earns some 10,000 a day with nothing to spend it on. Balancing cannot change that; it needs something new to do.
+- A guess at the limit from how far the offer moves hits it 4 times in 10, so Mind reader is easier than its three stars suggest.
 - **Waiting on the owner**: whether moods and wishes stay fun over a long game, and whether goblins learn at the right pace.
 - **Waiting on the owner**: whether 500 storage is enough late in the game, and whether the campaign now feels too short.
 - **Waiting on the owner**: whether one gift of each pair always looks like the obvious pick, and whether the night market is worth the trip early on.

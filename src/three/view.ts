@@ -7,7 +7,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { effect, APPETITE, type Outcome } from '../sim/cellar'
+import { effect, appetite, type Outcome } from '../sim/cellar'
 import { championAt } from '../sim/champion'
 import { dayOf } from '../sim/state'
 import { BOARD, COUNTER, EAST, FLOOR, FRONT, MARKET_FENCES, onGround, type Point, SHELVES, START, STOREROOM, WORKSHOP } from '../sim/layout'
@@ -234,7 +234,7 @@ export class GameView {
     this.bought.update(s, running ? dt : 0, this.position, this.camera.position)
     this.helpers(s, at, dt, running)
     this.champions(s, at, dt, running)
-    this.cellar.update(dt, this.time, dayOf(s.tick), s.world!.cellar.eaten >= APPETITE, this.position)
+    this.cellar.update(dt, this.time, dayOf(s.tick), s.world!.cellar.eaten >= appetite(s), this.position)
     if (this.cellar.scratching && running) this.noises.push(['scratch', 1 - Math.hypot(this.position[0] + 0.3, this.position[1] + 8) / 11])
     this.notices(s)
     this.street.root.visible = true

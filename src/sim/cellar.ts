@@ -9,6 +9,10 @@ import { townFor } from './seasons'
 import { clamp, DAY, dayOf, nextId } from './state'
 import { addStock, takeStock } from './stock'
 import { fail, type GameState, OK, type Result } from './types'
+import { CURSES, relicFed, relicGives } from './relics'
+import { perk } from './stars'
+import { themedKind } from './stands'
+import { broke, step } from './trials'
 import { inStore, settle, tidy } from './world'
 import { freeSpace } from './yard'
 
@@ -34,6 +38,7 @@ export type CellarCommand = { type: 'feed' } | { type: 'setFeeding'; item: strin
 /** Feedings a day, and how many of them the chute manages. */
 export const APPETITE = 4
 export const CHUTE = 2
+export const appetite = (s: GameState) => APPETITE + perk(s.world, 'helping') + relicGives(s.world, 'mouth')
 const OPENS = 3, SUPPER = 660
 
 export interface Effect { name: string; text: string; good: boolean; visits?: number; pace?: number; pay?: number }
@@ -68,6 +73,8 @@ export function oddsFor(c: { sulk: number; craving: Category }, kind: Category, 
   return { ...Object.fromEntries(GOOD.map(k => [k, (base[k] * left) / good])), nothing, curse: base.curse } as Odds
 }
 
+for (const [id, e] of Object.entries(EFFECTS)) if (!e.good) CURSES.add(id)
+
 export const cellarOpen = (s: GameState) => dayOf(s.tick) >= OPENS
 /** Known from the day alone, so it never touches the dice. */
 const cravingOn = (seed: number, day: number): Category => pick({ rng: (seed * 7919 + day * 104729) | 0 }, CATEGORIES)
@@ -79,11 +86,12 @@ const LASTING: [id: string, what: 'visits' | 'pace' | 'pay', by: number][] = [
 ]
 /** Everything a blessing, a curse, the season or town news changes goes through here, and what makes customers pay more for good. */
 export const effect = (s: GameState, what: 'visits' | 'pace' | 'pay') =>
-  s.world!.effects.reduce((a, e) => a * (EFFECTS[e.id][what] ?? 1), LASTING.reduce((a, [id, k, x]) => a * (k === what && s.upgrades.includes(id) ? x : 1), 1)) * (what === 'pace' ? 1 : townFor(s, what) * crewEffect(s, what))
+  s.world!.effects.reduce((a, e) => a * (EFFECTS[e.id][what] ?? 1), LASTING.reduce((a, [id, k, x]) => a * (k === what && s.upgrades.includes(id) ? x : 1), 1)) * (what === 'pace' ? 1 : townFor(s, what) * crewEffect(s, what)) * (what === 'pay' && perk(s.world, 'theme') && themedKind(s.world!) ? 1 + perk(s.world, 'theme') : 1)
 
 export function cellarDaily(s: GameState): void {
   const c = s.world!.cellar
   c.eaten = 0
+  delete s.world!.trials.run.dining
   c.craving = cravingOn(s.seed, dayOf(s.tick))
   if (dayOf(s.tick) === OPENS) log(s, 'info', 'Something is scratching at the cellar hatch in the storeroom')
 }
@@ -126,6 +134,10 @@ function eat(s: GameState, fed: string, value: number, cogs: number, byHand: boo
   f.value += f.gold
   c.sulk = outcome === 'nothing' || outcome === 'curse' ? c.sulk + 1 : 0
   c.eaten++
+  if (outcome === 'nothing' || outcome === 'curse') step(s, 'unlucky', 5)
+  else broke(s, 'unlucky', 'The cellar gave something good')
+  if (byHand && byId(fed).basePrice >= 200) step(s, 'dining', 4)
+  relicFed(s, outcome !== 'nothing' && outcome !== 'curse')
   const row = (c.record[kind] ??= { fed: 0, spent: 0, back: 0, seen: {} })
   row.fed++
   row.spent += value
@@ -150,7 +162,7 @@ export function tickCellar(s: GameState): void {
   const w = s.world!, c = w.cellar
   if (w.effects.length) w.effects = w.effects.filter(e => e.until > s.tick)
   if (s.tick % DAY !== SUPPER || !c.auto || !s.upgrades.includes('chute') || !cellarOpen(s)) return
-  for (let n = 0; n < CHUTE && c.eaten < APPETITE && inStore(s, c.auto) > 0; n++) {
+  for (let n = 0; n < CHUTE && c.eaten < appetite(s) && inStore(s, c.auto) > 0; n++) {
     const value = wholesalePrice(s, c.auto), cogs = takeStock(s, c.auto, 1)
     settle(s, c.auto)
     eat(s, c.auto, value, cogs, false)
@@ -167,7 +179,7 @@ export function applyCellar(s: GameState, c: CellarCommand): Result {
   }
   if (!cellarOpen(s)) return fail('The hatch will not move.')
   if (!w.hands) return fail('Your hands are empty. Bring it something to eat.')
-  if (w.cellar.eaten >= APPETITE) return fail('It is full. It will be hungry again tomorrow.')
+  if (w.cellar.eaten >= appetite(s)) return fail('It is full. It will be hungry again tomorrow.')
   const { item } = w.hands, value = wholesalePrice(s, item)
   w.hands.qty--
   tidy(w)
