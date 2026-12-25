@@ -84,6 +84,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - 2.14.1: 298 of 298 and 28 of 28, in the same way. Twelve saves from 2.10.0 opened and played on. Automated games paid the debt on day 70 and day 67 on average, as before.
 - 2.15.0: 307 of 307 and 29 of 29, in the same way. Twelve saves from 2.10.0 opened and played on.
 - 2.15.1: 310 of 310 and 29 of 29, two of them on a second run: the achievements pace test ran out of time on a busy machine, and the night market test missed a 5 second click (every step there now has 30). Also 48 shops of 25 days played at random without a broken rule. Twelve saves from 2.10.0 opened and played on.
+- 2.16.0: 377 of 377 (the achievements pace test on a second run, alone) and 31 of 31 on the packaged Linux app, two of them after the tests themselves were corrected. Eight shops played at random without a broken rule. Twelve saves made by 2.15.1 opened and played on. The full review of the branch that the plan asked for was not done.
 
 ### Never tested
 

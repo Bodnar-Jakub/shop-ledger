@@ -63,11 +63,11 @@ test('collect rewards, buy a perk, hand the rival back, and find it all after lo
 test('perks show on the other pages, can be taken back, and a failed try says why', async () => {
   const s = newShop(9), data = dataDir(), w = s.world!
   s.tick = 12 * DAY + 20
-  Object.assign(w.feats, { gold1: 1, 'core-trade-1': 1, 'core-cellar-1': 1, 'core-cellar-2': 1 })
+  Object.assign(w.feats, { gold1: 1, brink: 1, mind: 1, wonders: 1, 'core-trade-1': 1, 'core-cellar-1': 1, 'core-cellar-2': 1 })
   w.stars.collected = Object.keys(w.feats)
   w.stars.perks = { showcase: 1, helping: 1 }
   w.stars.since = { showcase: 3, helping: 3 }
-  w.trials.why.mind = 'Mira would have paid 44, not 41'
+  w.trials.why.onetrick = 'Earned 700 of 1,000 with food alone'
   mkdirSync(join(data, 'saves'))
   writeFileSync(join(data, 'saves', 'slot-auto.json'), serialize(s))
   const { app, page, errors } = await launch(data)
@@ -78,7 +78,7 @@ test('perks show on the other pages, can be taken back, and a failed try says wh
   await page.getByRole('button', { name: /Cellar$/ }).click()
   await page.getByText('5 of 5 feedings', { exact: false }).first().waitFor()
   await page.getByRole('button', { name: /Achievements$/ }).click()
-  await page.getByText('Last try: Mira would have paid 44, not 41').waitFor()
+  await page.getByText('Last try: Earned 700 of 1,000 with food alone').waitFor()
   await page.getByLabel('Showcase item').selectOption('dagger')
   await expect.poll(() => page.getByLabel('Showcase item').isDisabled()).toBe(true)
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/feats-perks.png`, timeout: 30_000 })
