@@ -4,9 +4,10 @@ import { holdRate, serviceTime } from './clerks'
 import { post } from './ledger'
 import { log } from './log'
 import { marketPrice, recordTrade } from './market'
-import { countSale, newsOn } from './news'
+import { countSale } from './news'
 import { rand, randInt } from './rng'
 import { floorPrice, listPrice } from './rules'
+import { townOn } from './seasons'
 import { clamp, DAY } from './state'
 import { available, takeStock } from './stock'
 import { TUNE } from './tuning'
@@ -19,7 +20,7 @@ const QUEUE = 4
 /** How many more want what the town crier shouts about. */
 export const CRY = 1.8
 export function wantedCategory(s: GameState, habits?: Record<Category, number>): Category {
-  const wants = WANTS.map(([c, w]): [Category, number] => [c, (habits?.[c] ?? w) * newsOn(s, 'want', c) * (s.world?.cry === c ? CRY : 1)])
+  const wants = WANTS.map(([c, w]): [Category, number] => [c, (habits?.[c] ?? w) * townOn(s, 'want', c) * (s.world?.cry === c ? CRY : 1)])
   let r = rand(s) * (s.world ? wants.reduce((a, [, w]) => a + w, 0) : 1)
   for (const [c, w] of wants) if ((r -= w) < 0) return c
   return 'food'

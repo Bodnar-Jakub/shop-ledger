@@ -1,7 +1,7 @@
 import { byId, CATEGORIES, ITEMS } from './catalog'
 import { eventsDaily } from './events'
-import { newsOn } from './news'
 import { rand } from './rng'
+import { townOn } from './seasons'
 import { clamp, DAY } from './state'
 import type { GameState } from './types'
 
@@ -34,7 +34,7 @@ export function marketPrice(s: GameState, id: string): number {
   const item = byId(id)
   let f = Math.exp(s.market.drift[id] - (s.market.pressure[id] ?? 0)) * season(s, item.category)
   for (const e of s.events) if (e.category === item.category && e.endsAt > s.tick) f *= e.multiplier
-  f *= newsOn(s, 'price', item.category)
+  f *= townOn(s, 'price', item.category)
   return Math.max(1, Math.round(item.basePrice * clamp(f, 0.4, 2.5)))
 }
 
@@ -52,9 +52,9 @@ export const BULK = { from: 5, off: 0.12 }
 /** What a whole order costs. */
 export const orderPrice = (s: GameState, id: string, qty: number) => Math.round(wholesalePrice(s, id) * qty * (qty >= BULK.from && s.upgrades.includes('bulk') ? 1 - BULK.off : 1) * (s.world?.helpers.some(h => h.soul.talents.includes('pack')) ? 0.95 : 1))
 
-/** What suppliers charge. Trade contacts lower it, and town news moves it either way. */
+/** What suppliers charge. Trade contacts lower it, and town news and the season move it either way. */
 export const wholesalePrice = (s: GameState, id: string) =>
-  Math.max(1, Math.round(marketPrice(s, id) * WHOLESALE * (1 - (s.contacts ?? 0) * 0.02) * newsOn(s, 'supply', byId(id).category) * (dealToday(s) === byId(id).category ? 1 - DEAL : 1)))
+  Math.max(1, Math.round(marketPrice(s, id) * WHOLESALE * (1 - (s.contacts ?? 0) * 0.02) * townOn(s, 'supply', byId(id).category) * (dealToday(s) === byId(id).category ? 1 - DEAL : 1)))
 
 export const priceHistory = (s: GameState, id: string): number[] => s.market.history[id]
 

@@ -2,7 +2,7 @@ import { Pic } from '../Pic'
 import { useEffect, useState } from 'preact/hooks'
 import { marketPrice, orderPrice } from '../../sim/market'
 import { type Opportunity, RUNNER_CUT } from '../../sim/opportunities'
-import { sellsToYou, SOLO } from '../../sim/shop'
+import { deliveryTime, sellsToYou } from '../../sim/shop'
 import { available } from '../../sim/stock'
 import type { GameState } from '../../sim/types'
 import { freeSpace } from '../../sim/yard'
@@ -27,7 +27,7 @@ function Lot({ s, id, d }: { s: GameState; id: string; d: Of<'lot'> }) {
 
 function Order({ s, id, d, ends }: { s: GameState; id: string; d: Of<'order'>; ends: number }) {
   const have = available(s, d.item), coming = s.world!.deliveries.reduce((a, x) => a + (x.item === d.item ? x.qty : 0), 0), short = Math.max(0, d.qty - have - coming)
-  const late = ends - s.tick <= SOLO.delivery, can = sellsToYou(s, d.item)
+  const late = ends - s.tick <= deliveryTime(s), can = sellsToYou(s, d.item)
   return <>
     <dl class="facts"><dt>Wanted</dt><dd><Pic item={d.item} />{d.qty} x {name(d.item)}</dd><dt>In the shop</dt><dd class={have < d.qty ? 'neg' : 'pos'}>{have}{coming > 0 && `, and ${coming} on the way`}</dd><dt>Pays</dt><dd><b class={sign(d.reward - d.qty * marketPrice(s, d.item))}>{gold(d.reward)}</b>, against {gold(d.qty * marketPrice(s, d.item))} at market</dd></dl>
     <div class="row"><button class="primary" disabled={have < d.qty} onClick={() => send({ type: 'fillOrder', id })}>Hand it over</button>

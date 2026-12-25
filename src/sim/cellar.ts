@@ -5,7 +5,7 @@ import { post } from './ledger'
 import { log } from './log'
 import { marketPrice, wholesalePrice } from './market'
 import { between, pick, rand } from './rng'
-import { newsFor } from './news'
+import { townFor } from './seasons'
 import { clamp, DAY, dayOf, nextId } from './state'
 import { addStock, takeStock } from './stock'
 import { fail, type GameState, OK, type Result } from './types'
@@ -77,9 +77,9 @@ export const newCellar = (seed: number, day = 1): Cellar => ({ rng: (seed * 4827
 const LASTING: [id: string, what: 'visits' | 'pace' | 'pay', by: number][] = [
   ['cases', 'pay', 1.06], ['charter', 'pay', 1.1], ['collector', 'pay', 1.12], ['collector', 'visits', 0.8], ['royal', 'pay', 1.15], ['realm', 'visits', 1.5],
 ]
-/** Everything a blessing, a curse or town news changes goes through here, and what makes customers pay more for good. */
+/** Everything a blessing, a curse, the season or town news changes goes through here, and what makes customers pay more for good. */
 export const effect = (s: GameState, what: 'visits' | 'pace' | 'pay') =>
-  s.world!.effects.reduce((a, e) => a * (EFFECTS[e.id][what] ?? 1), LASTING.reduce((a, [id, k, x]) => a * (k === what && s.upgrades.includes(id) ? x : 1), 1)) * (what === 'pace' ? 1 : newsFor(s, what) * crewEffect(s, what))
+  s.world!.effects.reduce((a, e) => a * (EFFECTS[e.id][what] ?? 1), LASTING.reduce((a, [id, k, x]) => a * (k === what && s.upgrades.includes(id) ? x : 1), 1)) * (what === 'pace' ? 1 : townFor(s, what) * crewEffect(s, what))
 
 export function cellarDaily(s: GameState): void {
   const c = s.world!.cellar

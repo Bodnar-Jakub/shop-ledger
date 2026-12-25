@@ -18,7 +18,8 @@ import { post, rollUp } from './ledger'
 import { type Chat, CHATTER, fill, GOSSIP, TRADE_TALK, UNFIT } from './lines'
 import { log } from './log'
 import { DEAL, dealToday, marketPrice, orderPrice, recordTrade, tickMarket, wholesalePrice } from './market'
-import { newsDaily, newsFor, running } from './news'
+import { newsDaily, running } from './news'
+import { seasonDaily, townFor } from './seasons'
 import { applyNight, type NightCommand, tickNight } from './night'
 import { applyOpportunity, type OpportunityCommand, tickDeals } from './opportunities'
 import { applyRival, grudged, knock, loyal, type RivalCommand, rivalDaily, rivalOpen, theirPrice } from './rival'
@@ -448,6 +449,7 @@ function newDay(s: GameState): void {
   payBills(s)
   if (dayOf(s.tick) % 2 === 0) refreshGoblins(s)
   newsDaily(s, k => ITEMS.some(i => i.category === k && (sellsToYou(s, i.id) || (s.stock[i.id]?.qty ?? 0) > 0)))
+  seasonDaily(s)
   rivalDaily(s)
   const cheap = dealToday(s)
   if (cheap) log(s, 'good', `Your caravan partner sells ${cheap} ${Math.round(DEAL * 100)}% cheaper today`)
@@ -478,7 +480,7 @@ export function tickShop(s: GameState): void {
 /** Ticks between two orders of the same goods. */
 const APART = 2
 /** Ticks an order placed now takes to reach the yard. */
-export const deliveryTime = (s: GameState) => Math.round(SOLO.delivery * newsFor(s, 'delivery'))
+export const deliveryTime = (s: GameState) => Math.round(SOLO.delivery * townFor(s, 'delivery'))
 
 /** With good boots a second crate goes under the first, if it is free or holds the same. */
 const canSwitch = (s: GameState, item: string) => { const { boots, second } = s.world!; return !!boots && (!second || second.item === item) }
