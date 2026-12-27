@@ -72,7 +72,7 @@ class Bounce extends Object3D {
 }
 
 /** Moonlight through leaded panes, lying on the floor where the moon would throw it. */
-function moonbeams(): Mesh {
+function moonbeams(): Mesh<BufferGeometry, MeshBasicMaterial> {
   const c = document.createElement('canvas'), g = c.getContext('2d')!
   c.width = c.height = 128
   g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128)
@@ -90,7 +90,7 @@ function moonbeams(): Mesh {
   for (const z of [0.9, 4.4]) pane([EAST - 0.15, z + 0.65], [EAST - 0.15, z - 0.65])
   const shape = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(at, 3)).setAttribute('uv', new Float32BufferAttribute(uv, 2))
   // It brightens the boards it falls on instead of covering them.
-  const m = new Mesh(shape, new MeshBasicMaterial({ map: new CanvasTexture(c), color: new Color('#7ea2ff').multiplyScalar(2.6), transparent: true, depthWrite: false, fog: false, side: 2, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))
+  const m = new Mesh(shape, new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false, fog: false, side: 2, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))
   m.renderOrder = 1
   return m
 }
@@ -119,7 +119,7 @@ export function buildLights(scene: Scene, dome: Mesh) {
     if (room === 'market') return { halo: h, phase: i * 1.9 }
     scene.add(h)
     if (i === FORGE_LAMP) { h.position.set(-10.8, 1.05, -8.2); h.material.color.set('#ff9a52'); return { halo: h, phase: 4.4 } }
-    const f = new Mesh(fire, new MeshBasicMaterial({ color: new Color('#ffcf8e').multiplyScalar(5) })), l = new Mesh(body, solid), cord = new Mesh(new BoxGeometry(0.015, HEIGHT - y, 0.015), solidDark)
+    const f = new Mesh(fire, new MeshBasicMaterial({ color: new Color('#ffcf8e').multiplyScalar(3.5) })), l = new Mesh(body, solid), cord = new Mesh(new BoxGeometry(0.015, HEIGHT - y, 0.015), solidDark)
     f.position.set(x, y + 0.02, z)
     l.position.set(x, y + 0.02, z)
     cord.position.set(x, (HEIGHT + y) / 2 + 0.1, z)
@@ -187,14 +187,16 @@ export function buildLights(scene: Scene, dome: Mesh) {
       })
       lamps.forEach((l, i) => { const k = beat(i); l.fire?.scale.setScalar(0.9 + (k - 1) * 3); l.halo.scale.setScalar((i === FORGE_LAMP ? 1.5 : 0.9) * k) })
     },
-    /** How many lamps cast shadows, how fine they are and how soft their edges can get; and whether bounced light is looked up. */
-    shadows(count: number, size: number, soft = 1, moonlit = 2048, rich = count > 0): void {
+    /** How many lamps cast shadows, how fine they are and how soft their edges can get; whether bounced light is looked up; and whether finishing passes follow. */
+    shadows(count: number, size: number, soft = 1, moonlit = 2048, rich = count > 0, fine = false): void {
       casting = Math.min(count, REAL)
       shadows.drop()
       bounce.visible = rich && bounce.ready
       sky.visible = !bounce.visible
       state = ''
       beams.visible = rich
+      // Without the finishing passes nothing can be brighter than white, and only the blue may show.
+      beams.material.color.set(fine ? '#7ea2ff' : '#4a70e0').multiplyScalar(fine ? 2.6 : 0.8)
       moon.castShadow = casting > 0
       // Without shadows the moon would shine straight through the roof.
       moon.intensity = casting ? 1.4 : 0.3

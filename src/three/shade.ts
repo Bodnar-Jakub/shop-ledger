@@ -84,6 +84,10 @@ change('lights_fragment_maps',
 
 // When a pass follows, solid things leave the share of their light that came straight from lamps, so that corners only darken the rest.
 change('opaque_fragment', ['gl_FragColor = vec4( outgoingLight, diffuseColor.a );', /* glsl */`
+#ifndef TONE_MAPPING
+// Beyond this all is white anyway, and edges against it could not be smoothed.
+outgoingLight *= min( 1.0, 4.0 / max( max( outgoingLight.r, outgoingLight.g ), max( outgoingLight.b, 1e-4 ) ) );
+#endif
 gl_FragColor = vec4( outgoingLight, diffuseColor.a );
 #if defined( OPAQUE ) && defined( STANDARD ) && !defined( TONE_MAPPING )
 { vec3 w = vec3( 0.3, 0.55, 0.15 ); float around = dot( reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular, w ); gl_FragColor.a = 0.98 * clamp( 1.0 - around / max( dot( outgoingLight, w ), 1e-5 ), 0.0, 1.0 ); }

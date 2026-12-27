@@ -148,7 +148,7 @@ export class GameView {
     if (look.rich) void sharpen(1024)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * look.scale)
     this.renderer.shadowMap.enabled = look.shadows > 0
-    this.stage.lights.shadows(look.shadows, look.size, look.soft, look.moon, look.rich)
+    this.stage.lights.shadows(look.shadows, look.size, look.soft, look.moon, look.rich, look.finish)
     this.stage.rich(look.rich)
     this.street.quality(look.rich)
     this.season.quality(look.rich)
