@@ -372,8 +372,8 @@ def cap():
     # Six gores sewn together over a felt lining, with a turned-up band and flaps for the ears.
     def dome(a, t, out=0.0):
         k = (a * 6 / (2 * pi)) % 1; puff = 0.0032 * sin(pi * k) ** 0.7 * sin(pi * min(1, t * 1.15)) ** 0.5; b = t * pi / 2; r = 0.0755 * cos(b) ** 0.86 + puff + out; return (cos(a) * r, 0.024 + (0.076 + out) * sin(b), sin(a) * r * 1.12)
-    n = 60; rows = [[dome(-2 * pi * i / n, j / 14 * 0.985) for i in range(n)] for j in range(15)]
-    o = add(sheet(rows, 0.0022, LEATHER, wrap=True, dens=1.8, angle=50, col=lambda j, i: 0.66 if i % 10 in (0, 9) else 1.0), '#8a5a34'); crease(o, 0.0022, 30, 2); low_dirt(o, 0.02, 0.09, 0.72)
+    n = 60; rows = [[dome(-2 * pi * i / n, j / 10 * 0.985) for i in range(n)] for j in range(11)]
+    o = add(sheet(rows, 0.0022, LEATHER, wrap=True, dens=1.8, angle=50, col=lambda j, i: 0.66 if i % 10 in (0, 9) else 1.0), '#8a5a34', whole=True); crease(o, 0.0022, 30, 2); low_dirt(o, 0.02, 0.09, 0.72)
     for k in range(6):
         a = -2 * pi * k / 6; seam = [dome(a, t / 14, 0.0012) for t in range(1, 14)]; add(sweep(seam, 0.0013, 0.0009, LEATHER, n=6, steps=1), '#5e3b20', keep=0.4)
         for s in (-1, 1): stitches([dome(a + s * 0.055 / max(0.25, cos(t / 14 * pi / 2)), t / 14, 0.0012) for t in range(1, 11)], [A(cos(a), 0.7 * t / 10 + 0.1, sin(a)) for t in range(1, 11)], '#cfae7a', long=0.0042, gap=0.003, r=0.0005)
@@ -399,7 +399,7 @@ def gloves():
         t = -i; skinned.append(sweep([(t * 0.014, 0.058, 0.002), (t * 0.026, 0.07, 0.004), (t * 0.0375, 0.086, 0.008), (t * 0.0425, 0.1, 0.012), (t * 0.0435, 0.105, 0.0135)], [0.012, 0.0112, 0.0086, 0.0074, 0.005], [0.0125, 0.0112, 0.0088, 0.0074, 0.005], 'hide', n=12))
         h = join('hand', skinned); modify(h, 'REMESH', mode='VOXEL', voxel_size=0.0016); modify(h, 'SMOOTH', factor=0.6, iterations=4); crease(h, 0.0011, 60, i + 3); modify(h, 'DECIMATE', ratio=0.16); shade(h, 80)
         while h.data.uv_layers: h.data.uv_layers.remove(h.data.uv_layers[0])
-        uv_box(h); scale_uv(h, 2.2); h.data.color_attributes.remove(h.data.color_attributes['Color']) if 'Color' in h.data.color_attributes else None
+        uv_box(h); scale_uv(h, 4); h.data.color_attributes.remove(h.data.color_attributes['Color']) if 'Color' in h.data.color_attributes else None
         tint(h, lambda p: (0.86 + 0.25 * noise3(p[0] * 40, p[1] * 40, p[2] * 40, i),) * 3); add(h, hex_, keep=0.28)
         cuff = [(0.0385, 0.0), (0.0392, 0.004), (0.0365, 0.018), (0.0318, 0.034), (0.0262, 0.047), (0.0255, 0.051), (0.0268, 0.056)]
         ring = lambda r, y, o=0.0: [((cos(a) * (r + o) * (1 + 0.012 * sin(a * 3 + i))), y + 0.0012 * sin(a * 2 + 1), sin(a) * (r + o) * 0.62) for a in (-2 * pi * q / 32 for q in range(32))]
@@ -627,8 +627,8 @@ def wardcloak():
     tint(o, sheen); add(skin([[cloak(i / 50, y, -0.0042) for i in range(51)] for y in ys[::2]], 'velvet polish=0.4', inside=True, angle=80), '#6d7fae', whole=True)
     # Woven gold border round the hem and up the front, between two cords.
     edgeline = lambda y, o: [cloak(i / 80, y, o) for i in range(81)]
-    add(sheet([edgeline(y, 0.0008) for y in (0.0035, 0.0095, 0.0155)], 0.0009, 'linen polish=0.7', angle=80, col=lambda j, i: 1.15 if (i + j) % 2 else 0.72), '#b98f42', whole=True)
-    for y in (0.0032, 0.0158, 0.0425): add(sweep(edgeline(y, 0.002), 0.001, 0.001, GOLD, n=4, steps=1, angle=90), '#d9a441', whole=True)
+    add(sheet([edgeline(y, 0.0019) for y in (0.0035, 0.0095, 0.0155)], 0.0009, 'linen polish=0.7', angle=80, col=lambda j, i: 1.15 if (i + j) % 2 else 0.72), '#b98f42', whole=True)
+    for y in (0.0032, 0.0158, 0.0425): add(sweep(edgeline(y, 0.0031), 0.001, 0.001, GOLD, n=4, steps=1, angle=90), '#d9a441', whole=True)
     for u in (0, 1): add(sweep([cloak(u, y, 0.0016) for y in ys[1:13]], 0.0031, 0.0013, 'linen polish=0.7', kind='flat', steps=3, up=lambda c: (0, 0, 1)), '#b98f42', keep=0.4); add(sweep([cloak(u, y, 0.0028) for y in ys[1:13]], 0.0009, 0.0009, GOLD, n=5, steps=2), '#d9a441', fine=True)
     # Wards: ring, stem and arms, sewn in thread that shines.
     for k in range(11):
@@ -720,7 +720,7 @@ def oak():
         tint(o, lambda p: (0.82 + 0.45 * abs(noise3(p[0] * 90, p[1] * 50, p[2] * 7, seed)),) * 3)
         for s, ring in ((-1, rows[0]), (1, rows[-1])):  # end grain: rings round a heart that lies outside the board
             cx, cy = rng.uniform(-0.5, 0.5) * w, -h * rng.uniform(1.2, 2.2); g = [[(ring[0][0] + (x + 1) / 2 * (ring[7][0] - ring[0][0]) * 0.985 + 0.0003, lerp(-h * 0.485, h * 0.485, y) + np.mean([q[1] for q in ring]), ring[0][2] + s * 0.0004) for x in (lerp(-1, 1, k / 22) for k in range(23))] for y in (0, 0.25, 0.5, 0.75, 1)]
-            o = add(skin(g, 'oak', angle=60, inside=s > 0), '#c69a62', whole=True); tint(o, lambda p: (0.74 + 0.4 * (0.5 + 0.5 * sin(hypot(p[0] - cx, p[1] - cy) * 1050)),) * 3); place([o], at, rot)
+            o = add(skin(g, 'oak', angle=60), '#c69a62', whole=True); o.data.flip_normals() if o.data.polygons[0].normal.y * -s < 0 else None; tint(o, lambda p: (0.74 + 0.4 * (0.5 + 0.5 * sin(hypot(p[0] - cx, p[1] - cy) * 1050)),) * 3); place([o], at, rot)
         for k in range(2):  # a knot, a split
             x, z = rng.uniform(-0.3, 0.3) * w, rng.uniform(-0.38, 0.38) * l; add(move(turn([(0.0052, 0), (0.0046, 0.0006), (0.0024, 0.0007), (0.0003, 0.0002)], 'oak', 12, caps=False, flat=1.7, col=lambda j, i: (0.6, 1.0, 0.5)[j]), (0, 0, 0)), '#6e4a28', fine=True); place([PARTS[-1]], (x, h / 2 - 0.0002 + 0.0014 * sin(pi * (z / l + 0.5) * 1.3 + seed), z)); place([PARTS[-1]], at, rot)
     shades = ['#a5743f', '#94683a', '#b07f49', '#9c6d3b', '#ab7a45']
@@ -780,8 +780,8 @@ def coal():
     add(turn([(0.0005, 0.0012), (0.058, 0.0012), (0.067, 0.014), (0.07, 0.029), (0.0005, 0.031)], 'dirt', 24), '#17171a', keep=0.5)
     rng = random.Random(5); places = [(0, 0.054, 0, 0.029)] + [(cos(k * 1.256 + 0.3) * 0.034, 0.045, sin(k * 1.256 + 0.3) * 0.034, 0.0235) for k in range(5)] + [(cos(k * 0.698) * 0.0535, 0.037, sin(k * 0.698) * 0.0535, 0.0155) for k in range(9)] + [(0.013, 0.076, 0.006, 0.0195), (-0.017, 0.072, -0.008, 0.0185), (0.004, 0.07, -0.02, 0.017), (-0.008, 0.069, 0.021, 0.0165)]
     for k, (x, y, z, r) in enumerate(places):
-        o = lump(r, k + 40, 'plain wet=0.5', n=20 if r > 0.018 else 15, cut=0.05, dens=3); fr = random.Random(k); tone_ = [fr.uniform(0.6, 1.9) for _ in range(400)]; me = o.data; _mul(o, np.array([tone_[p.index % 400] if p.area > 1e-5 else 1.6 for p in me.polygons for _ in p.loop_indices], np.float32)); add(move(o, (x, y, z), (k * 1.3, k * 2.1, k * 0.7)), '#1d1e22' if k % 3 else '#24262c', keep=0.5)
-    for k in range(3): x, z = [(0.0685, 0.05), (-0.071, 0.032), (0.058, 0.0595)][k]; add(move(lump([0.0068, 0.0052, 0.0042][k], k + 70, 'plain wet=0.5', n=10), (x, [0.0052, 0.004, 0.0033][k], z)), '#1d1e22', fine=True)
+        o = lump(r, k + 40, 'ceramic wet=0.72', n=20 if r > 0.018 else 15, cut=0.05, dens=3); fr = random.Random(k); tone_ = [fr.uniform(0.6, 1.9) for _ in range(400)]; me = o.data; _mul(o, np.array([tone_[p.index % 400] if p.area > 1e-5 else 1.6 for p in me.polygons for _ in p.loop_indices], np.float32)); add(move(o, (x, y, z), (k * 1.3, k * 2.1, k * 0.7)), '#1d1e22' if k % 3 else '#24262c', keep=0.5)
+    for k in range(3): x, z = [(0.0685, 0.05), (-0.071, 0.032), (0.058, 0.0595)][k]; add(move(lump([0.0068, 0.0052, 0.0042][k], k + 70, 'ceramic wet=0.72', n=10), (x, [0.0052, 0.004, 0.0033][k], z)), '#1d1e22', fine=True)
 @item
 def silk():
     def bolt(at, rot, hex_, seed, loose=False, l=0.146):
