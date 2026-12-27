@@ -79,6 +79,13 @@ mane.onBeforeCompile = s => {
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray;\nuniform sampler2DArray hairOf; varying float vLayer; varying vec3 vLock; vec2 strand;')
     .replace('#include <color_fragment>', `strand = texture(hairOf, vec3(vUv, floor(vLayer + 0.5))).xy;
 { vec2 w = vUv * vec2(textureSize(hairOf, 0).xy), dx = dFdx(w), dy = dFdy(w); float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); diffuseColor.a = min(1.0, strand.y * (1.0 + 0.22 * lod)); }
+// Beards, told by their blue: each hair is there or not by how dense the beard is, and hairs are never thinner than a dot of the screen.
+if (vColor.b < 0.02) {
+  vec2 w = vec2(vUv.x + sin(vUv.y * 170.0 + vUv.x * 90.0) * 0.0005, vUv.y) * vec2(2300.0, 210.0), wide = max(vec2(1.0), exp2(floor(log2(max(fwidth(w), vec2(1e-3))) + 0.5)));
+  w /= wide; w.x = floor(w.x); w.y = floor(w.y + 5.0 * fract(sin(mod(w.x, 311.0) * 12.9898) * 437.5453));
+  vec2 one = fract(sin(vec2(dot(mod(w, 311.0), vec2(12.9898, 78.233)), dot(mod(w, 311.0), vec2(39.346, 11.135)))) * 43758.5453);
+  strand = vec2(0.34 + 0.3 * one.y, 1.0); diffuseColor.a = step(one.x, vColor.g);
+}
 diffuseColor.rgb *= vLock * pow(strand.x * 1.85, 1.35);`)
     // The way of the strands, made square and of length one: these pictures are stretched more one way than the other.
     .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n{ vec3 along = tbn[1] - normal * dot(tbn[1], normal); if (!(dot(along, along) > 1e-10)) along = vec3(0.0, 1.0, 0.001) - normal * normal.y; along = normalize(along); tbn[1] = along; tbn[0] = cross(along, normal); }')

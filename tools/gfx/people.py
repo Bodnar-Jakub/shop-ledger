@@ -185,46 +185,25 @@ def trimmed(kind, x, y, z, mouth, z0):
     lip = ramp(mouth - 0.008, mouth + 0.003, y) * ramp(0.046, 0.026, x)
     if kind == 'moustache': return lip
     return np.maximum(lip, ramp(1.2, 0.7, np.hypot(x / 0.031, (y - mouth + 0.026) / 0.036))) * ramp(z0 - 0.07, z0 - 0.045, z)
-def beard(name, kind, q, e, f, nor, mask, rng):
-    """Locks of hair lying down over the face, on a thin mat that hides the skin."""
+def beard(name, kind, q, e, f, nor, mask, low=False):
+    """The skin itself, lifted several times over, each time with fewer hairs on it. Vertex colours hold how open, how dense, and nought, which tells beards from brows; the hairs are drawn by the game."""
     fc = mh.base()['faces']; m = f['face']; mouth, z0 = m['mouthY'], m['mouthZ']; chin = mouth - 0.045; k = mask.copy(); x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
-    if kind == 'moustache': k *= trimmed(kind, x, y, z, mouth, z0)
-    if kind == 'goatee': k *= trimmed(kind, x, y, z, mouth, z0)
-    P, N, UV, TR, WT = [], [], [], [], []; n0 = 0
-    face_w = _faces[name][3]; long = dict(full=0.034, short=0.0105, moustache=0.017, goatee=0.026, long=0.085)[kind]; thick = dict(full=0.006, short=0.0016, moustache=0.004, goatee=0.004, long=0.007)[kind]
-    # The mat: the skin itself, lifted, thinning out where the beard ends.
-    # Cut finer than the skin, so that its edge follows the line of the beard.
-    for n1, use in ((1, (k[fc] > 0.75).all(1)), (3, (k[fc] > 0.02).any(1) & (k[fc] <= 0.75).any(1))):
-      mf = fc[use & (fc < SKIN).all(1)]
-      if not len(mf): continue
-      g1 = [(i / n1, j / n1) for i in range(n1 + 1) for j in range(n1 + 1)]; W4 = np.array([[(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v] for u, v in g1])
-      fine = lambda a: np.einsum('gc,fc...->fg...', W4, a[mf]).reshape(-1, *a.shape[1:]); q1 = _faces['m01'][0]; kk = beardmask(fine(q1), _faces['m01'][2], fine(lipmask()))
-      if kind == 'moustache': kk *= trimmed(kind, fine(x), fine(y), fine(z), mouth, z0)
-      if kind == 'goatee': kk *= trimmed(kind, fine(x), fine(y), fine(z), mouth, z0)
-      p, nn = fine(q), unit(fine(nor)); lift = 0.35 * thick * ramp(0.1, 0.9, kk); p = p + nn * (0.0006 + lift[:, None]); u = np.arctan2(p[:, 0], p[:, 2] - 0.03) * 1.1 + 0.5
-      v = FUR[1] + FUR[3] * np.maximum(0.06 + 0.42 * np.clip((mouth + 0.02 - p[:, 1]) / 0.1, 0, 1), 0.99 - 0.9 * ramp(0.02, 0.75, kk))
-      st = [(f0 * len(g1) + i * (n1 + 1) + j) for f0 in range(len(mf)) for i in range(n1) for j in range(n1)]; st = np.array(st); quad = np.stack([st, st + n1 + 1, st + n1 + 2, st + 1], 1); quad = quad[(kk[quad] > 0.03).any(1)]
-      P.append(p); N.append(nn); UV.append(np.stack([u * 2, 1 - v], 1)); TR.append(tris(quad) + n0); WT.append(fine(face_w)); n0 += len(p)
-    # Locks, thickest where they start low so that the upper ones lie over them.
-    fk = k[fc].mean(1) * (fc < SKIN).all(1); a, b, c, d = (q[fc[:, i]] for i in range(4)); area = np.linalg.norm(np.cross(c - a, d - b), axis=1) * fk ** 1.5; count = dict(full=330, short=420, moustache=90, goatee=110, long=380)[kind]; pick = rng.choice(len(fc), count, p=area / area.sum()); pick = pick[np.argsort(q[fc[pick]].mean(1)[:, 1])]
-    kd = cKDTree(q[:SKIN]); segs = 4 if kind != 'short' else 2
-    for g in pick:
-        t = rng.dirichlet(np.ones(4)); root = (q[fc[g]] * t[:, None]).sum(0); n = unit((nor[fc[g]] * t[:, None]).sum(0)); w = (face_w[fc[g]] * t[:, None]).sum(0); dens = float((k[fc[g]] * t).sum()); up = root[1] > mouth + 0.002 and abs(root[0]) < 0.045 and root[2] > z0 - 0.035
-        low = float(ramp(mouth - 0.01, chin, root[1])) * float(ramp(z0 - 0.09, z0 - 0.02, root[2])); L = long * (0.45 + 0.55 * low) * rng.uniform(0.75, 1.2) * (0.4 + 0.6 * dens); wide = rng.uniform(0.008, 0.013) * (0.7 if kind == 'short' else 1.15 if kind == 'long' else 1)
-        if up: L = min(L, 0.02) * (0.6 + 12 * min(0.05, abs(root[0]))); down = unit(np.array([np.sign(root[0]) * (0.75 + 8 * abs(root[0])), -0.62 - 4 * abs(root[0]), 0.0])); wide *= 0.8
-        else: down = unit(np.array([-root[0] * 2.2 * low, -1, -0.1 + 0.3 * low]))
-        pts, at = [], root + n * (thick * 0.4 * dens); dirn = unit(down - n * (down @ n) + n * (0.5 if kind != 'short' else 0.35)); step = L / segs
-        for s in range(segs + 1):
-            pts.append(at.copy()); at = at + dirn * step; _, near = kd.query(at); away = (at - q[near]) @ nor[near]
-            if away < 0.002 + thick * 0.5: at = at + nor[near] * (0.002 + thick * 0.5 - away)
-            dirn = unit(dirn + down * 0.55 + rng.normal(0, 0.07, 3))
-        side = unit(np.cross(n, down)); cx, cy, cw, ch = strand_card(int(rng.integers(8))); flip = rng.random() < 0.5
-        for s, p in enumerate(pts):
-            h = wide * (1 - 0.25 * s / segs)
-            for i in (0, 1): P.append((p + side * h * (i - 0.5))[None]); N.append(unit(n + side * (i - 0.5) * 0.9 + np.array([0, 0.15 * s / segs, 0]))[None]); UV.append(np.array([[cx + cw * (0.06 + 0.88 * (i if flip else 1 - i)), 1 - (cy + ch * (0.02 + 0.96 * s / segs))]])); ww = w.copy(); WT.append(ww[None])
-        for s in range(segs): o = n0 + s * 2; TR.append(np.array([(o, o + 1, o + 3), (o, o + 3, o + 2)]))
-        n0 += 2 * (segs + 1)
-    P = np.concatenate(P); shade_ = 0.62 + 0.38 * ramp(-0.05, 0.0, P[:, 1] - (mouth - 0.03)) if kind != 'moustache' else np.ones(len(P)); return P, unit(np.concatenate(N)), np.concatenate(UV), np.concatenate(TR), np.concatenate(WT), np.repeat(shade_[:, None], 3, 1)
+    if kind in ('moustache', 'goatee'): k *= trimmed(kind, x, y, z, mouth, z0)
+    near = Cloth_near(fc, len(q)); k[SKIN:] = 0; soft = k * 0.5 + (near @ k) * 0.5; full = near @ (near @ ramp(0.05, 0.9, k))
+    thick, fall, layers = dict(full=(0.013, 0.016, 5), short=(0.0035, 0.002, 3), moustache=(0.007, 0.004, 4), goatee=(0.011, 0.016, 5), long=(0.016, 0.075, 7))[kind]; layers = max(2, layers // 3) if low else layers
+    under = ramp(mouth - 0.012, chin, y) * ramp(z0 - 0.1, z0 - 0.025, z); down = unit(np.stack([-q[:, 0] * 3 * under, -np.ones(len(q)), 0.35 * under], 1)); lip = ramp(mouth - 0.004, mouth + 0.004, y)
+    use = fc[(k[fc] > 0.02).any(1) & (fc < SKIN).all(1)]; used, inv = np.unique(use.ravel(), return_inverse=True); used, tr = fewer(q, used, tris(inv.reshape(-1, 4)), 0.16 if low else 0.4); no = nor[used]
+    U = np.stack([np.arctan2(q[:, 0], z - 0.03) * 0.085 + 1, 3 + y + (z - z0) * 0.8 * ramp(-0.2, -0.8, nor[:, 1])], 1)[used]; P, UV, CO = [], [], []
+    for i in range(layers):
+        h = i / (layers - 1) * (0.5 if low else 1); up = full * (0.0006 + thick * h) * (1 - 0.35 * lip); far = fall * h * full * (0.12 + 0.88 * under) * (1 - 0.8 * lip); P.append((q + nor * up[:, None] + down * far[:, None])[used]); UV.append(U)
+        dens = np.clip(1.65 * soft - 0.16, 0, 1.15) * (1 - 0.72 * h ** 1.3); open_ = (0.42 + 0.58 * h) * (0.72 + 0.28 * ramp(-0.05, 0.0, y - mouth + 0.02)); CO.append(np.stack([open_, dens, 0 * dens], 1)[used])
+    n = len(used); return np.concatenate(P), np.tile(no, (layers, 1)), np.concatenate(UV), np.concatenate([tr + n * i for i in range(layers)]), np.tile(_faces[name][3][used], (layers, 1)), np.concatenate(CO)
+def fewer(q, used, tr, ratio):
+    """Some of the points, joined anew."""
+    me = bpy.data.meshes.new('t'); me.from_pydata([tuple(p) for p in q[used]], [], [tuple(map(int, t)) for t in tr]); o = bpy.data.objects.new('t', me); bpy.context.collection.objects.link(o); modify(o, 'DECIMATE', ratio=ratio); me = o.data; me.calc_loop_triangles(); co = np.array([v.co for v in me.vertices]); t = np.array([x.vertices[:] for x in me.loop_triangles]); bpy.data.objects.remove(o); return used[cKDTree(q[used]).query(co)[1]], t
+def Cloth_near(fc, n):
+    from scipy.sparse import coo_matrix
+    a, b = np.concatenate([fc[:, [i, (i + 1) % 4]] for i in range(4)]).T; m = coo_matrix((np.ones(len(a) * 2), (np.r_[a, b], np.r_[b, a])), (n, n)).tocsr(); m.data[:] = 1; return m.multiply(1 / np.maximum(np.asarray(m.sum(1)), 1)).tocsr()
 
 def lighter(node, mat, g, P, N, UV, TR, WT, CO, ratio, end='@low'):
     """A rough copy for low graphics."""
@@ -256,24 +235,28 @@ def shapes():
             for i in range(6): allp[i].append(p[i] + off if i == 3 else p[i])
             off += len(p[0])
         g.add(f'fuzz/{name}', 'hair fuzz', *(np.concatenate(x) for x in allp))
-        skull = cKDTree(q[:SKIN]); centre = (e['eyeL'] + e['eyeR']) / 2 + [0, 0.02, -0.085]; k = f['face']
+        torso = q[:SKIN][np.abs(q[:SKIN, 0]) < 0.15]; skull = cKDTree(q[:SKIN]); centre = (e['eyeL'] + e['eyeR']) / 2 + [0, 0.02, -0.085]; k = f['face']
         def style(h, hat):
             on, hf, ht, huv = cards('hair_' + LOCKS[h]); p = on(raw) * TALL[s]; d, near = skull.query(p); away = ((p - q[near]) * nor[near]).sum(1)
-            # Never through the skin; and pressed flat where a hat sits.
-            p = p + nor[near] * np.clip(0.0022 - away, 0, 0.012)[:, None]
-            if hat: line = k['eyeY'] + 0.022 + (p[:, 2] < 0) * -0.012; t = ramp(-0.012, 0.012, p[:, 1] - line); away = ((p - q[near]) * nor[near]).sum(1); p = p - nor[near] * (np.maximum(0, away - 0.0045) * t)[:, None]
+            # Never through the skin, nor through what is worn on the back and chest; and pressed flat where a hat sits.
+            free = 0.0022 + 0.034 * ramp(f['neckY'] + 0.02, f['neckY'] - 0.06, p[:, 1]); p = p + nor[near] * np.clip(free - away, 0, 0.012 + free)[:, None]
+            # Clothes span the hollow of the back.
+            low = f['neckY'] - p[:, 1]; hs = np.arange(f['hipY'], f['neckY'] + 0.03, 0.01); deep = np.array([torso[np.abs(torso[:, 1] - v) < 0.015][:, 2].min() for v in hs]); deep = np.minimum.accumulate((deep - hs * 0.1)[::-1])[::-1] + hs * 0.1; back = np.interp(p[:, 1], hs, deep); go = ramp(-0.01, 0.07, low) * ramp(0.0, -0.05, p[:, 2]) * ramp(0.2, 0.15, np.abs(p[:, 0])); p[:, 2] -= np.maximum(0, p[:, 2] - back + 0.047) * go
+            if hat: line = k['eyeY'] + 0.022 + (p[:, 2] < 0) * -0.012; t = np.maximum(ramp(-0.012, 0.012, p[:, 1] - line), ramp(-0.02, -0.06, p[:, 2]) * ramp(f['neckY'] + 0.03, f['neckY'] + 0.07, p[:, 1])); away = ((p - q[near]) * nor[near]).sum(1); p = p - nor[near] * (np.maximum(0, away - 0.0045) * t)[:, None]
             n = hairnormals(p, hf, centre); vv, tt, ttr = corners(hf, ht); drop = ramp(f['neckY'] + 0.06, f['neckY'] - 0.06, p[:, 1]); wt = np.zeros((len(p), len(BONES))); wt[:, B['head']] = 1 - drop * 0.75; wt[:, B['locks']] = drop * 0.75
             opn = 0.45 + 0.55 * ramp(0.0, 0.022, away); node = f'hair/{name}/{h}' + ('/hat' if hat else ''); a = (p[vv], n[vv], huv[tt], ttr, wt[vv], np.repeat(opn[vv][:, None], 3, 1)); g.add(node, 'hair ' + h, *a); lighter(node, 'hair ' + h, g, *a, 0.35)
         for h in hair:
             if h != 'bald': style(h, False)
         for h in UNDER[s]: style(h, True)
-        for b in beards: a = beard(name, b, q, e, f, nor, mask, np.random.default_rng(len(name) + ord(name[2]) * 7 + len(b))); lighter(f'beard/{name}/{b}', 'hair fuzz', g, *a, 0.85 if b in ('goatee', 'moustache') else 0.5, ''); lighter(f'beard/{name}/{b}', 'hair fuzz', g, *a, 0.22)
+        for b in beards: g.add(f'beard/{name}/{b}', 'hair fuzz', *beard(name, b, q, e, f, nor, mask)); g.add(f'beard/{name}/{b}@low', 'hair fuzz', *beard(name, b, q, e, f, nor, mask, True))
         fit['faces'][name] = dict(face=f['face'], skins=skins, hair=hair, beards=beards); print(name, g.tris[f'head/{name}'], {k: v for k, v in g.tris.items() if name in k and 'low' not in k and 'head' not in k})
     for s in SHAPES:
         q, _, f, w = body(s); nor = normals(q, fc); arm = w[:, [B[k] for k in ('foreL', 'handL', 'fingersL')]].sum(1) + 0.75 * w[:, B['upperL']] * (q[:, 1] < f['shY'] - f['upper'] + 0.05); m = (arm[fc] > 0.6).all(1) & (q[fc][:, :, 0] > 0).all(1); vi, ti, tr = corners(fc[m], tx[m]); where = np.zeros(len(uv), int); where[tx[m].ravel()] = np.repeat(il[m], 4)
         U = place(uv[ti], where[ti], np.ones(len(ti), bool)); op = shadow(q[vi], nor[vi], [tree(q[:SKIN], fc[m])], 0.03, 24); col = np.stack([0.4 + 0.6 * op, 0 * op, 0 * op], 1); wl = w[vi]; wr = wl.copy()
         for a in ('upper', 'fore', 'hand', 'fingers'): wr[:, B[a + 'R']] = wl[:, B[a + 'L']]; wr[:, B[a + 'L']] = 0
         n = len(vi); a = (np.concatenate([q[vi], q[vi] * [-1, 1, 1]]), np.concatenate([nor[vi], nor[vi] * [-1, 1, 1]]), np.concatenate([U, U]), np.concatenate([tr, tr[:, ::-1] + n]), np.concatenate([wl, wr]), np.concatenate([col, col])); g.add(f'hands/{s}', 'skin', *a); lighter(f'hands/{s}', 'skin', g, *a, 0.3)
+        # In long sleeves only the hand and the end of the arm are there, so that a bent elbow never shows through.
+        a = (*a[:3], a[3][(a[0][a[3]][:, :, 1] < f['shY'] - f['upper'] - f['fore'] + 0.13).all(1)], *a[4:]); g.add(f'wrists/{s}', 'skin', *a); lighter(f'wrists/{s}', 'skin', g, *a, 0.3)
     g.save(os.path.join(OUT, 'people.glb')); fit['locks'] = layers; json.dump(fit, open(FIT, 'w'), indent=1); open(FIT, 'a').write('\n')
 
 def pictures():
