@@ -207,7 +207,7 @@ BOOT = [(-0.2, 0.15), (-0.2, -0.05), (-0.26, -0.2), (0.24, -0.2), (0.26, -0.11),
 LOAF = [(-0.28 + 0.56 * t, -0.13 + 0.25 * math.sin(math.pi * t) ** 0.5) for t in np.linspace(1, 0, 11)] + [(-0.28, -0.16), (0.28, -0.16)]; LOAF = LOAF[::-1]
 MUG = [(-0.2, 0.15), (-0.18, -0.19), (0.12, -0.19), (0.13, -0.12), (0.25, -0.1), (0.27, 0.07), (0.14, 0.09), (0.14, 0.15)]
 SHIELD = [(-0.22, 0.17), (-0.21, -0.02), (-0.12, -0.17), (0, -0.26), (0.12, -0.17), (0.21, -0.02), (0.22, 0.17)]
-SLATE, RUST, SHAKE, HAY = ['#3b3e44', '#474a4e', '#33353b', '#4d4943'], ['#6e3c29', '#7d4932', '#5b3023', '#684338'], ['#5b5146', '#4b4339', '#6a5e50'], ['#7d6a45']
+SLATE, RUST, SHAKE, HAY = ['#2c2f35', '#363a3f', '#25272d', '#3b3936'], ['#6e3c29', '#7d4932', '#5b3023', '#684338'], ['#5b5146', '#4b4339', '#6a5e50'], ['#7d6a45']
 # w: wide, deep; g: height below and what it is made of; up: heights of the floors above; jet: how far each floor stands out; way: 'x' shows the slope, 'z' the gable.
 SPECS = [
     dict(w=5.3, deep=5.0, g=2.6, base='stone', up=[2.3], jet=0.36, way='z', pitch=0.86, kind='slate', roof=SLATE, wall='#8d7f68', pattern='arch', door=0.24, wins=3, wood=OAK, shutters='#3d5148', sign=None),

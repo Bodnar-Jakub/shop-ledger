@@ -1,7 +1,7 @@
 import { type BufferGeometry, CanvasTexture, Color, Euler, Float32BufferAttribute, BufferGeometry as Shape, Group, InstancedMesh, Matrix4, Mesh, type MeshStandardMaterial, Points, PointsMaterial, Quaternion, Vector3 } from 'three'
 import { BARRELS, EAST, FENCES, FLOOR, FRONT, type Point, type Rect, RIVAL_SHOP, SETBACK, STALL_SPOTS, STOREROOM, WORKSHOP } from '../sim/layout'
 import type { SeasonId } from '../sim/seasons'
-import { box, build, cone, detail, model, oval, type Part } from './models'
+import { box, build, cone, detail, model, oval, type Part, turned } from './models'
 import { dress, lavish, litter, raw, within } from './outdoors'
 import { sheet } from './rig'
 
@@ -21,7 +21,7 @@ const even = (i: number, k = 0.618) => (i * k) % 1
 const snow = (g: BufferGeometry, colour = SNOW): Part => [g, colour, [0, 0, 0], undefined, 0, 0, 'snow']
 /** A soft ridge along a line: snow or leaves that the wind has left. It swells and thins, and runs out towards both ends. */
 function ridge([x0, z0]: Point, [x1, z1]: Point, wide: number, high: number, y = 0, seed = 0): BufferGeometry {
-  const long = Math.hypot(x1 - x0, z1 - z0), n = Math.max(3, Math.round(long / (detail.rough ? 0.8 : 0.16))), rows = detail.rough ? 5 : 11, [lx, lz] = [(x1 - x0) / long, (z1 - z0) / long]
+  const long = Math.hypot(x1 - x0, z1 - z0), n = Math.max(3, Math.round(long / (detail.rough ? 0.8 : 0.19))), rows = detail.rough ? 5 : 11, [lx, lz] = [(x1 - x0) / long, (z1 - z0) / long]
   return sheet(n + 1, rows, false, (r, c) => {
     const t = r / n, at = t * long, a = (c / (rows - 1)) * 2 - 1, end = Math.min(1, Math.min(t, 1 - t) * long / 0.35 + 0.02) ** 0.5, swell = 0.74 + 0.2 * Math.sin(at * 2.1 + seed * 1.7) + 0.1 * Math.sin(at * 5.3 + seed) + 0.05 * Math.sin(at * 11 + a * 3)
     const w = (wide / 2) * a * (0.84 + 0.12 * Math.sin(at * 2.9 + seed + Math.sign(a)) + 0.07 * Math.sin(at * 7.7 + seed * 2 + a)) * (0.4 + 0.6 * end)
@@ -60,6 +60,9 @@ const pumpkin = (x: number, y: number, z: number, r: number, i: number): Part =>
 /** Corn bound with a cord, leaning on a wall behind it. */
 const sheaf = (x: number, z: number, tall = 1): Part => [model('trees', 'sheaf').clone().scale(1, tall, 1).rotateY(x * 3), '#ffffff', [x, 0, z], [-0.06, 0, 0.03]]
 
+/** Clay pots by the wall while things grow: a few seedlings in spring, a row in full flower in summer. */
+const POTS: Record<'spring' | 'summer', [x: number, r: number][]> = { spring: [[2.3, 0.12], [2.66, 0.09]], summer: [[2.24, 0.14], [2.62, 0.11], [2.94, 0.12], [-0.6, 0.15]] }
+const pot = (x: number, r: number): Part[] => [[turned([[0.001, 0], [r * 0.68, 0], [r * 0.95, r * 1.5], [r * 1.08, r * 1.52], [r * 1.1, r * 1.8], [r * 0.98, r * 1.8], [r * 0.92, r * 1.6], [0.001, r * 1.58]], 28), '#8a4f35', [x, 0, FRONT + 0.32], [0, x * 7, 0], 0, 0, 'clay']]
 /** What lies on the three boxes under the shop windows in winter. */
 const iced = (): Part[] => [1.2, 4, 6.8].flatMap((x, w): Part[] => [snow(ridge([x - 0.72, FRONT + 0.3], [x + 0.72, FRONT + 0.3], 0.3, 0.09, 1.225, w)), snow(ridge([x - 0.86, FRONT + 0.28], [x + 0.86, FRONT + 0.28], 0.2, 0.05, 1.385, w + 3), SNOW2), ...icicles(x - 0.68, x + 0.68, 1.04, FRONT + 0.4, 0.17).map(([g, c, at, ...rest]): Part => [g.scale(0.7, 0.45, 0.7), c, [at[0], 1, at[2]], ...rest])])
 /** And what grows in them for the rest of the year. */
@@ -78,6 +81,7 @@ function boxes(season: SeasonId): Sown[] {
 /** Leaves, petals and flowers of a season, by the place they are seen from. None is solid. */
 export function sown(season: SeasonId): Record<Where, Sown[]> {
   const street = boxes(season), yard: Sown[] = [], market: Sown[] = []
+  if (season === 'spring' || season === 'summer') POTS[season].forEach(([x, r], k) => { for (let i = 0; i < some(season === 'spring' ? 7 : 13); i++) { const a = i * 2.4, d = r * 0.8 * Math.sqrt(even(i, 0.43)), at = (y: number, size: number) => put(x + Math.cos(a) * d, r * 1.55 + y, FRONT + 0.32 + Math.sin(a) * d, Math.sin(a) * 0.5, a, 0, size); street.push(i % 3 ? ['flower' + (k % 3), at(0.02, 1 + even(i, 0.3) * 0.6), tone(['#c9543f', '#e6c84f', '#a894d8', '#e0a23c'][k], 1.3)] : ['green', at(0, 0.9), tone('#8fae66', 1.5)]) } })
   const wild = (x0: number, x1: number, z: number, n: number, list: Sown[]) => { for (let i = 0; i < some(n); i++) list.push(['flower' + (i % 3), put(x0 + even(i) * (x1 - x0), 0, z + (even(i, 0.755) - 0.5) * 0.16, 0, i, 0, 0.8 + even(i, 0.37) * 0.7), tone(['#e6c84f', '#e8dcc8', '#d98aa6', '#a894d8'][i % 4], 1.2)]) }
   if (season === 'spring' || season === 'summer') { const k = season === 'spring' ? 1 : 0.4; wild(-8.7, 0.7, FRONT + 4.27, 34 * k, street); wild(6.1, 8.8, FRONT + 4.27, 12 * k, street); wild(1.4, 8.6, -9.73, 40 * k, yard); wild(9.5, 14.6, SETBACK + 0.27, 38 * k, market); wild(23.5, 29.2, SETBACK + 0.27, 38 * k, market) }
   if (season === 'spring') {
@@ -102,6 +106,7 @@ export function dressed(season: SeasonId, rough = false): Record<Where, BufferGe
 }
 function made(season: SeasonId): Record<Where, BufferGeometry> {
   const street = season === 'winter' ? iced() : [], yard: Part[] = [], market: Part[] = []
+  if (season === 'spring' || season === 'summer') street.push(...POTS[season].flatMap(([x, r]) => pot(x, r)))
   if (season === 'autumn') {
     street.push(pumpkin(2.25, 0, FRONT + 0.27, 0.17, 0), pumpkin(2.63, 0, FRONT + 0.32, 0.13, 1), pumpkin(2.93, 0, FRONT + 0.32, 0.1, 2), pumpkin(4.3, 0.47, FRONT + 0.31, 0.12, 3), pumpkin(-0.62, 0, FRONT + 0.28, 0.16, 4), sheaf(5.5, FRONT + 0.25), sheaf(5.86, FRONT + 0.25, 0.88))
     market.push(pumpkin(14.5, 0, FRONT - 0.5, 0.21, 1), pumpkin(14.15, 0, FRONT - 0.75, 0.14, 2), pumpkin(23.55, 0, FRONT - 0.35, 0.18, 0), sheaf(14.6, FRONT - 1), sheaf(23.5, FRONT - 0.85))
@@ -119,7 +124,7 @@ function made(season: SeasonId): Record<Where, BufferGeometry> {
     for (const [x, z, a, b] of [[-6.4, 9.2, 1.3, 0.6], [2.6, 8.6, 1.1, 0.5], [6.9, 9.9, 1.2, 0.7], [-0.6, 10.6, 0.9, 0.35], [-4, 10.3, 0.7, 0.4], [5.1, 8.5, 0.6, 0.3]]) patch(street, x, z, a, b)
     // The eaves of the shop, clear of the board over the door.
     street.push(snow(ridge([-6.5, FRONT + 0.12], [9.5, FRONT + 0.12], 0.42, 0.13, 3.19, 2)), ...icicles(-6.4, -3.3, 3.12, FRONT + 0.22), ...icicles(-0.7, 9.4, 3.12, FRONT + 0.22))
-    street.push(snow(ridge([3.3, FRONT + 0.31], [4.7, FRONT + 0.31], 0.26, 0.05, 0.47, 1)), snow(ridge([6.4, FRONT + 0.37], [7.2, FRONT + 0.35], 0.26, 0.05, 0.42, 2)))
+    street.push(snow(ridge([3.3, FRONT + 0.31], [4.7, FRONT + 0.31], 0.26, 0.05, 0.47, 1)), snow(ridge([6.4, FRONT + 0.37], [7.2, FRONT + 0.35], 0.2, 0.05, 0.42, 2)))
     for (const x of [-6.2, 6.4]) street.push([oval(0.24, 0.035, 0.05, 8), SNOW, [x, 2.65, FRONT + 4.95], undefined, 0, 0, 'snow'])
     for (const [x, z] of BARRELS) if (z < -5 && x > 1) yard.push([oval(0.25, 0.07, 0.25, 10), SNOW, [x, 0.77, z], undefined, 0, 0, 'snow']); else if (z > FRONT) street.push([oval(0.25, 0.07, 0.25, 10), SNOW, [x, 0.77, z], undefined, 0, 0, 'snow'])
     bank(yard, [1.3, -9.72], [8.7, -9.72], 0.6, 0.15, 1); bank(yard, [8.72, -9.6], [8.72, -5.9], 0.55, 0.14, 2); bank(yard, [1.32, -9.6], [1.32, -7.5], 0.45, 0.12, 3); bank(yard, [2.1, -4.32], [5.6, -4.32], 0.45, 0.12, 4)

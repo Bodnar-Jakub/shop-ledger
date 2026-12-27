@@ -50,7 +50,7 @@ function outdoors<T extends MeshStandardMaterial>(m: T, also: (s: Shader) => voi
   return m
 }
 // The room that lights things indoors has no say out here, where the sky does.
-const DIM = '#include <aomap_fragment>\nreflectedLight.indirectSpecular *= 0.3; reflectedLight.indirectDiffuse *= vec3(0.62, 0.70, 0.9);'
+const DIM = '#include <aomap_fragment>\nreflectedLight.indirectSpecular *= 0.35; reflectedLight.indirectDiffuse *= vec3(0.95, 1.02, 1.22);'
 
 /** Stone, wood and tiles under the sky. With `floor` it is the ground: it can be wet, grass grows over it, and feet have worn the snow. */
 function weathered(floor: boolean): MeshStandardMaterial {
@@ -69,7 +69,7 @@ ${floor ? `
   if (over > 0.0) { vec4 g = texture(skins, vec3(vWorld.xz * 0.31, ${layerOf('grass')}.0)); diffuseColor.rgb = mix(diffuseColor.rgb, g.rgb * vec3(0.42, 0.72, 0.62) * green * (0.6 + rough2 * 0.7), over); roughnessFactor = mix(roughnessFactor, 0.95, over); }
   diffuseColor.rgb *= ground;
   damp = wet * smoothstep(0.34, 0.72, rough2 + (rough1 - 0.5) * 0.35) * (1.0 - over * 0.8);
-  diffuseColor.rgb *= 1.0 - 0.42 * damp; roughnessFactor = mix(roughnessFactor, 0.24, damp * 0.85);
+  diffuseColor.rgb *= 1.0 - 0.36 * damp; roughnessFactor = mix(roughnessFactor, 0.3, damp * 0.75);
 ` : `
   // Damp and green near the ground and where water runs down.
   float low = smoothstep(0.7, 0.0, vWorld.y) * smoothstep(0.35, 0.75, rough1 + 0.12);
@@ -101,23 +101,23 @@ ${floor ? `  vec3 r = reflect(normalize(vWorld - cameraPosition), n); for (int i
 export const outside = weathered(false), earth = weathered(true)
 
 /** Standing water, that mirrors the moon, the lanterns and the windows on both sides of the street. In winter it is ice. */
-export const water = outdoors(new MeshStandardMaterial({ color: '#0b0d10', roughness: 0.07 }), s => {
+export const water = outdoors(new MeshStandardMaterial({ color: '#0b0d10', roughness: 0.07, transparent: true, opacity: 0.72, depthWrite: false }), s => {
   s.fragmentShader = s.fragmentShader.replace('#include <clearcoat_normal_fragment_begin>', `
   vec2 rp = vWorld.xz * 9.0; float ice = cover;
   vec2 tip = vec2(soft2(rp + vec2(time * 0.5, 0.0)) - soft2(rp + vec2(1.7 - time * 0.4, 5.2)), soft2(rp + vec2(3.1, time * 0.45)) - soft2(rp + vec2(8.0, 2.0 - time * 0.5))) * mix(0.022, 0.012, ice);
   vec3 wn = normalize(vec3(tip.x, 1.0, tip.y)); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
-  roughnessFactor = mix(0.07, 0.3, ice); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.13, 0.17) * (0.6 + 0.8 * cloud2(vWorld.xz * 5.0)), ice);
-  { vec3 e = normalize(vWorld - cameraPosition), r = reflect(e, wn); float f = 0.05 + 0.95 * pow(1.0 - max(0.0, dot(-e, wn)), 4.0); vec3 c = heaven(r);
+  roughnessFactor = mix(0.13, 0.3, ice); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.13, 0.17) * (0.6 + 0.8 * cloud2(vWorld.xz * 5.0)), ice);
+  { vec3 e = normalize(vWorld - cameraPosition), r = reflect(e, wn); float f = 0.09 + 0.91 * pow(1.0 - max(0.0, dot(-e, wn)), 3.2); vec3 c = heaven(r) * 2.6;
     // The houses, the shop and their windows, as flat pictures where they stand.
     float side = r.z > 0.0 ? ${(FRONT + 7.7).toFixed(1)} : ${(FRONT + 0.1).toFixed(1)}, t = (side - vWorld.z) / r.z; vec3 h = vWorld + r * t; bool shop = r.z < 0.0;
     float top = shop ? (h.x < ${(EAST + 0.3).toFixed(1)} && h.x > -12.0 ? 5.2 : h.x > 14.7 && h.x < 23.3 ? 7.6 : 1.4) : 7.0 + 1.2 * sin(floor(h.x / 5.9) * 2.3);
-    if (h.y < top) { c = vec3(0.020, 0.017, 0.016);
+    if (h.y < top) { c = vec3(0.040, 0.032, 0.028);
       if (shop) { for (int i = 0; i < 3; i++) c += vec3(1.0, 0.6, 0.24) * 0.55 * smoothstep(0.72, 0.6, abs(h.x - 1.2 - float(i) * 2.8)) * smoothstep(0.62, 0.5, abs(h.y - 1.95)); c += vec3(1.0, 0.6, 0.24) * 0.4 * smoothstep(0.85, 0.6, abs(h.x + 2.0)) * step(h.y, 2.25); c += vec3(1.0, 0.6, 0.24) * 0.35 * smoothstep(2.4, 2.1, abs(h.x - 19.2)) * step(1.0, h.y) * step(h.y, 2.6); }
       else { vec2 w = vec2(h.x / 1.7, (h.y - 0.9) / 2.45); float id = hash2(floor(w) + 3.0); vec2 q = abs(fract(w) - vec2(0.5, 0.24)); c += vec3(1.0, 0.58, 0.22) * 0.5 * step(0.55, id) * smoothstep(0.27, 0.2, q.x) * smoothstep(0.22, 0.17, q.y); }
       if (abs(h.x) > 60.0) c = vec3(0.0); }
     for (int i = 0; i < ${MOST}; i++) { vec3 l = glims[i].xyz - vWorld; float d = dot(l, l); c += LAMP * glims[i].w * pow(max(0.0, dot(r, l) / sqrt(d)), 1400.0) * 2.2; }
     totalEmissiveRadiance += c * f * mix(1.0, 0.35, ice); }
-#include <clearcoat_normal_fragment_begin>`).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectSpecular *= 0.0;')
+#include <clearcoat_normal_fragment_begin>`).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectSpecular *= 0.0; reflectedLight.directSpecular /= 1.0 + reflectedLight.directSpecular * 0.9;')
 })
 
 /** Leaves cut from one picture (tools/gfx/trees.py). A crown is lit as one round shape, whichever way its cards look. */
@@ -169,7 +169,7 @@ void main() { vU = uv; vCol = color; vec4 at = modelMatrix * vec4(position, 1.0)
 ${COMMON}
 void main() {
   vec3 n = normalize(vN), across = normalize(cross(vec3(0.0, 1.0, 0.0), n)), e = normalize(vWorld - cameraPosition); vec2 size = vCol.yz * 4.0; float id = vCol.x * 57.3;
-  float turn = fract(sin(floor(time / 35.0 + id * 0.37) * 12.9 + id * 78.2) * 43758.5); bool on = turn < 0.2 ? vCol.x >= 0.62 : vCol.x < 0.62;
+  float turn = fract(sin(floor(time / 35.0 + id * 0.37) * 12.9 + id * 78.2) * 43758.5); bool on = turn < 0.2 ? vCol.x >= 0.72 : vCol.x < 0.72;
   vec2 q = vec2(vU.x / 0.115 + vU.y / 0.16, vU.x / 0.115 - vU.y / 0.16); vec2 cell = floor(q), f = abs(fract(q) - 0.5); float px = max(fwidth(q.x), fwidth(q.y)), lead = smoothstep(0.42 - px, 0.42 + px, max(f.x, f.y)); lead = mix(lead, 0.28, smoothstep(0.3, 1.1, px));
   float each = hash2(cell + id);
 #ifdef PLAIN
@@ -189,8 +189,8 @@ void main() {
     // Curtains, drawn back or nearly shut.
     float shut = 0.10 + 0.34 * step(0.55, fract(id * 7.0)) * fract(id * 11.0) , side = min(vU.x, size.x - vU.x) / size.x, fold = 0.62 + 0.38 * sin(vU.x * 58.0 + sin(vU.y * 5.0) * 1.5); if (fract(id * 5.0) > 0.35) c = mix(c, mix(vec3(0.55, 0.22, 0.09), vec3(0.50, 0.36, 0.17), fract(id * 13.0)) * fold * (0.35 + 0.55 * exp(-abs(vU.y - lamp.y) * 1.2)), smoothstep(shut + 0.015, shut, side + 0.03 * sin(vU.y * 4.0)));
     c *= 0.72 + 0.45 * each; c *= 0.97 + 0.03 * sin(time * 6.0 + id);
-  } else c = vec3(0.006, 0.008, 0.014) * (0.6 + each);
-  vec3 r = reflect(e, normalize(n + across * lean.x * 0.6 + vec3(0.0, lean.y * 0.6, 0.0))); float fr = 0.05 + 0.95 * pow(1.0 - max(0.0, dot(-e, n)), 5.0); c += heaven(vec3(r.x, abs(r.y) + 0.15, r.z)) * (fr * 1.4 + 0.12) * (0.4 + 1.2 * each);
+  } else c = vec3(0.010, 0.013, 0.022) * (0.6 + each);
+  vec3 r = reflect(e, normalize(n + across * lean.x * 0.6 + vec3(0.0, lean.y * 0.6, 0.0))); float fr = 0.05 + 0.95 * pow(1.0 - max(0.0, dot(-e, n)), 5.0); c += min(heaven(vec3(r.x, abs(r.y) + 0.15, r.z)), vec3(0.16)) * (fr * 1.4 + 0.12) * (0.6 + 0.8 * each);
 #endif
   c = mix(c, vec3(0.012, 0.011, 0.012), lead);
   c *= smoothstep(-0.02, 0.05, min(min(vU.x, size.x - vU.x), size.y - vU.y)) * 0.55 + 0.45;

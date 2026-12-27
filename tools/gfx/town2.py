@@ -21,7 +21,7 @@ def rival_(low):
     for a, b in ((L - 0.1, 16.8), (21.6, R + 0.1)): rubble((a, Z1 - 0.005), (b, Z1 - 0.005), 0, 0.82); h.infill((a, Z1 - 0.03), (b, Z1 - 0.03), 0.8, H, wall); h.timber((a, 0.88, Z1 - 0.02), (b, 0.88, Z1 - 0.02), 0.14, (0, 0, 1), 0.08)
     for x, w in ((L - 0.02, 0.24), (16.8, 0.26), (21.6, 0.26), (R + 0.02, 0.24)): h.beam((x, 0.02, F), (x, H, F), w, 0.3, paint('oak', h.wood, 1.2), out=(0, 0, 1), bend=0.012 * (not low), seg=5)
     # The open front: a heavy lintel on brackets, and boards behind the sign.
-    h.beam((16.6, 2.66, F), (21.8, 2.66, F), 0.24, 0.32, paint('oak', h.wood, 1.25), out=(0, 0, 1), bend=0.0); h.quad('siding', (16.8, 2.75, F + 0.12), (21.6, 2.75, F + 0.12), (21.6, H, F + 0.12), (16.8, H, F + 0.12), paint('siding', '#3a2c20')); h.quad('siding', (21.6, 2.75, F - 0.1), (16.8, 2.75, F - 0.1), (16.8, H, F - 0.1), (21.6, H, F - 0.1), paint('siding', '#3a2c20'))
+    h.beam((16.6, 2.66, F), (21.8, 2.66, F), 0.24, 0.32, paint('oak', h.wood, 1.25), out=(0, 0, 1), bend=0.0); h.quad('siding', (16.8, 2.75, F + 0.12), (21.6, 2.75, F + 0.12), (21.6, H + 0.22, F + 0.12), (16.8, H + 0.22, F + 0.12), paint('siding', '#3a2c20')); h.quad('siding', (21.6, 2.75, F - 0.1), (16.8, 2.75, F - 0.1), (16.8, H + 0.22, F - 0.1), (21.6, H + 0.22, F - 0.1), paint('siding', '#3a2c20'))
     for x, d in ((16.93, 1), (21.47, -1)): h.beam((x, 2.1, F), (x + d * 0.42, 2.56, F), 0.13, 0.14, paint('oak', h.wood, 1.2), out=(0, 0, 1), bend=0.03 * (not low))
     # Inside.
     if low: h.quad('floorboards', (L, 0.004, F), (R, 0.004, F), (R, 0.004, B), (L, 0.004, B), paint('floorboards', '#4a3524')); h.quad('floorboards', (L, H, B), (R, H, B), (R, H, F), (L, H, F), paint('floorboards', '#33251a'))
@@ -167,9 +167,9 @@ def street():
     puddles = [(2.1, 8.15, 0.75, 0.3), (7.4, 9.75, 0.95, 0.36), (10.3, 7.75, 0.55, 0.22), (4.6, 10.4, 0.5, 0.25), (3.2, 12.75, 0.9, 0.24), (9.0, 13.8, 1.0, 0.22), (6.1, 12.7, 0.6, 0.18), (11.6, 10.7, 0.5, 0.2)]
     def down(x, z):
         """How far the ground has sunk here."""
-        d = 0.017 * math.exp(-((z - 9.18 - 0.05 * wave(x, 0, 1, 3)) / 0.13) ** 2)
-        for q in (12.73, 13.77): d += 0.013 * math.exp(-((z - q - 0.06 * wave(x, 0, 1, q)) / 0.12) ** 2)
-        for px, pz, a, b in puddles: dx = (x - px + WIDE / 2) % WIDE - WIDE / 2; k = (dx / a) ** 2 + ((z - pz) / b) ** 2 + 0.35 * wave(x, z, 3, px); d += 0.02 * math.exp(-max(0, k) ** 1.5)
+        d = 0.0125 * math.exp(-((z - 9.18 - 0.05 * wave(x, 0, 1, 3)) / 0.13) ** 2)
+        for q in (12.73, 13.77): d += 0.0105 * math.exp(-((z - q - 0.06 * wave(x, 0, 1, q)) / 0.12) ** 2)
+        for px, pz, a, b in puddles: dx = (x - px + WIDE / 2) % WIDE - WIDE / 2; k = (dx / a) ** 2 + ((z - pz) / b) ** 2 + 0.35 * wave(x, z, 3, px); d += 0.0165 * math.exp(-max(0, k) ** 1.5)
         return min(0.028, d + 0.0025 * (1 + wave(x, z, 2, 5)))
     def bare(x, z):
         """Over 0 the stones are gone or buried, and earth lies in their place."""
@@ -204,5 +204,5 @@ def street():
     for i in range(nz):
         for j in range(nx):
             x, z = j * st, 7.2 + i * st
-            if max(down(x + a * st, z + b * st) for a in (0, 1) for b in (0, 1)) > 0.0085: w.put('ceramic', [(x, -0.0135, z), (x, -0.0135, z + st), (x + st, -0.0135, z + st), (x + st, -0.0135, z)], [[0, 1, 2, 3]], [(x, z), (x, z + st), (x + st, z + st), (x + st, z)], (1, 1, 1), True)
+            if max(down(x + a * st, z + b * st) for a in (0, 1) for b in (0, 1)) > 0.006: w.put('ceramic', [(x, -0.0135, z), (x, -0.0135, z + st), (x + st, -0.0135, z + st), (x + st, -0.0135, z)], [[0, 1, 2, 3]], [(x, z), (x, z + st), (x + st, z + st), (x + st, z)], (1, 1, 1), True)
     w.made('water'); print(triangles('cobbles'), triangles('water')); save('town-street')
