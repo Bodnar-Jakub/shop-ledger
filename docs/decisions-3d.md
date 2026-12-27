@@ -338,3 +338,13 @@ The owner approved a list of what each upgrade shows, and that a new game starts
 - Almendra stays on the name of the game, the day and the painted signs only. Headings are Palatino and all else Segoe UI, as before 2.16.0, at about the sizes they had then.
 - The boards are wider, nearly one tone, with soft joints and no nails. Cards, buttons and the top beam lost most of their contrast too.
 - Frames, iron corners, brass and parchment did not change.
+
+## Everything made anew (3.0.0)
+
+- **A bit more realistic, not a film.** Bodies have true proportions, cloth hangs in folds and surfaces come from scans, but goblins keep large faces and ears, and signs and goods stay easy to read from across the room. The mood stays dark and warm.
+- **Models are files now.** Up to 2.19.1 every shape was put together from boxes and turned profiles while the game started. That is what made it look blocky. Scripts now sculpt them in Blender, and the game loads the result.
+- **One material for nearly everything.** All surfaces lie in one stack of pictures and each corner of a model says which one it wears, so a full shop is still drawn in under a thousand steps.
+- **Light is worked out beforehand where nothing moves.** The way lamplight bounces off floors and walls is stored in a grid for each lamp, so a lamp that is bought or goes out still changes the room.
+- **Three qualities.** Low keeps the lighter twins of all models and must run without a graphics card, because the tests do. Medium and High use the full ones and differ in shadows, reflections and finish.
+- **The ledger was left alone**, apart from its pictures of goods. The owner had just approved its look.
+- **Size was not a goal.** The owner said so. Models are still stored in 16-bit numbers where nobody can see the difference.

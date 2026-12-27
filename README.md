@@ -1,6 +1,6 @@
 # Shop Ledger
 
-A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 2.19.1.
+A dark little fantasy shop you run on foot, in third person. You inherit the shop and its debt, with nobody to help you. This is version 3.0.0.
 
 - **Run the shop by hand.** Order goods, carry them in, fill the shelves, serve and haggle. There are 60 kinds of goods.
 - **Order from the ledger.** The Goods page shows a picture of everything, what you have, what it costs and what you would earn, with buttons to order 1, 5 or 10. It points out what is running low.
@@ -19,6 +19,8 @@ A dark little fantasy shop you run on foot, in third person. You inherit the sho
 - **Pay off the debt.** Five payments open the last upgrades. After that you can play for as long as you like.
 
 Sound effects have a volume setting. The only music is a lute player outside the shop, who can be turned off.
+
+Everything you see is modelled and lit for this game: scanned skin and cloth, weathered timber, wet cobbles, fur, glass and firelight. High needs a real graphics card; without one the game starts on Low. It takes just under 1 GB on disk and 2 GB of memory.
 
 The original 2D game is on the `build-game` branch. The two keep separate saves.
 
@@ -54,6 +56,10 @@ If the game runs slowly, choose Medium or Low under Settings. Low also draws sim
 
 Almendra and Selawik, both under the SIL Open Font License. The licences are in `public/licenses` and ship with the game.
 
+## Models and surfaces
+
+Where the scans and base meshes come from is in [public/licenses/ASSETS.md](public/licenses/ASSETS.md). All of it is free for any use.
+
 ## Development
 
 ```bash
@@ -70,4 +76,4 @@ npx tsx src/bots/golems.ts middle 1 13          # what each golem earns
 npx tsx src/bots/economy.ts full,casual 101 6 120   # whole games, start to finish
 ```
 
-`src/sim` holds the rules (`shop.ts`, `world.ts` and `layout.ts` are the 3D shop), `src/three` draws the world, `src/ui` is the interface (`style.css` places things, `tavern.css` says what they are made of) and `electron` the window and save files. [docs/HANDOFF.md](docs/HANDOFF.md) says how to test and package a version, and what is easy to break.
+`src/sim` holds the rules (`shop.ts`, `world.ts` and `layout.ts` are the 3D shop), `src/three` draws the world from the models in `public/gfx`, which the scripts in `tools/gfx` make, `src/ui` is the interface (`style.css` places things, `tavern.css` says what they are made of) and `electron` the window and save files. [docs/HANDOFF.md](docs/HANDOFF.md) says how to test and package a version, and what is easy to break.
