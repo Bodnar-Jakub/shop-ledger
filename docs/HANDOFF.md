@@ -36,9 +36,9 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 | Branch | Version | What it is |
 | --- | --- | --- |
-| `main` | 2.19.1 | The 3D game, as the owner approved it for GitHub |
-| `claude/cool-faraday-jg5viu` | 2.19.1 | The same as `main` |
-| `claude/amazing-hamilton-40aq9z` | 3.0.0 | The new graphics. Not in `main` until the owner says so |
+| `main` | 3.0.0 | The 3D game with the new graphics, put here when the owner said so |
+| `claude/cool-faraday-jg5viu` | 2.19.1 | The last version with the old graphics |
+| `claude/amazing-hamilton-40aq9z` | 3.0.0 | The same as `main` |
 | `claude/gallant-bell-av1444` | 2.18.0 | Stars, late game and economy, all of it in `main` since 2.18.1. Do not build on it |
 | `rename` | 2.15.1 | An old copy of `main` |
 | `build-game` | 1.0.0 | The original 2D game |
