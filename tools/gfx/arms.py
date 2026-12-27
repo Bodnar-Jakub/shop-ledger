@@ -862,11 +862,6 @@ def silver_ring():
         gem((0, 0.0392, 0), 0.0118, 'plain wet=1 glow=0.45', '#6fb8ee', (0, 1, 0), cut=12)
         for k in range(6): a = k * pi / 3 + 0.26; add(sweep([(cos(a) * 0.0075, 0.031, sin(a) * 0.0075), (cos(a) * 0.0114, 0.0372, sin(a) * 0.0114), (cos(a) * 0.012, 0.0408, sin(a) * 0.012), (cos(a) * 0.0098, 0.0432, sin(a) * 0.0098)], [0.0012, 0.0011, 0.0011, 0.0009], None, S, n=6, steps=2), '#dfe5ea', keep=0.6)
 
-def fits(o):
-    """A file holds colours up to 1 only: brighter ones go in divided, and the surface's name says by how much."""
-    c = _color(o); a = np.empty(len(o.data.loops) * 4, np.float32); c.data.foreach_get('color', a); a = np.maximum(a, 0); top = float(np.percentile(a.reshape(-1, 4)[:, :3].max(1), 99.8)); name = o.data.materials[0].name
-    if top <= 1 or name.startswith('glass'): return
-    gain = 2 ** math.ceil(math.log2(top)); a = a.reshape(-1, 4); a[:, :3] /= gain; c.data.foreach_set('color', a.ravel()); o.data.materials[0] = material(f'{name} gain={gain}')
 MOST = dict(wardcloak=12000, plate=12000, chainmail=11000, runeblade=9000, silk=11000, steel_helm=10000, leather_vest=9500, boots=9000, cap=8000)
 def make(only=None):
     start(); tell = []
@@ -879,7 +874,6 @@ def make(only=None):
         lows = []
         clear = lambda o: o.data.materials[0].name.startswith('glass'); solid = [o for o in PARTS if not clear(o)]
         ao(solid, 0.045, 32, 0.8)
-        for o in PARTS: fits(o)
         for o in PARTS:
             if o['fine']: continue
             c = o.copy(); c.data = o.data.copy(); bpy.context.collection.objects.link(c); r = o['keep'] or 0.45; lows.append(modify(c, 'DECIMATE', ratio=max(r, min(1, 14 / max(1, len(c.data.polygons)))) * 0.8))
