@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, Mesh, MeshPhysicalMaterial, SRGBColorSpace, ConeGeometry, CylinderGeometry, IcosahedronGeometry, Matrix4, Euler, Quaternion, SphereGeometry, TorusGeometry, Vector3, LatheGeometry, Vector2, MeshStandardMaterial } from 'three'
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CustomBlending, DoubleSide, FrontSide, Group, InstancedMesh, Mesh, OneFactor, OneMinusSrcAlphaFactor, SRGBColorSpace, ConeGeometry, CylinderGeometry, IcosahedronGeometry, Matrix4, Euler, Quaternion, SphereGeometry, TorusGeometry, Vector3, LatheGeometry, Vector2, MeshStandardMaterial } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { StandKind } from '../sim/stands'
@@ -30,7 +30,7 @@ const GLOWS: Record<string, number> = { '#ffb347': 3.2, '#8fd0ff': 0.7, '#ffe07a
 /** One material for every model. Each point says which of the shared surfaces it is made of, so whole rooms of different stuff are one draw. */
 const made: MeshStandardMaterial[] = []
 /** Leaves out relief and fine variation, for slow graphics. */
-export function plain(on: boolean): void { for (const m of made) { if (on) m.defines!.PLAIN = ''; else delete m.defines!.PLAIN; m.needsUpdate = true } }
+export function plain(on: boolean): void { for (const m of made) { if (on) m.defines!.PLAIN = ''; else delete m.defines!.PLAIN; m.needsUpdate = true } glass.side = on ? FrontSide : DoubleSide; glass.needsUpdate = true }
 /** Per point: `color` tints the surface; `layer` picks it; `surf` is polish (up to 1, or -1 for wet) and glow. `grain` is how much large, slow variation breaks up the repeats. */
 export function surfaces(grain: number): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 1 })
@@ -72,8 +72,24 @@ diffuseColor.rgb *= 1.0 + (smooth3(vSpot * 2.3 + 40.0) * 0.6 + smooth3(vSpot * 9
   made.push(m)
   return m
 }
-/** Clear or tinted glass, drawn after everything solid. Vertex colour tints it. */
-export const glass = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.28, depthWrite: false, side: DoubleSide, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.6 })
+/** Thin coloured glass, drawn after everything solid. Vertex colour is its tint. Seen face on it is all but clear; towards its edges it takes on colour and mirrors a window and a lamp, as bright as the light that falls on it. */
+export const glass = new MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0, transparent: true, depthWrite: false, side: DoubleSide, envMapIntensity: 1.5, fog: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor })
+glass.onBeforeCompile = s => {
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+// How much of a lit square, "size" wide and high, is seen in direction r.
+float pane(vec3 r, vec3 at, vec2 size, float bars) {
+  vec3 x = normalize(vec3(at.z, 0.0, -at.x)), y = cross(at, x); float d = dot(r, at); if (d <= 0.0) return 0.0;
+  vec2 p = vec2(dot(r, x), dot(r, y)) / d / size, q = smoothstep(vec2(1.0), vec2(0.86), abs(p));
+  return q.x * q.y * mix(1.0, smoothstep(0.03, 0.09, abs(p.x)) * smoothstep(0.03, 0.09, abs(p.y)), bars);
+}`).replace('#include <opaque_fragment>', `
+vec3 toEye = normalize(vViewPosition), away = inverseTransformDirection(reflect(-toEye, normal), viewMatrix);
+float rim = pow(1.0 - min(abs(dot(normal, toEye)), 1.0), 2.5);
+vec3 lit = totalDiffuse / max(diffuseColor.rgb, vec3(0.04));
+float bright = dot(lit, vec3(0.33));
+vec3 shine = min(totalSpecular, vec3(3.0)) + bright * (0.25 + rim) * (vec3(0.8, 0.92, 1.0) * pane(away, normalize(vec3(0.45, 0.4, 0.8)), vec2(0.3, 0.42), 1.0) + vec3(1.0, 0.72, 0.42) * pane(away, normalize(vec3(-0.75, 0.3, 0.25)), vec2(0.16, 0.5), 0.0));
+float body = mix(0.045, 0.6, rim);
+gl_FragColor = vec4(lit * diffuseColor.rgb * body * 0.5 + shine, body);`)
+}
 
 /** Which surface an older part is made of, when it does not say: metals by their colour, browns are wood, the rest is plain. */
 function guess(c: Color, shine: number): string {

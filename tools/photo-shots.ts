@@ -41,10 +41,10 @@ w.items = () => {
   const { c, r, s, cam } = stage(), out: Record<string, string> = {}, m = surfaces(0.24)
   cam.position.set(0, 0.62, 2.45); cam.lookAt(0, 0.3, 0); cam.fov = 26; cam.updateProjectionMatrix()
   CATEGORIES.forEach(k => {
-    const all = ITEMS.filter(i => i.category === k).map((it, i) => { const q = new Mesh(goods(it.id), m); q.position.set((i % 5 - 2) * 0.46, i < 5 ? 0.42 : -0.12, 0); q.rotation.y = -0.45; s.add(q); return q })
+    const all = ITEMS.filter(i => i.category === k).map((it, i) => { const q = mesh(goods(it.id), m); q.position.set((i % 5 - 2) * 0.46, i < 5 ? 0.42 : -0.12, 0); q.rotation.y = -0.45; s.add(q); return q })
     r.render(s, cam); out[k] = c.toDataURL(); s.remove(...all)
   })
-  console.warn(ITEMS.map(i => `${i.id} ${goods(i.id).getAttribute('position').count / 3}`).join(', '))
+  console.warn(ITEMS.map(i => { const g = goods(i.id); return `${i.id} ${(g.getAttribute('position').count + (g.userData.glass?.getAttribute('position').count ?? 0)) / 3}` }).join(', '))
   return out
 }
 w.sheet = () => { const from = performance.now(), sheet = takePictures(); console.warn('ms', Math.round(performance.now() - from), 'bytes', sheet.length); return { sheet } }
