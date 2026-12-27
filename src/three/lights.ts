@@ -30,7 +30,7 @@ class Bounce extends Object3D {
   readonly isLightProbeGrid = true
   readonly priority = 0
   /** A little more than was worked out: the grid cannot know of the many small things that throw light on. */
-  intensity = 1.2
+  intensity = 1.3
   texture: Data3DTexture | null = null
   readonly resolution = new Vector3(...GRID.count)
   readonly boundingBox = new Box3(new Vector3(GRID.x - GRID.step[0] / 2, GRID.y - GRID.step[1] / 2, GRID.z - GRID.step[2] / 2), new Vector3(GRID.x + GRID.step[0] * (GRID.count[0] - 0.5), GRID.y + GRID.step[1] * (GRID.count[1] - 0.5), GRID.z + GRID.step[2] * (GRID.count[2] - 0.5)))
@@ -193,6 +193,7 @@ export function buildLights(scene: Scene, dome: Mesh) {
       shadows.drop()
       bounce.visible = rich && bounce.ready
       sky.visible = !bounce.visible
+      sky.intensity = rich ? 2 : 0.85
       scene.environmentIntensity = bounce.visible ? 1 : 0.4
       state = ''
       beams.visible = rich
