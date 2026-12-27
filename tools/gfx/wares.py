@@ -567,23 +567,23 @@ def feast_basket():
     # Willow woven over and under its ribs.
     for j in range(9):
         t = j / 8; y = 0.0045 + t * (H0 - 0.009); a = np.arange(n) * tau / n; w = np.cos(a * up / 2 + j * pi) * 0.0026; tone = ['#9c7440', '#85602f', '#b08950', '#8f6a3a'][(j * 3) % 4]
-        sweep([(math.cos(q) * (R(t) + e), y, math.sin(q) * (R(t) + e)) for q, e in zip(a, w)], 0.0041, 'straw', lambda P, U, V_, tone=tone: mix(tone, C(tone) * 0.55, 0.3 + N(P, 70, 1) + 0.4 * np.sin(U * tau)), 5, 1, True, k=0.8)
+        sweep([(math.cos(q) * (R(t) + e), y, math.sin(q) * (R(t) + e)) for q, e in zip(a, w)], 0.0041, 'straw', lambda P, U, V_, tone=tone: mix(tone, C(tone) * 0.55, 0.3 + N(P, 70, 1) + 0.4 * np.sin(U * tau)), 4, 1, True, k=0.8)
     for i in range(up): a = i * tau / up; sweep([(math.cos(a) * (R(t) + 0.0004), t * H0, math.sin(a) * (R(t) + 0.0004)) for t in (0, 0.35, 0.7, 1.0)], 0.0025, 'straw', '#a8824a', 4, 1, k=0.8)
     skin(ringed([(0.0001, 0.003), (0.056, 0.003), (0.0575, 0.006), (0.075, 0.05), (0.08, 0.062)], 24), 'straw', '#3a2814', ends=(False, False), k=1)
     for q in (0, 1):   # A braided rim and handle.
         sweep([(math.cos(i * tau / 48) * (0.0855 + 0.002 * math.cos(i * tau / 4 + q * pi)), H0 + 0.0035 + 0.0026 * math.sin(i * tau / 4 + q * pi), math.sin(i * tau / 48) * (0.0855 + 0.002 * math.cos(i * tau / 4 + q * pi))) for i in range(48)], 0.0036, 'straw', ['#a47c46', '#c09a5c'][q], 5, 1, True, k=0.8)
-        arc = np.linspace(-0.12, pi + 0.12, 26); sweep([(math.cos(b) * 0.0875 + 0.0022 * math.cos(i * 1.5 + q * pi) * math.cos(b), 0.071 + math.sin(b) * 0.113 + 0.0022 * math.cos(i * 1.5 + q * pi) * math.sin(b), 0.0024 * math.sin(i * 1.5 + q * pi)) for i, b in enumerate(arc)], 0.0036, 'straw', ['#8f6a3a', '#b08950'][q], 6, 1, k=0.8)
+        arc = np.linspace(-0.12, pi + 0.12, 22); sweep([(math.cos(b) * 0.0875 + 0.0022 * math.cos(i * 1.5 + q * pi) * math.cos(b), 0.071 + math.sin(b) * 0.113 + 0.0022 * math.cos(i * 1.5 + q * pi) * math.sin(b), 0.0024 * math.sin(i * 1.5 + q * pi)) for i, b in enumerate(arc)], 0.0036, 'straw', ['#8f6a3a', '#b08950'][q], 6, 1, k=0.8)
     # A red cloth with a pale stripe, lapping over the rim.
-    a = pi / 2 - np.arange(80) * tau / 80; rows = []
+    a = pi / 2 - np.arange(66) * tau / 66; rows = []
     for t in [0, 0.2, 0.4, 0.55, 0.66, 0.74, 0.8, 0.84, 0.875, 0.89, 0.91, 0.925, 0.96, 1]: r = np.interp(t, [0, 0.55, 0.72, 0.82, 1], [0.0, 0.066, 0.0835, 0.0915, 0.0945]); y = np.interp(t, [0, 0.5, 0.7, 0.8, 1], [0.075, 0.0765, 0.0845, 0.083, 0.0605]) + (0.004 * np.sin(a * 6 + t * 5) * min(1, t * 1.6)) + (t > 0.9) * 0.006 * np.sin(a * 4); rows.append(np.stack([np.cos(a) * (r + 0.0022 * t ** 2 * np.sin(a * 14)), y, np.sin(a) * (r + 0.0022 * t ** 2 * np.sin(a * 14))], -1))
     P = np.array(rows); lap = P[-1:] * [0.975, 1, 0.975]
     def check(P, U, V_): j = np.round(V_ * (len(P) - 1)); return mix(mix('#8e2422', '#6c1818', 0.5 + N(P, 40, 2)), '#e6d6b8', np.isin(j, (9, 11)) * 0.9)
     skin(np.concatenate([P, lap]), 'linen', check, ends=(False, False), k=2, angle=70)
-    with put((-0.022, 0.0715, -0.03), (0.0, 0.42, 0.2)): loaf(0.05, 0.0245, 3, 30, 22, 3)
-    apple((0.044, 0.0735, 0.026), 0.0235, 0.5, seed=1, around=18); apple((0.012, 0.0735, 0.0475), 0.0215, 2.1, '#a8241c', '#dcb04c', seed=2, around=16, leafy=False)
+    with put((-0.022, 0.0715, -0.03), (0.0, 0.42, 0.2)): loaf(0.05, 0.0245, 3, 24, 18, 3)
+    apple((0.044, 0.0735, 0.026), 0.0235, 0.5, seed=1, around=16); apple((0.012, 0.0735, 0.0475), 0.0215, 2.1, '#a8241c', '#dcb04c', seed=2, around=16, leafy=False)
     with put((-0.068, 0.0765, 0.026), (0, 0.35, 0.05)): k = len(BITS); cheese_part(0.054, 0.029, -0.32, 0.32, 1, 7, 4); face_out(k, (0.03, 0.0145, 0))
     r = random.Random(2)
-    for i in range(17): t = i / 16; q = r.uniform(0, tau); w = 0.0135 * (1 - t * 0.55); lump((0.05 + math.cos(q) * w, 0.081 + (1 - abs(t - 0.45)) * 0.0165 * r.uniform(0.6, 1), -0.03 + math.sin(q) * w + 0.012 * t), (0.0072, 0.0078, 0.0072), 'ceramic wet=0.6', ['#4a2058', '#5e2f6c', '#3c1a4a'][i % 3], 6, 8)
+    for i in range(17): t = i / 16; q = r.uniform(0, tau); w = 0.0135 * (1 - t * 0.55); lump((0.05 + math.cos(q) * w, 0.081 + (1 - abs(t - 0.45)) * 0.0165 * r.uniform(0.6, 1), -0.03 + math.sin(q) * w + 0.012 * t), (0.0072, 0.0078, 0.0072), 'ceramic wet=0.6', ['#4a2058', '#5e2f6c', '#3c1a4a'][i % 3], 5, 7)
     sweep([(0.05, 0.093, -0.028), (0.046, 0.104, -0.032), (0.038, 0.107, -0.04)], 0.0015, 'walnut', '#5c4424', 5, 2)
     with put((-0.002, 0.079, -0.028), (-0.32, 0, -0.34)): 
         lathe_(smooth([(0.021, -0.012), (0.0205, 0.012), (0.0125, 0.031), (0.0085, 0.04), (0.0085, 0.052)], 3), 'ceramic wet=1', lambda P, U, V_: mix('#2a0d14', '#4a3a20', 0.2 + 0.2 * V_), 20); dipped(0.052, 0.0705, lambda y: 0.0092, '#a3242e', [(1.6, 0.008), (3.4, 0.005)], 3, around=18)
