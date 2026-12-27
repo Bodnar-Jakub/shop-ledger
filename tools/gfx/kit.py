@@ -267,7 +267,21 @@ def finish(ao_=True, reach=0.25, rays=32, each=True):
         groups.setdefault(o.name.split('/')[0] if each else '', []).append(o)
     for g in groups.values(): ao(g, reach, rays)
 def triangles(node=None): return sum(len(p.vertices) - 2 for o in bpy.context.scene.objects if o.type == 'MESH' and (node is None or o.name.split('/')[0] == node) for p in o.data.polygons)
+def fit_colours(o):
+    """A file holds vertex colour up to 1 only. Brighter ones are divided, and the surface's name says by how much ("leather gain=4"), which `model` in the game multiplies back."""
+    me = o.data; c = me.color_attributes.get('Color')
+    if not c or c.domain != 'CORNER': return
+    a = np.empty(len(me.loops) * 4, np.float32); c.data.foreach_get('color', a); a = np.maximum(a.reshape(-1, 4), 0); slot = np.zeros(len(me.loops), int)
+    for f in me.polygons: slot[f.loop_start:f.loop_start + f.loop_total] = f.material_index
+    for i, m in enumerate(me.materials):
+        mine = slot == i
+        if not m or not mine.any() or m.name.startswith('glass') or ' gain=' in m.name: continue
+        top = float(np.percentile(a[mine, :3].max(1), 99.8))
+        if top > 1.001: gain = 2 ** math.ceil(math.log2(top)); a[mine, :3] /= gain; me.materials[i] = material(f'{m.name} gain={gain}')
+    c.data.foreach_set('color', a.ravel())
 def save(name):
+    for o in bpy.context.scene.objects:
+        if o.type == 'MESH': fit_colours(o)
     os.makedirs(OUT, exist_ok=True); path = os.path.join(OUT, name + '.glb')
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_image_format='NONE', export_yup=True, export_apply=True, export_vertex_color='NAME', export_vertex_color_name='Color', export_all_vertex_colors=False, export_animations=False, export_skins=True, export_morph=False, export_tangents=False, export_extras=False)
     print(f'{name}.glb {os.path.getsize(path) / 1e6:.1f} MB, {triangles()} triangles')

@@ -90,6 +90,7 @@ def main(root, only):
     env('clay', 'sandstone_cracks_2k_jpg', 'sandstone_cracks_diff_2k.jpg', 'sandstone_cracks_nor_2k.jpg', 'sandstone_cracks_rough_2k.jpg', 2.0, ao='sandstone_cracks_AO_2k.jpg')
     env('snow', 'Snow003_2K-JPG', 'Snow003_2K_Color.jpg', 'Snow003_2K_Normal.jpg', 'Snow003_2K_Roughness.jpg', 2.0, height='Snow003_2K_Displacement.jpg')
     ph('leather', 'fabric.leather', 0.5); ph('tartan', 'fabric.boucle', 0.4)
+    ph('hide', 'fabric.leather', 0.5, saturation=0, light=3.2)  # leather without its colour, to dye
     # Cloth comes undyed: tint it with vertex colour.
     ph('linen', 'fabric.linen', 0.3, saturation=0, light=1.35, tint=(1, 0.96, 0.88)); ph('velvet', 'fabric.velvet', 0.4, saturation=0, light=2.2); ph('wool', 'floor.carpet-wool', 0.5, saturation=0, light=1.6)
     ph('plaster', 'wall.plaster-clay', 1.5); ph('whitewash', 'wall.plaster-white', 1.5); ph('brick', 'wall.brick-red', 1.5); ph('oldbrick', 'wall.brick-white', 1.5); ph('concrete', 'wall.concrete', 1.5); ph('marble', 'wall.stone', 1.0); ph('flagstone', 'floor.stone', 1.5)
@@ -143,5 +144,17 @@ def main(root, only):
     made('scales', (0.6, 0.6, 0.6), 0.42, 9.0, 0.3, 0.25)
     # Fur and hair: long strands along v.
     made('fur', (0.6, 0.6, 0.6), 0.7, 7.0, 0.3, 0.45, noise(26, 3, 6, 0.8, (1, 24)))
+    if want('mail'):  # Riveted rings, each through its four neighbours, in rows that lean one way and then the other.
+        n = 16; pitch = SIZE / n; y, x = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32) / pitch; h = np.full((SIZE, SIZE), -1.0, np.float32)
+        for row in range(-2, 2 * n + 2):
+            cy, side = row * 0.5 + 0.25, 1 if row % 2 else -1; dy = (y - cy) * 1.12
+            near = np.abs(dy) < 0.75
+            for step in (-1, 0, 1):
+                dx = (x - row % 2 * 0.5 + 0.5) % 1 - 0.5 + step; d = np.hypot(dx, dy); wire = 0.0132 - (d - 0.52) ** 2
+                z = np.sqrt(np.maximum(wire, 0)) + side * dx * 0.42 - 0.1 * dy
+                h = np.where(near & (wire > 0), np.maximum(h, z), h)
+        solid = h > -0.9; deep = np.where(solid, h, -0.4); up = (deep - deep.min()) / (deep.max() - deep.min())
+        grey = np.where(solid, 0.4 + 0.36 * up, 0.05)[..., None] * np.array((0.98, 1.0, 1.03), np.float32) * (0.85 + 0.3 * smudge[..., None])
+        save('mail', np.clip(grey, 0, 1), relief(deep * pitch, 0.42), np.where(solid, 0.34 + (blotch - 0.5) * 0.2, 0.95), 0.12, ao=np.where(solid, 0.45 + 0.55 * up, 0.12), height=up, metal=np.where(solid, 1.0, 0.0))
 
 if __name__ == '__main__': main(sys.argv[1], sys.argv[2:])
