@@ -56,6 +56,14 @@
     0.2345
    ]
   },
+  "cobbles": {
+   "metres": 3,
+   "mean": [
+    0.0802,
+    0.0684,
+    0.0583
+   ]
+  },
   "concrete": {
    "metres": 1.5,
    "mean": [
@@ -224,6 +232,14 @@
     0.095
    ]
   },
+  "rubble": {
+   "metres": 3,
+   "mean": [
+    0.1272,
+    0.1066,
+    0.0826
+   ]
+  },
   "rusty": {
    "metres": 0.4,
    "mean": [
@@ -296,6 +312,14 @@
     0.1655
    ]
   },
+  "tiles": {
+   "metres": 2.4,
+   "mean": [
+    0.1206,
+    0.1088,
+    0.1032
+   ]
+  },
   "velvet": {
    "metres": 0.4,
    "mean": [
@@ -345,5 +369,12 @@
    ]
   }
  },
- "models": []
+ "models": [
+  "town-far",
+  "town-houses",
+  "town-rival",
+  "town-street",
+  "town-walls",
+  "trees"
+ ]
 }
