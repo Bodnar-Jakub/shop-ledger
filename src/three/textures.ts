@@ -166,7 +166,7 @@ export const shingles = () => paint(0.5, [0.95, 1], b => {
 function flat(size: number, draw: (g: CanvasRenderingContext2D) => void): Texture { const g = canvas(size); draw(g); const t = texture(g, true); return t }
 export const glow = () => flat(128, g => {
   const f = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-  f.addColorStop(0, 'rgba(255,214,150,1)'); f.addColorStop(0.25, 'rgba(255,170,80,.45)'); f.addColorStop(1, 'rgba(255,140,40,0)')
+  f.addColorStop(0, 'rgba(255,224,176,1)'); f.addColorStop(0.12, 'rgba(255,196,124,.5)'); f.addColorStop(0.3, 'rgba(255,176,96,.2)'); f.addColorStop(0.6, 'rgba(255,160,76,.05)'); f.addColorStop(1, 'rgba(255,150,64,0)')
   g.fillStyle = f
   g.fillRect(0, 0, 128, 128)
 })

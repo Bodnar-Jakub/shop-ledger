@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, type Material, Sphere, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, type Material, MeshStandardMaterial, Sphere, Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { cloth, flesh, gaze, mane } from './flesh'
 import { layerOf, matOf, type Piece, pieces } from './gfx'
@@ -53,4 +53,18 @@ export function outfit(file: 'people' | 'people-wear', names: string[], low = fa
   if (out) out.geometry.boundingSphere = ROOM
   made.set(key, out)
   return out
+}
+/** Casts a shadow and is not seen itself. */
+const unseen = new MeshStandardMaterial({ colorWrite: false, depthWrite: false })
+const shades = new Map<string, BufferGeometry>()
+/** One light shape that draws the shadow of all these, without hair and eyes: every lamp draws its shadows anew. */
+export function shadow(worn: Worn[]): Worn {
+  const solid = worn.filter(x => x.material !== mane && x.material !== gaze), key = solid.map(x => x.geometry.uuid).join()
+  let g = shades.get(key)
+  if (!g) {
+    g = mergeGeometries(solid.map(x => { const b = new BufferGeometry(); for (const n of ['position', 'skinIndex', 'skinWeight']) b.setAttribute(n, x.geometry.getAttribute(n)); return b.setIndex(x.geometry.index) }))
+    g.boundingSphere = ROOM
+    shades.set(key, g)
+  }
+  return { geometry: g, material: unseen }
 }

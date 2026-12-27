@@ -3,7 +3,8 @@ import type { ClassId } from '../sim/classes'
 import type { Body } from '../sim/helpers'
 import { type Kind, type Look, lookOfKind } from './looks'
 import { build, box, tube } from './models'
-import { cloth as material, plainly } from './flesh'
+import { cloth as material, mane, plainly } from './flesh'
+import { shadow, type Worn } from './wardrobe'
 import { clamp01, level, lerp, ramp, reach, Rig } from './rig'
 
 /** What someone does while standing: search a shelf, talk with their hands, grow tired of waiting, or leave in a mood. */
@@ -106,6 +107,11 @@ export class Person {
     for (const m of this.skins) m.removeFromParent()
     this.low = plainly()
     this.skins = made.parts.length ? [this.rig.wear(build(made.parts), material)] : (made.dress?.(this.low) ?? made.skins ?? []).map(x => this.rig.wear(x.geometry, x.material))
+    if (made.dress) {
+      // Hair is cut out of flat cards, whose shadow would be solid. The rest leaves its shadow to a lighter shape.
+      for (const m of this.skins) m.castShadow = this.low && m.material !== mane
+      if (!this.low) { const x = shadow(made.dress(true) as Worn[]), m = this.rig.wear(x.geometry, x.material); m.receiveShadow = false; this.skins.push(m) }
+    }
     this.body.add(...this.skins)
     if (made.dyes) this.rig.dye(made.dyes)
   }

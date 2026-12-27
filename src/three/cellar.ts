@@ -1,7 +1,7 @@
-import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, SphereGeometry } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, SphereGeometry } from 'three'
 import type { Outcome } from '../sim/cellar'
 import { HATCH, type Point } from '../sim/layout'
-import { box, build, hatch, type Part } from './models'
+import { hatch, mesh, pit, rim } from './models'
 import { glow } from './textures'
 
 const MID: Point = [(HATCH.x0 + HATCH.x1) / 2, (HATCH.z0 + HATCH.z1) / 2]
@@ -16,6 +16,7 @@ interface Pair { root: Group; eyes: Mesh[]; x: number; z: number; shy: number; n
 export class CellarView {
   readonly root = new Group()
   private readonly lid: Mesh
+  private readonly hinge = new Group()
   private readonly pairs: Pair[] = []
   private readonly light = new PointLight('#ffa92e', 0, 3.2, 1.6)
   private readonly sparks: Points
@@ -29,17 +30,14 @@ export class CellarView {
 
   constructor(solid: MeshStandardMaterial) {
     this.root.position.set(MID[0], 0, MID[1])
-    const pit = new Mesh(new BoxGeometry(WIDE, 2.4, DEEP), new MeshStandardMaterial({ color: '#1a1512', roughness: 1, side: BackSide }))
-    pit.position.y = -1.21
-    const floor = new Mesh(new PlaneGeometry(WIDE, DEEP).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#000' }))
-    floor.position.y = -1.9
-    const rim: Part[] = [-1, 1].flatMap((i): Part[] => [[box(WIDE + 0.24, 0.05, 0.12), '#33241a', [0, 0.02, i * (DEEP / 2 + 0.05)]], [box(0.12, 0.05, DEEP), '#33241a', [i * (WIDE / 2 + 0.05), 0.02, 0]]])
-    const edge = new Mesh(build(rim), solid)
-    this.lid = new Mesh(hatch().translate(0, 0.02, DEEP / 2), solid)
-    this.lid.position.z = -DEEP / 2
-    this.lid.castShadow = edge.receiveShadow = true
+    this.lid = mesh(hatch(), solid)
+    this.lid.position.set(0, 0.02, DEEP / 2)
+    this.hinge.position.z = -DEEP / 2
+    this.hinge.add(this.lid)
+    const shaft = mesh(pit(), solid, false), floor = new Mesh(new PlaneGeometry(WIDE + 0.3, DEEP + 0.3).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#000' }))
+    floor.position.y = -1.48
     this.light.position.y = -0.5
-    this.root.add(pit, floor, edge, this.lid, this.light)
+    this.root.add(shaft, floor, mesh(rim(), solid, false), this.hinge, this.light)
     const ball = new SphereGeometry(1, 14, 10), slit = new SphereGeometry(1, 8, 6)
     for (const [x, z, y, size] of [[0.02, -0.24, -0.4, 0.12], [-0.4, -0.38, -0.62, 0.036], [0.44, -0.34, -0.5, 0.042], [0.28, -0.42, -0.85, 0.03]]) {
       const g = new Group(), eyes = [-1, 1].map(i => {
@@ -79,7 +77,7 @@ export class CellarView {
     const stirring = rattle > 0 && !chewing
     this.scratching = stirring && !this.stirring
     this.stirring = stirring || (this.stirring && Math.sin(t * 0.7) > 0.93)
-    this.lid.rotation.x = -(this.angle + rattle)
+    this.hinge.rotation.x = -(this.angle + rattle)
     if (before < 0.9 && this.since >= 0.9) this.burst()
     const mad = this.outcome === 'curse' && this.since < 6, glad = (this.outcome === 'jackpot' || this.outcome === 'blessing') && this.since < 6
     const look = Math.min(1, Math.hypot(dx, dz)), way = Math.atan2(dx, dz)

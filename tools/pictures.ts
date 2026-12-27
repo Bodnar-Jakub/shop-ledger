@@ -1,7 +1,7 @@
-import { ACESFilmicToneMapping, AmbientLight, Box3, DirectionalLight, Mesh, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { ACESFilmicToneMapping, AmbientLight, Box3, BufferGeometry, DirectionalLight, Mesh, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
 import { ITEMS } from '../src/sim/catalog'
 import { goods } from '../src/three/items'
-import { surfaces } from '../src/three/models'
+import { glass, surfaces } from '../src/three/models'
 import { around } from '../src/three/view'
 import { ACROSS } from '../src/ui/Pic'
 
@@ -28,11 +28,13 @@ export function takePictures(): string {
     camera.position.set(0, 0.7, 2)
     camera.lookAt(0, 0, 0)
     camera.updateMatrixWorld()
-    const item = new Mesh(goods(ITEMS[0].id), material)
+    const item = new Mesh(goods(ITEMS[0].id), material), clear = new Mesh(new BufferGeometry(), glass), none = clear.geometry
     item.matrixAutoUpdate = false
+    item.add(clear)
     scene.add(key, rim, new AmbientLight('#c9b8a4', 0.9), item)
     ITEMS.forEach((it, i) => {
       item.geometry = goods(it.id)
+      clear.geometry = item.geometry.userData.glass ?? none
       const tilted = TILTED.has(it.id)
       item.rotation.set(0, tilted ? -0.35 : -0.5, tilted ? -0.72 : 0, 'ZXY')
       item.position.set(0, 0, 0)
