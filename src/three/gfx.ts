@@ -60,6 +60,8 @@ export async function sharpen(size: number, progress: (part: number) => void = (
   for (const [t, data] of [[SKINS, skin], [BUMPS, bump]] as const) { t.dispose(); t.image = { data, width: size, height: size, depth: MATS.length }; t.needsUpdate = true }
 }
 
+/** How light bounces about, from tools/gfx/light.ts. Without it there is only an even glimmer. */
+export let bounced: ArrayBuffer | null = null
 /** Fetches every model, the surfaces, and the single pictures in `also` (paths under public/gfx). */
 export async function loadGfx(size: number, progress: (part: number) => void = () => {}): Promise<void> {
   let models = 0, mats = 0
@@ -67,6 +69,7 @@ export async function loadGfx(size: number, progress: (part: number) => void = (
   await Promise.all([
     ...index.models.map(async n => { files.set(n, await (await fetch(`${BASE}models/${n}.glb`)).arrayBuffer()); models += 1 / index.models.length; tell() }),
     sharpen(size, p => { mats = p; tell() }),
+    fetch(`${BASE}light.bin`).then(async r => { if (r.ok || !r.status) bounced = await r.arrayBuffer() }).catch(() => {}),
   ])
 }
 /** A single picture from public/gfx, for things that need one of their own. It fills in once it has been fetched. */

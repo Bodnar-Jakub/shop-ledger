@@ -6,9 +6,9 @@ import { glow } from './textures'
 import { HEIGHT, mason, solid } from './mason'
 import { buildShell, CHIMNEYS } from './shell'
 import { buildTown } from './town'
-import { buildLights, type Lamp } from './lights'
+import { buildLights, type Lamp, type Lights } from './lights'
 
-export interface Stage { scene: Scene; /** Tops of the chimneys that smoke. */ chimneys: [number, number, number][]; /** The still parts of the market. */ market: Group; /** Moves light and moon shadows along with you to the market and back. */ stroll(out: boolean, dt: number, x: number): void; lamps: Lamp[]; flicker(t: number): void; /** Shows what upgrades have opened. */ opened(workshop: boolean, street: boolean): void; shadows(count: number, size: number): void; /** Relief and shine on walls and floors, for faster graphics cards. */ rich(on: boolean): void; /** Colours the ground and the roofs for the time of year. */ tint(t: Tint): void }
+export interface Stage { scene: Scene; /** Tops of the chimneys that smoke. */ chimneys: [number, number, number][]; /** The still parts of the market. */ market: Group; /** Moves light and moon shadows along with you to the market and back. */ stroll(out: boolean, dt: number, x: number, z?: number): void; lamps: Lamp[]; flicker(t: number): void; /** Shows what upgrades have opened. */ opened(workshop: boolean, street: boolean): void; lights: Lights; /** Relief and shine on walls and floors, for faster graphics cards. */ rich(on: boolean): void; /** Colours the ground and the roofs for the time of year. */ tint(t: Tint): void }
 
 /** Everything that never moves: building, yard, street and lights. */
 export function buildStage(): Stage {
@@ -35,11 +35,11 @@ export function buildStage(): Stage {
   scene.add(sparks)
   const at: number[] = []
   for (let i = 0; i < 360; i++) at.push(((i * 0.618) % 1) * 14.6 - 5.8, 0.2 + ((i * 0.377) % 1) * 3, ((i * 0.755) % 1) * 15.6 - 8.8)
-  const dust = new Points(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(at, 3)), new PointsMaterial({ map: halo, color: '#ffcf96', size: 0.03, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }))
+  const dust = new Points(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(at, 3)), new PointsMaterial({ map: halo, color: '#ffe6c8', size: 0.014, transparent: true, opacity: 0.35, blending: AdditiveBlending, depthWrite: false }))
   scene.add(dust)
 
   return {
-    scene, lamps, market, chimneys, stroll: lights.stroll, shadows: lights.shadows,
+    scene, lamps, market, chimneys, stroll: lights.stroll, lights,
     opened(workshop, street) { lights.opened(workshop, street); boards.visible = !workshop; sparks.visible = workshop },
     flicker(t) {
       town.flicker(t)

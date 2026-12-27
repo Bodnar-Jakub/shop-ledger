@@ -1,12 +1,7 @@
-import { goods, rougher, shadowOf } from './items'
+import { goods, rougher } from './items'
 import { type ClassId, classOf, suits } from '../sim/classes'
 import { byId } from '../sim/catalog'
-import { AmbientLight, BackSide, CanvasTexture, BoxGeometry, BufferGeometry, ConeGeometry, Float32BufferAttribute, Group, HalfFloatType, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, Sprite, SRGBColorSpace, SpriteMaterial, type Texture, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three'
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { AmbientLight, BackSide, CanvasTexture, BoxGeometry, BufferGeometry, ConeGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, CustomToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, Sprite, SRGBColorSpace, SpriteMaterial, type Texture, Vector2, Vector3, WebGLRenderer } from 'three'
 import { effect, appetite, type Outcome } from '../sim/cellar'
 import { championAt } from '../sim/champion'
 import { dayOf } from '../sim/state'
@@ -20,8 +15,10 @@ import type { Customer, Pile } from '../sim/world'
 import { CellarView } from './cellar'
 import { MarketView } from './market'
 import { NightView } from './night'
-import { GRADE, ScenePass } from './finish'
-import { board, BOARDS, corners, crate, heap, mesh, plain, spot, spotOf, stand, standShade, trade, unheap } from './models'
+import { Finish, OVER } from './finish'
+import { board, BOARDS, corners, crate, heap, mesh, plain, spot, spotOf, stand, trade, unheap } from './models'
+import { roomAt } from './lights'
+import { Mirrors } from './mirror'
 import { cameraRoom, cameraSide, cameraSpot, colliders, move } from './move'
 import { Person, type Pose } from './people'
 import { HEIGHT, solid } from './mason'
@@ -38,11 +35,12 @@ import { sharpen } from './gfx'
 
 export type Quality = 'low' | 'medium' | 'high'
 export interface Keys { forward: boolean; back: boolean; left: boolean; right: boolean; run: boolean }
-const LOOKS: Record<Quality, { scale: number; shadows: number; size: number; bloom: boolean; rich: boolean }> = {
-  low: { scale: 0.75, shadows: 0, size: 256, bloom: false, rich: false },
-  medium: { scale: 1, shadows: 2, size: 512, bloom: false, rich: true },
-  high: { scale: 1, shadows: 3, size: 1024, bloom: true, rich: true },
+const LOOKS: Record<Quality, { scale: number; /** Lamps that cast shadows, how fine, and how soft the edges can get. */ shadows: number; size: number; soft: number; moon: number; /** The passes after the scene. */ finish: boolean; rich: boolean }> = {
+  low: { scale: 0.75, shadows: 0, size: 256, soft: 1, moon: 256, finish: false, rich: false },
+  medium: { scale: 1, shadows: 6, size: 512, soft: 1, moon: 2048, finish: false, rich: true },
+  high: { scale: 1, shadows: 6, size: 1024, soft: 6, moon: 4096, finish: true, rich: true },
 }
+const EXPOSURE = 1.5
 const WALK = 3, RUN = 5.2
 
 interface Crew { person: Person; load: Group; held: string; flag: Sprite; grab: Grab }
@@ -74,9 +72,6 @@ const NOTICED = 3
 const GRAB = 0.42
 /** How far along a reach is, a moment after it began. */
 const grabbing = (g: Grab) => (g.age < GRAB ? Math.sin((Math.PI * g.age) / GRAB) ** 0.7 : 0)
-
-/** Casts a shadow without being drawn itself. */
-const unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false })
 
 export class GameView {
   readonly keys: Keys = { forward: false, back: false, left: false, right: false, run: false }
@@ -111,31 +106,39 @@ export class GameView {
   private papers = 0
   private readonly marker: Mesh
   private readonly frame: LineSegments
-  private composer: EffectComposer | null = null
-  private bloom = true
+  private finish: Finish | null = null
+  private rich = true
   private readonly around: Texture
-  private readonly grade = new ShaderPass(GRADE)
+  private readonly mirrors: Mirrors
+  /** What is drawn over the finished picture: words, numbers, bars and the frame round what you look at. */
+  private readonly over = new Scene()
   private readonly shelves: { key: string; root: Group }[] = []
   private readonly crates = new Map<string, { key: string; mesh: Group }>()
   private heldKey = ''
   private distance = 3
   private side = 0.6
   private time = 0
+  private workshop = false
+  private lamplit = false
 
   constructor(private readonly canvas: HTMLCanvasElement, quality: Quality) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-    this.renderer.toneMapping = ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 1.32
+    this.renderer.toneMapping = CustomToneMapping
+    this.renderer.toneMappingExposure = EXPOSURE
     this.renderer.info.autoReset = false
     this.renderer.shadowMap.type = PCFShadowMap
-    const gold = new MeshBasicMaterial({ color: '#ffc861', fog: false })
+    const gold = new MeshBasicMaterial({ color: '#ffc861', fog: false, toneMapped: false })
     this.marker = new Mesh(new ConeGeometry(0.07, 0.15, 4).rotateX(Math.PI), gold)
-    this.frame = new LineSegments(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(corners(), 3)), new LineBasicMaterial({ color: '#ffd58a', transparent: true, opacity: 0.85, fog: false }))
+    this.frame = new LineSegments(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(corners(), 3)), new LineBasicMaterial({ color: '#ffd58a', transparent: true, opacity: 0.85, fog: false, toneMapped: false }))
     this.stage.scene.add(this.player.root, this.fixed, this.marker, this.frame)
     this.board.position.set((BOARD.x0 + BOARD.x1) / 2, 0, BOARD.z0)
     this.board.rotation.y = Math.PI
     this.stage.scene.add(this.cellar.root, this.board, this.market.root, this.night.root, this.street.root, this.season.root, this.bought.root)
     this.around = around(this.renderer)
+    this.mirrors = new Mirrors(this.renderer, this.stage.scene)
+    // Places are worked out once a frame, before shadows are drawn.
+    this.stage.scene.matrixWorldAutoUpdate = this.over.matrixWorldAutoUpdate = false
+    this.camera.layers.enable(OVER)
     this.quality(quality)
   }
 
@@ -144,8 +147,7 @@ export class GameView {
     if (look.rich) void sharpen(1024)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * look.scale)
     this.renderer.shadowMap.enabled = look.shadows > 0
-    this.stage.shadows(look.shadows, look.size)
-    this.fixed.traverse(o => { if (o instanceof Mesh && o.material === unseen) o.visible = look.shadows > 0 })
+    this.stage.lights.shadows(look.shadows, look.size, look.soft, look.moon, look.rich, look.finish)
     this.stage.rich(look.rich)
     this.street.quality(look.rich)
     this.season.quality(look.rich)
@@ -162,13 +164,12 @@ export class GameView {
       this.bought.restock()
       this.season.restock()
     }
+    this.rich = look.rich
+    this.mirrors.dispose()
     this.stage.scene.environment = look.rich ? this.around : null
-    this.stage.scene.environmentIntensity = 0.5
     this.stage.scene.traverse(o => { if (o instanceof Mesh) for (const m of [o.material].flat()) m.needsUpdate = true })
-    this.bloom = look.bloom
-    for (const p of this.composer?.passes ?? []) if (p !== this.grade) p.dispose()
-    this.composer?.dispose()
-    this.composer = null
+    this.finish?.dispose()
+    this.finish = look.finish ? new Finish() : null
     this.resize()
   }
 
@@ -186,17 +187,8 @@ export class GameView {
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
-    if (!this.bloom) return
-    if (!this.composer) {
-      const size = this.renderer.getDrawingBufferSize(new Vector2())
-      this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(size.x, size.y, { type: HalfFloatType }))
-      this.composer.addPass(new ScenePass(this.stage.scene, this.camera))
-      this.composer.addPass(new UnrealBloomPass(new Vector2(w, h), 0.34, 0.6, 0.85))
-      this.composer.addPass(new OutputPass())
-      this.composer.addPass(this.grade)
-    }
-    this.composer.setPixelRatio(this.renderer.getPixelRatio())
-    this.composer.setSize(w, h)
+    const size = this.renderer.getDrawingBufferSize(new Vector2())
+    this.finish?.setSize(size.x, size.y)
   }
 
   look(dx: number, dy: number): void {
@@ -239,7 +231,7 @@ export class GameView {
       carry: s.world!.hands ? 0.24 : undefined, work: crafting ? (this.position[1] < -6.5 ? 'hammer' : 'stir') : '', pose: mine ? 'talk' : '',
       reach: this.grab.at, far: grabbing(this.grab), look: talk && mine ? this.walkers.get(talk.id)?.person.root.position.clone().setY(1.6) : null,
     })
-    this.stage.opened(hasWorkshop(s), s.upgrades.includes('lamps'))
+    this.open(hasWorkshop(s), s.upgrades.includes('lamps'))
     this.bought.show(s.upgrades, s.world!.helpers.filter(h => h.kind === 'goblin').length)
     this.bought.update(s, running ? dt : 0, this.position, this.camera.position)
     this.helpers(s, at, dt, running)
@@ -250,11 +242,11 @@ export class GameView {
     this.street.root.visible = this.season.root.visible = true
     this.season.show(seasonOf(s))
     this.season.update(running ? dt : 0, this.position, this.camera.position)
-    this.stage.stroll((this.position[1] > FRONT + 0.3 && this.position[0] > 3) || this.position[0] > EAST + 0.2, dt, this.position[0])
+    this.stage.stroll((this.position[1] > FRONT + 0.3 && this.position[0] > 3) || this.position[0] > EAST + 0.2, dt, this.position[0], this.position[1])
     this.stage.market.visible = this.position[1] > 5 || this.position[0] > EAST + 0.2
-    this.market.update(s, running ? dt : 0, this.position, this.eyes, this.chatter, this.bloom, text => { this.canvas.dataset.said = text })
+    this.market.update(s, running ? dt : 0, this.position, this.eyes, this.chatter, false, text => { this.canvas.dataset.said = text })
     this.night.update(s, at, running ? dt : 0, this.position, this.eyes, this.camera.position)
-    this.street.update(s, running ? dt : 0, this.position, this.eyes, this.camera.position, this.chatter, this.bloom, text => { this.canvas.dataset.said = text }, (name, near) => { if (near > 0) this.noises.push([name, near]) })
+    this.street.update(s, running ? dt : 0, this.position, this.eyes, this.camera.position, this.chatter, false, text => { this.canvas.dataset.said = text }, (name, near) => { if (near > 0) this.noises.push([name, near]) })
     this.goods(s)
     this.customers(s, at, dt, running)
     this.aim(s)
@@ -265,12 +257,27 @@ export class GameView {
     d.x = this.position[0].toFixed(2); d.z = this.position[1].toFixed(2); d.target = this.target?.id ?? ''; d.draws = String(this.renderer.info.render.calls)
   }
 
+  private open(workshop: boolean, lamplit: boolean): void { this.workshop = workshop; this.lamplit = lamplit; this.stage.opened(workshop, lamplit) }
+
   private draw(dt: number): void {
     this.stage.flicker(this.time)
     this.renderer.info.reset()
-    this.grade.uniforms.time.value = this.time % 10
-    if (this.composer && this.bloom) this.composer.render(dt)
-    else this.renderer.render(this.stage.scene, this.camera)
+    const { scene, lights } = this.stage
+    scene.updateMatrixWorld()
+    lights.cast(this.renderer, dt)
+    if (this.rich) this.mirrors.update(roomAt(...this.position), `${this.workshop}${this.lamplit}`, dt, lights.moving())
+    if (!this.finish) return this.renderer.render(scene, this.camera)
+    this.over.children = []
+    this.sort(scene)
+    this.finish.render(this.renderer, scene, this.over, this.camera, this.time, lights.glows)
+  }
+
+  /** Finds what has colours of its own, as words do, and keeps it out of the picture that light and film curve work on. */
+  private sort(o: Object3D): void {
+    if (!o.visible) return
+    const m = (o as Mesh).material
+    if (m && !Array.isArray(m) && !m.toneMapped) { o.layers.set(OVER); this.over.children.push(o) }
+    for (const x of o.children) this.sort(x)
   }
 
   private ground(): SoundName {
@@ -321,8 +328,8 @@ export class GameView {
         const { kind } = w.stands[i], wide = slots.length > 6, across = wide ? 4 : 5, key = `${kind} ${slots.map(p => (p ? `${p.item}${p.qty}` : '')).join()}`
         const old = this.shelves[i]
         if (old?.key === key) return
-        if (old) { for (const o of [...old.root.children]) if (o instanceof Group) unheap(o); else if (o instanceof Mesh && o.material === unseen) o.geometry.dispose(); old.root.removeFromParent() }
-        const p = SHELVES[i], g = new Group(), shelf = stand(kind, wide), all: [BufferGeometry, Matrix4][] = [], dark = [standShade(kind, wide).clone()]
+        if (old) { for (const o of [...old.root.children]) if (o instanceof Group) unheap(o); old.root.removeFromParent() }
+        const p = SHELVES[i], g = new Group(), shelf = stand(kind, wide), all: [BufferGeometry, Matrix4][] = []
         this.shelves[i] = { key, root: g }
         g.position.set(p.x, 0, p.z)
         g.rotation.y = Math.atan2(p.dx, p.dz)
@@ -333,14 +340,9 @@ export class GameView {
             // Nobody lines things up perfectly.
             const turn = (((n * 7 + k * 5) % 9) - 4) * 0.055, sx = at.x + ((n % across) - (across - 1) / 2) * (wide ? 0.175 : 0.205), sz = (deep < 0.2 ? 0.19 : 0.14) - Math.floor(n / across) * deep
             all.push([goods(pile.item), spot(sx, BOARDS[at.row], sz, turn)])
-            dark.push(shadowOf(pile.item).clone().rotateY(turn).translate(sx, BOARDS[at.row], sz))
           }
         })
-        const seen = heap(all, solid, false), wood = mesh(shelf, solid, false), cast = new Mesh(mergeGeometries(dark), unseen)
-        for (const d of dark) d.dispose()
-        cast.castShadow = true
-        cast.visible = this.renderer.shadowMap.enabled
-        g.add(wood, seen, cast)
+        g.add(mesh(shelf, solid), heap(all, solid))
         this.fixed.add(g)
     })
     const seen = new Set<string>()
@@ -420,7 +422,7 @@ export class GameView {
       if (this.chatter && at - c.saidAt < 8 && Math.hypot(v.person.root.position.x - this.position[0], v.person.root.position.z - this.position[1]) < EARSHOT) {
         // Two people talking side by side could not be read, so the newest is heard.
         for (const o of this.walkers.values()) if (o !== v && o.bubble && o.person.root.position.distanceTo(v.person.root.position) < 1.7) this.hush(o)
-        v.bubble = bubble(c.said, this.bloom)
+        v.bubble = bubble(c.said)
         this.canvas.dataset.said = c.said
         v.age = 0
         v.person.root.add(v.bubble)
@@ -443,7 +445,7 @@ export class GameView {
       let v = this.crew.get(h.id)
       const p = whereIs(h, at)
       if (!v) {
-        const person = new Person(h.look, h.kind, 'townsfolk', false, bodyOf(h)), load = person.load, flag = new Sprite(new SpriteMaterial({ color: '#ff6b52', depthTest: false, transparent: true, fog: false }))
+        const person = new Person(h.look, h.kind, 'townsfolk', false, bodyOf(h)), load = person.load, flag = new Sprite(new SpriteMaterial({ color: '#ff6b52', depthTest: false, transparent: true, fog: false, toneMapped: false }))
         flag.position.y = person.height
         flag.scale.set(0.13, 0.13, 1)
         flag.renderOrder = 6
@@ -504,10 +506,10 @@ export class GameView {
   backdrop(dt: number): void {
     this.time += dt
     const t = this.time * 0.05
-    this.stage.stroll(false, 1, 0)
+    this.stage.stroll(false, 1, 0, 3)
     this.stage.market.visible = this.market.root.visible = this.night.root.visible = this.street.root.visible = this.season.root.visible = false
     for (const o of [this.player.root, this.marker, this.frame, this.board]) o.visible = false
-    this.stage.opened(false, false)
+    this.open(false, false)
     this.bought.show([], 0)
     this.cellar.update(dt, this.time, 1, false, [9, 9])
     if (!this.bare) { this.bare = true; for (const p of SHELVES) { const m = mesh(stand('plain', false), solid); m.position.set(p.x, 0, p.z); m.rotation.y = Math.atan2(p.dx, p.dz); this.fixed.add(m) } }
@@ -544,7 +546,7 @@ export class GameView {
 
   private welcome(c: Customer, trade: ClassId): Walker {
     const person = new Person(c.look, 'customer', trade, softOf(c.name)), load = person.load
-    const sprite = (color: string, h: number, order: number) => { const m = new Sprite(new SpriteMaterial({ color, depthWrite: false, transparent: true, fog: false })); m.position.y = 2.15; m.scale.set(0.43, h, 1); m.renderOrder = order; return m }
+    const sprite = (color: string, h: number, order: number) => { const m = new Sprite(new SpriteMaterial({ color, depthWrite: false, transparent: true, fog: false, toneMapped: false })); m.position.y = 2.15; m.scale.set(0.43, h, 1); m.renderOrder = order; return m }
     const back = sprite('#ffffff', 0.095, 5), bar = sprite('#9ad08f', 0.034, 6)
     back.material.map = barFrame()
     back.scale.x = 0.52

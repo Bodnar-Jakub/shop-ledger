@@ -2,7 +2,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CustomBlending, Do
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { StandKind } from '../sim/stands'
-import { BUMPS, layerOf, matOf, pieces, SKINS } from './gfx'
+import { BUMPS, layerOf, MATS, matOf, pieces, SKINS } from './gfx'
 
 type V = [number, number, number]
 /** While this is set, round shapes are built from about half as many sides and boxes keep sharp edges. Only goods for low graphics are built that way. */
@@ -31,6 +31,8 @@ const GLOWS: Record<string, number> = { '#ffb347': 3.2, '#8fd0ff': 0.7, '#ffe07a
 const made: MeshStandardMaterial[] = []
 /** Leaves out relief and fine variation, for slow graphics. */
 export function plain(on: boolean): void { detail.low = on; for (const m of made) { if (on) m.defines!.PLAIN = ''; else delete m.defines!.PLAIN; m.needsUpdate = true } glass.side = on ? FrontSide : DoubleSide; glass.needsUpdate = true }
+/** Surfaces with a nap or down that catches light at its edge, as cloth and fur do. */
+const SOFT = Float32Array.from(MATS, n => ({ cloth: 0.7, linen: 0.6, wool: 1, velvet: 1.4, tartan: 0.7, fur: 1.2, skin: 0.35, moss: 0.6 } as Record<string, number>)[n] ?? 0)
 /** Per point: `color` tints the surface; `layer` picks it; `surf` is polish (up to 1, or -1 for wet) and glow. `grain` is how much large, slow variation breaks up the repeats. */
 export function surfaces(grain: number): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 1 })
@@ -38,10 +40,11 @@ export function surfaces(grain: number): MeshStandardMaterial {
   m.onBeforeCompile = s => {
     s.uniforms.skins = { value: SKINS }
     s.uniforms.bumps = { value: BUMPS }
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 surf; attribute float layer; varying vec2 vSurf; varying vec2 vLay; varying vec3 vSpot; flat varying float vLayer;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vSpot = position; vLay = uv; vLayer = layer;')
+    s.uniforms.soft = { value: SOFT }
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 surf; attribute float layer; uniform float soft[${MATS.length}]; varying vec2 vSurf; varying vec2 vLay; varying vec3 vSpot; flat varying float vLayer; flat varying float vSoft;`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vSpot = position; vLay = uv; vLayer = layer; vSoft = soft[int(layer + 0.5)];\n#ifdef USE_INSTANCING\nvSpot += instanceMatrix[3].xyz * 3.1;\n#endif')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2DArray skins; uniform sampler2DArray bumps;
-varying vec2 vSurf; varying vec2 vLay; varying vec3 vSpot; flat varying float vLayer; vec4 skinAt; vec4 bumpAt;
+varying vec2 vSurf; varying vec2 vLay; varying vec3 vSpot; flat varying float vLayer; flat varying float vSoft; vec4 skinAt; vec4 bumpAt;
 float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float smooth3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
@@ -52,6 +55,13 @@ diffuseColor.rgb *= skinAt.rgb;
 bumpAt = vec4(0.5, 0.5, 0.75, texture(bumps, vec3(vLay, vLayer), 6.0).a);
 #else
 bumpAt = texture(bumps, vec3(vLay, vLayer));
+{
+  // The same surface once more, over four times as wide and turned, only as light and dark: the eye no longer finds where it repeats.
+  const vec3 w = vec3(0.3, 0.55, 0.15);
+  float wide = dot(texture(skins, vec3(mat2(0.21, 0.09, -0.09, 0.21) * vLay + 0.37, vLayer)).rgb, w) / (dot(textureLod(skins, vec3(0.5, 0.5, vLayer), 12.0).rgb, w) + 0.01);
+  diffuseColor.rgb *= mix(1.0, clamp(wide, 0.4, 1.7), 0.32);
+  bumpAt.z = clamp(bumpAt.z * mix(1.0, 2.0 - clamp(wide, 0.6, 1.4), 0.25), 0.0, 1.0);
+}
 diffuseColor.rgb *= 1.0 + (smooth3(vSpot * 2.3 + 40.0) * 0.6 + smooth3(vSpot * 9.0) * 0.4 - 0.5) * 2.0 * GRAIN;
 #endif`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(bumpAt.z * (1.0 - 0.5 * max(vSurf.x, 0.0)), 0.04, 1.0);\nroughnessFactor = mix(roughnessFactor, 0.07, max(-vSurf.x, 0.0));')
@@ -62,11 +72,15 @@ diffuseColor.rgb *= 1.0 + (smooth3(vSpot * 2.3 + 40.0) * 0.6 + smooth3(vSpot * 9
   vec3 q0 = dFdx(vViewPosition), q1 = dFdy(vViewPosition); vec2 s0 = dFdx(vLay), s1 = dFdy(vLay);
   vec3 a = cross(q1, normal), b = cross(normal, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y;
   float big = max(dot(T, T), dot(B, B)), k = big == 0.0 ? 0.0 : inversesqrt(big);
-  vec2 lean = bumpAt.xy * 2.0 - 1.0;
+  // Water and glaze lie smooth over the relief.
+  vec2 lean = (bumpAt.xy * 2.0 - 1.0) * (1.0 - 0.6 * max(-vSurf.x, 0.0));
   normal = normalize(-(T * lean.x + B * lean.y) * k + normal * sqrt(max(0.05, 1.0 - dot(lean, lean))));
+  // Relief finer than a pixel turns into roughness instead of glitter.
+  vec3 du = dFdx(normal), dv = dFdy(normal);
+  roughnessFactor = sqrt(sqrt(min(1.0, pow(roughnessFactor, 4.0) + min(0.3, 0.5 * (dot(du, du) + dot(dv, dv))))));
 }
 #endif`)
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= skinAt.a; reflectedLight.directDiffuse *= mix(1.0, skinAt.a, 0.4); reflectedLight.indirectSpecular *= skinAt.a;')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= skinAt.a; reflectedLight.directDiffuse *= mix(1.0, skinAt.a, 0.4); reflectedLight.indirectSpecular *= skinAt.a;\n#ifndef PLAIN\nreflectedLight.indirectDiffuse *= 1.0 + vSoft * 1.6 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0);\n#endif')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vSurf.y;')
   }
   made.push(m)
@@ -225,7 +239,7 @@ void main() {
   vec3 c = mix(vec3(0.75, 0.13, 0.015), vec3(1.0, 0.42, 0.08), body) * body + vec3(0.9, 0.62, 0.26) * core;
   // Blue at the wick, and dark just above it.
   float foot = smoothstep(0.24, 0.04, y); c = mix(c, vec3(0.12, 0.22, 0.75) * body, foot * 0.75);
-  gl_FragColor = vec4(c * 1.15, 1.0);
+  gl_FragColor = vec4(c * 2.4, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
@@ -303,14 +317,6 @@ export const crate = () => own('crate')
 export const BOARDS = [0.32, 0.98, 1.64]
 /** Furniture facing +z: three boards of two or three places each. Each kind has its own wood and work, and something on top by which it is known from across the room. */
 export const stand = (kind: StandKind, wide: boolean): BufferGeometry => own(kind + (wide ? '-wide' : ''), 'furniture_stands')
-const shades = new Map<string, BufferGeometry>()
-/** Only the points of its light version: enough to cast its shadow. */
-export function standShade(kind: StandKind, wide: boolean): BufferGeometry {
-  const node = kind + (wide ? '-wide' : '')
-  let g = shades.get(node)
-  if (!g) shades.set(node, (g = new BufferGeometry().setAttribute('position', model('furniture_stands', node + '@low').getAttribute('position'))))
-  return g
-}
 /** Where a place is on its board. The first six keep their order when a third column is added. */
 export const spotOf = (place: number, wide: boolean) => ({ x: wide ? [-0.787, 0, 0.787][place < 6 ? place % 2 : 2] : place % 2 ? 0.59 : -0.59, row: [1, 2, 0][place < 6 ? Math.floor(place / 2) : place - 6] })
 /** Customers at -x, you at +x. Its top is at 1.045. */
