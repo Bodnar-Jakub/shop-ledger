@@ -2,7 +2,7 @@ import { Bone, BufferAttribute, BufferGeometry, Matrix4, type Object3D, Quaterni
 import { build, type Part } from './models'
 
 /** Shapes that bend, and the joints that bend them. Figures face +z and stand at the origin. */
-export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'jaw', 'lids', 'gaze', 'browL', 'browR', 'cornerL', 'cornerR', 'cape', 'upperL', 'foreL', 'handL', 'fingersL', 'upperR', 'foreR', 'handR', 'fingersR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'] as const
+export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'jaw', 'lids', 'gaze', 'browL', 'browR', 'cornerL', 'cornerR', 'cape', 'upperL', 'foreL', 'handL', 'fingersL', 'upperR', 'foreR', 'handR', 'fingersR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'eyeL', 'eyeR', 'skirt', 'locks'] as const
 export type BoneName = (typeof BONES)[number]
 /** How much each bone moves a point. */
 export type Pull = [BoneName, number][]
@@ -89,6 +89,8 @@ export function wrap(body: Level[], y0: number, y1: number, off: number | ((y: n
   })
 }
 
+/** Where the colours of `dye` start among the numbers of the bones. */
+export const DYES = BONES.length * 16
 /** A skeleton in its resting pose, with arms hanging straight down. */
 export class Rig {
   readonly bone = {} as Record<BoneName, Bone>
@@ -101,6 +103,8 @@ export class Rig {
     put('neck', b.chest, 0, f.neckY - f.chestY); put('head', b.neck, 0, f.headY - f.neckY); put('cape', b.chest, 0, f.shY - f.chestY, -0.08)
     const { face: q } = f
     put('jaw', b.head, 0, q.eyeY - f.headY - 0.03, 0.01); put('lids', b.head, 0, q.eyeY - f.headY, q.eyeZ); put('gaze', b.head, 0, q.eyeY - f.headY, q.eyeZ)
+    // Real eyeballs, the lower part of a skirt, and long hair.
+    put('eyeL', b.head, q.eyeX, q.eyeY - f.headY, q.eyeZ); put('eyeR', b.head, -q.eyeX, q.eyeY - f.headY, q.eyeZ); put('skirt', b.hips, 0, 0); put('locks', b.head, 0, 0.02, -0.03)
     for (const [side, i] of [['L', 1], ['R', -1]] as const) {
       put(`brow${side}`, b.head, i * q.eyeX, q.browY - f.headY, q.eyeZ); put(`corner${side}`, b.head, i * 0.02, q.mouthY - f.headY, q.mouthZ)
       put(`upper${side}`, b.chest, i * f.shX, f.shY - f.chestY); put(`fore${side}`, b[`upper${side}`], 0, -f.upper); put(`hand${side}`, b[`fore${side}`], 0, -f.fore); put(`fingers${side}`, b[`hand${side}`], 0, -0.075)
@@ -114,6 +118,12 @@ export class Rig {
     return m
   }
   private skeleton: Skeleton | null = null
+  /** Colours of this one figure, for materials that look them up: they lie behind the bones in the same small picture, so a hundred people can share one shape and one material. */
+  dye(colours: (readonly number[])[]): void {
+    const s = this.skeleton!
+    s.computeBoneTexture()
+    colours.forEach((c, i) => s.boneMatrices!.set(c, DYES + i * 4))
+  }
   /** A shape that moves with the bones. The first one must also carry `root`. Shared shapes are not disposed with the figure unless you do so. */
   wear(g: BufferGeometry, material: Material | Material[]): SkinnedMesh {
     const m = new SkinnedMesh(g, material)
@@ -121,7 +131,7 @@ export class Rig {
     m.bind(this.skeleton, new Matrix4())
     // Roomy enough for any pose, and never worked out again.
     m.boundingSphere = new Sphere(new Vector3(0, 1, 0), 1.7)
-    g.boundingSphere = m.boundingSphere
+    g.boundingSphere ??= m.boundingSphere
     m.castShadow = m.receiveShadow = true
     if (!Array.isArray(material) && material.userData.bright) m.castShadow = false
     return m
