@@ -1,8 +1,9 @@
 // Photographs the 3D shop without starting the game:
-//   npx tsx tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|live] [comma list of spots] [own=all] [season=winter] [golems]
+//   npx tsx tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|live|model] [comma list of spots] [own=all] [season=winter] [golems]
 // Pictures go to shots/<folder>. "live" plays on and photographs customers close by. "study" shows faces, steps and gestures. "lineup" shows every character, "items" all goods, "sheet" their pictures in the ledger.
 import { build } from 'esbuild'
-import { copyFileSync, existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { looks } from './looks'
@@ -64,16 +65,24 @@ const spots = [['loft', -2.2, -7.2, P - 0.45, -0.05], ['vault', -0.3, -4.9, -0.4
 const { outputFiles } = await build({ entryPoints: [join(root, 'tools/photo-page.ts')], bundle: true, format: 'iife', write: false, nodePaths: [join(root, 'node_modules')] })
 // The page has no address, so the fonts go in with it.
 const fonts = [...readFileSync(join(root, 'src/ui/tavern.css'), 'utf8').matchAll(/@font-face \{.*\}/g)].map(m => m[0].replace(/url\('\.(.*?)'\)/, (_, f) => `url(data:font/woff2;base64,${readFileSync(join(root, 'src/ui', f)).toString('base64')})`)).join('')
+// At most two sets of pictures are drawn at a time on this computer, however many people work on it: more only makes everyone wait.
+const locks = join(tmpdir(), 'shop-ledger-photos')
+mkdirSync(locks, { recursive: true })
+const mineAt = await (async () => { for (;;) { for (const n of [0, 1]) { const f = join(locks, String(n)); try { writeFileSync(f, String(process.pid), { flag: 'wx' }); return f } catch { try { process.kill(Number(readFileSync(f, 'utf8')), 0) } catch { rmSync(f, { force: true }) } } } await new Promise(r => setTimeout(r, 500)) } })()
+process.on('exit', () => rmSync(mineAt, { force: true }))
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 mkdirSync(`${here}/${dir}`, { recursive: true })
-await Promise.all([0, 1, 2].map(async k => {
-  const mine = spots.filter((_, i) => i % 3 === k); if (!mine.length || ((quality === 'lineup' || quality === 'study' || quality === 'live' || quality === 'items' || quality === 'sheet') && k)) return
-  const page = await browser.newPage({ viewport: { width: 960, height: 540 } })
+await Promise.all([0].map(async k => {
+  const mine = spots; if (!(mine.length || quality === 'model') || ((quality === 'lineup' || quality === 'study' || quality === 'live' || quality === 'items' || quality === 'sheet') && k)) return
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   page.on('console', m => { if (m.type() !== 'log') console.log(m.text().slice(0, 1600)) }); page.on('pageerror', e => console.log('ERR', e.message))
+  await page.route('http://shop.local/**', r => { const p = new URL(r.request().url()).pathname; if (p === '/') return r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }); const f = join(root, 'public', decodeURIComponent(p)); return existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }) })
+  await page.goto('http://shop.local/')
   await page.setContent(`<style>${fonts}</style><body style="margin:0"><canvas style="width:100vw;height:100vh"></canvas>`)
-  await page.evaluate(() => Promise.all([...document.fonts].map(f => f.load())))
+  await page.evaluate(() => Promise.allSettled([...document.fonts].map(f => f.load())))
   await page.addScriptTag({ content: outputFiles[0].text })
-  const out = await page.evaluate(([s, m, q]) => q === 'lineup' || q === 'study' || q === 'live' || q === 'items' || q === 'sheet' ? (window as any)[q](s) : (window as any).shoot(s, m, q), [s, mine, quality] as any) as Record<string, string>
+  await page.waitForFunction(() => (window as any).ready, null, { timeout: 120_000 })
+  const out = await page.evaluate(async ([s, m, q, o]) => q === 'model' ? (window as any).model(o) : q === 'lineup' || q === 'study' || q === 'live' || q === 'items' || q === 'sheet' ? (window as any)[q](s) : (window as any).shoot(s, m, q), [s, mine, quality, only] as any) as Record<string, string>
   for (const [n, d] of Object.entries(out)) if (n.startsWith('draws')) console.log(n, d); else writeFileSync(`${here}/${dir}/${n}.png`, Buffer.from(d.split(',')[1], 'base64'))
 }))
 if (quality === 'sheet') { copyFileSync(`${here}/${dir}/sheet.png`, join(root, 'src/ui/items.png')); writeFileSync(join(root, 'src/ui/items.sha'), looks() + '\n'); console.log('src/ui/items.png is new') }

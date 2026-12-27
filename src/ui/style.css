@@ -200,3 +200,5 @@ td .mark { font-size: 10px; } td .mark.down { color: var(--gold); }
 .earnings { columns: 3 220px; list-style: none; margin: 6px 0; padding: 0; } .earnings li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 12px 2px 0; }
 .shrine { position: relative; display: inline-block; flex: none; filter: drop-shadow(0 3px 5px #000a); } .shrine img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .shrine img.relic { left: 20%; top: 31%; width: 60%; height: 48%; object-fit: contain; filter: drop-shadow(0 3px 3px #000b); } .case li.full .shrine { margin-top: 4px; }
+.loading { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; font-size: 20px; letter-spacing: .04em; color: #d9c39a; background: #0d0a08 }
+.loading::after { content: ''; display: block; width: 260px; height: 3px; margin-top: 14px; background: linear-gradient(90deg, #d9a441, #ffd98a) no-repeat 0 0 / calc(var(--part, 0) * 100%) 100%, #2a1f16 }

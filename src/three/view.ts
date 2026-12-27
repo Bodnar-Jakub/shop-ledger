@@ -1,7 +1,7 @@
 import { goods, rougher, shadowOf } from './items'
 import { type ClassId, classOf, suits } from '../sim/classes'
 import { byId } from '../sim/catalog'
-import { AmbientLight, BackSide, CanvasTexture, BoxGeometry, BufferGeometry, ConeGeometry, Float32BufferAttribute, Group, HalfFloatType, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, Sprite, SRGBColorSpace, SpriteMaterial, type Texture, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three'
+import { AmbientLight, BackSide, CanvasTexture, BoxGeometry, BufferGeometry, ConeGeometry, Float32BufferAttribute, Group, HalfFloatType, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, Sprite, SRGBColorSpace, SpriteMaterial, type Texture, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
@@ -21,10 +21,11 @@ import { CellarView } from './cellar'
 import { MarketView } from './market'
 import { NightView } from './night'
 import { GRADE, ScenePass } from './finish'
-import { board, BOARDS, corners, crate, plain, spotOf, stand } from './models'
+import { board, BOARDS, corners, crate, heap, mesh, plain, spot, spotOf, stand, unheap } from './models'
 import { cameraRoom, cameraSide, cameraSpot, colliders, move } from './move'
 import { Person, type Pose } from './people'
-import { buildStage, HEIGHT, solid } from './scene'
+import { HEIGHT, solid } from './mason'
+import { buildStage } from './scene'
 import { bubble } from './speech'
 import { SeasonView } from './season'
 import { seasonOf } from '../sim/seasons'
@@ -33,6 +34,7 @@ import { bestTarget, type Target, targets } from './targets'
 import { BoughtView, plinthAt } from './bought'
 import { bodyOf } from '../sim/helpers'
 import { BODY } from './lettering'
+import { sharpen } from './gfx'
 
 export type Quality = 'low' | 'medium' | 'high'
 export interface Keys { forward: boolean; back: boolean; left: boolean; right: boolean; run: boolean }
@@ -115,7 +117,7 @@ export class GameView {
   private readonly around: Texture
   private readonly grade = new ShaderPass(GRADE)
   private readonly shelves: { key: string; root: Group }[] = []
-  private readonly crates = new Map<string, { key: string; mesh: Mesh }>()
+  private readonly crates = new Map<string, { key: string; mesh: Group }>()
   private heldKey = ''
   private distance = 3
   private side = 0.6
@@ -140,6 +142,7 @@ export class GameView {
 
   quality(q: Quality): void {
     const look = LOOKS[q]
+    if (look.rich) void sharpen(1024)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2) * look.scale)
     this.renderer.shadowMap.enabled = look.shadows > 0
     this.stage.shadows(look.shadows, look.size)
@@ -305,21 +308,10 @@ export class GameView {
     this.player.root.visible = Math.hypot(cx - x, cz - z) > 0.7
   }
 
-  private unit(id: string): Mesh { const m = new Mesh(goods(id), solid); m.castShadow = true; m.receiveShadow = true; return m }
-  /** One mesh for many pieces, so full shelves cost no more to draw than empty ones. */
-  private join(all: BufferGeometry[]): Mesh {
-    const m = new Mesh(mergeGeometries(all), solid)
-    for (const g of all) g.dispose()
-    m.castShadow = m.receiveShadow = true
-    return m
-  }
-  private empty(g: Group): void { g.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() }); g.clear() }
-  private scrap(m: Mesh): void { m.geometry.dispose(); m.removeFromParent() }
-  private box(p: Pile): Mesh {
-    const all = [crateShape.clone()]
-    for (let i = 0; i < Math.min(p.qty, 9); i++) all.push(goods(p.item).clone().rotateY(i).translate((i % 3 - 1) * 0.16, 0.22, (Math.floor(i / 3) - 1) * 0.16))
-    return this.join(all)
-  }
+  private unit(id: string): Mesh { return mesh(goods(id), solid) }
+  private empty(g: Group): void { for (const o of [...g.children]) if (o instanceof Group) unheap(o); g.clear() }
+  /** A crate with what is in it. Shapes are shared between all that look alike. */
+  private box(p: Pile): Group { return heap([[crateShape, spot(0, 0, 0)], ...Array.from({ length: Math.min(p.qty, 9) }, (_, i): [BufferGeometry, Matrix4] => [goods(p.item), spot((i % 3 - 1) * 0.16, 0.22, (Math.floor(i / 3) - 1) * 0.16, i)])], solid) }
 
   private goods(s: GameState): void {
     const w = s.world!
@@ -328,9 +320,9 @@ export class GameView {
         const { kind } = w.stands[i], wide = slots.length > 6, across = wide ? 4 : 5, key = `${kind} ${slots.map(p => (p ? `${p.item}${p.qty}` : '')).join()}`
         const old = this.shelves[i]
         if (old?.key === key) return
-        if (old) { this.empty(old.root); old.root.removeFromParent() }
-        const p = SHELVES[i], g = new Group(), all = [stand(kind, wide)], dark = [all[0].clone()]
-        for (const name of ['normal', 'color', 'surf']) dark[0].deleteAttribute(name)
+        if (old) { for (const o of [...old.root.children]) if (o instanceof Group) unheap(o); else if (o instanceof Mesh) o.geometry.dispose(); old.root.removeFromParent() }
+        const p = SHELVES[i], g = new Group(), shelf = stand(kind, wide), all: [BufferGeometry, Matrix4][] = [], dark = [shelf.clone()]
+        for (const name of ['normal', 'color', 'surf', 'uv', 'layer']) dark[0].deleteAttribute(name)
         this.shelves[i] = { key, root: g }
         g.position.set(p.x, 0, p.z)
         g.rotation.y = Math.atan2(p.dx, p.dz)
@@ -339,15 +331,16 @@ export class GameView {
           const at = spotOf(k, wide), deep = pile.qty > across * 2 ? 0.19 : 0.27
           for (let n = 0; n < pile.qty; n++) {
             // Nobody lines things up perfectly.
-            for (const [to, shape] of [[all, goods(pile.item)], [dark, shadowOf(pile.item)]] as const) to.push(shape.clone().rotateY((((n * 7 + k * 5) % 9) - 4) * 0.055).translate(at.x + ((n % across) - (across - 1) / 2) * (wide ? 0.175 : 0.205), BOARDS[at.row], (deep < 0.2 ? 0.19 : 0.14) - Math.floor(n / across) * deep))
+            const turn = (((n * 7 + k * 5) % 9) - 4) * 0.055, sx = at.x + ((n % across) - (across - 1) / 2) * (wide ? 0.175 : 0.205), sz = (deep < 0.2 ? 0.19 : 0.14) - Math.floor(n / across) * deep
+            all.push([goods(pile.item), spot(sx, BOARDS[at.row], sz, turn)])
+            dark.push(shadowOf(pile.item).clone().rotateY(turn).translate(sx, BOARDS[at.row], sz))
           }
         })
-        const seen = this.join(all), cast = new Mesh(mergeGeometries(dark), unseen)
+        const seen = heap(all, solid, false), wood = mesh(shelf, solid, false), cast = new Mesh(mergeGeometries(dark), unseen)
         for (const d of dark) d.dispose()
-        seen.castShadow = false
         cast.castShadow = true
         cast.visible = this.renderer.shadowMap.enabled
-        g.add(seen, cast)
+        g.add(wood, seen, cast)
         this.fixed.add(g)
     })
     const seen = new Set<string>()
@@ -355,14 +348,14 @@ export class GameView {
       seen.add(c.id)
       const key = `${c.item}${c.qty} ${c.x} ${c.z}`, old = this.crates.get(c.id)
       if (old?.key === key) continue
-      if (old) this.scrap(old.mesh)
-      const mesh = this.box(c)
-      mesh.position.set(c.x, 0, c.z)
-      mesh.rotation.y = (c.x * 7 + c.z * 3) % 0.5
-      this.fixed.add(mesh)
-      this.crates.set(c.id, { key, mesh })
+      if (old) unheap(old.mesh)
+      const full = this.box(c)
+      full.position.set(c.x, 0, c.z)
+      full.rotation.y = (c.x * 7 + c.z * 3) % 0.5
+      this.fixed.add(full)
+      this.crates.set(c.id, { key, mesh: full })
     }
-    for (const [id, { mesh }] of this.crates) if (!seen.has(id)) { this.scrap(mesh); this.crates.delete(id) }
+    for (const [id, { mesh }] of this.crates) if (!seen.has(id)) { unheap(mesh); this.crates.delete(id) }
     const held = w.hands ? `${w.hands.item}${w.hands.qty}${w.second ? `/${w.second.item}${w.second.qty}` : ''}` : ''
     if (held !== this.heldKey) {
       this.heldKey = held

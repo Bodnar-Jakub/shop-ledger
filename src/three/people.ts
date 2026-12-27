@@ -83,7 +83,9 @@ export class Person {
     this.arm = (f.upper + f.fore) / 0.52
     this.leg = (f.thigh + f.shin) / 0.81
     this.rig = new Rig(f)
-    this.skin = this.rig.skin(this.made.parts, material)
+    const [first, ...more] = this.made.skins ?? []
+    this.skin = first ? this.rig.wear(first.geometry, first.material) : this.rig.skin(this.made.parts, material)
+    if (first) { this.skin.add(this.rig.root); for (const x of more) this.body.add(this.rig.wear(x.geometry, x.material)) }
     this.body.scale.setScalar(this.made.scale)
     this.body.add(this.skin, this.load, this.palm)
     this.root.add(this.body)

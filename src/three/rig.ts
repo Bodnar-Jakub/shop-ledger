@@ -109,10 +109,16 @@ export class Rig {
   }
   /** One mesh for the whole figure, which is one thing to draw. */
   skin(parts: Part[], material: Material): SkinnedMesh {
-    const g = build(parts), m = new SkinnedMesh(g, material)
-    this.root.updateMatrixWorld(true)
+    const m = this.wear(build(parts), material)
     m.add(this.root)
-    m.bind(new Skeleton(BONES.map(n => this.bone[n])), new Matrix4())
+    return m
+  }
+  private skeleton: Skeleton | null = null
+  /** A shape that moves with the bones. The first one must also carry `root`. Shared shapes are not disposed with the figure unless you do so. */
+  wear(g: BufferGeometry, material: Material | Material[]): SkinnedMesh {
+    const m = new SkinnedMesh(g, material)
+    if (!this.skeleton) { this.root.updateMatrixWorld(true); this.skeleton = new Skeleton(BONES.map(n => this.bone[n])) }
+    m.bind(this.skeleton, new Matrix4())
     // Roomy enough for any pose, and never worked out again.
     m.boundingSphere = new Sphere(new Vector3(0, 1, 0), 1.7)
     g.boundingSphere = m.boundingSphere
