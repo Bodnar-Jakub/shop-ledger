@@ -105,7 +105,7 @@ export class StreetView {
     this.fire = { flames, halo: h, pool, light: lamp('#ff8a3c', 11, FIRE[0], 1.2, FIRE[1] - 0.1) }
     this.lanterns = [lamp('#ffb366', 9, 12.4, 1.75, 8.9), lamp('#ffb366', 10, 25.9, 1.75, 8.85)]
 
-    this.pony = new Beast('pony', material); this.hound = new Beast('dog', material); this.dog = new Beast('dog', material); this.cat = new Beast('cat', material)
+    this.pony = new Beast('pony', material); this.hound = new Beast('hound', material); this.dog = new Beast('dog', material); this.cat = new Beast('cat', material)
     own('cart', this.cart)
     this.wheels = [-1, 1].map(i => own('wheel', this.cart, i * 0.51, WHEEL, 0))
     const lit = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.4 }))

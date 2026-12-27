@@ -1,6 +1,7 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, SphereGeometry } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial } from 'three'
 import type { Outcome } from '../sim/cellar'
 import { HATCH, type Point } from '../sim/layout'
+import { Deep } from './deep'
 import { hatch, mesh, pit, rim } from './models'
 import { glow } from './textures'
 
@@ -10,14 +11,12 @@ const SPARKS = 48
 /** How many sparks fly out, and their colour. */
 const SHOW: Record<Outcome, [number, string]> = { nothing: [0, '#000'], coins: [10, '#ffc861'], item: [6, '#cfd8c8'], rare: [18, '#7fd0ff'], blessing: [22, '#9dffb0'], curse: [22, '#c04cff'], jackpot: [SPARKS, '#ffd257'] }
 
-interface Pair { root: Group; eyes: Mesh[]; x: number; z: number; shy: number; next: number; open: number }
-
-/** The pit under the storeroom floor. Whatever lives there never shows more than its eyes. */
+/** The pit under the storeroom floor. Whatever lives there never shows more than its eyes, and some wet dark round them. */
 export class CellarView {
   readonly root = new Group()
   private readonly lid: Mesh
   private readonly hinge = new Group()
-  private readonly pairs: Pair[] = []
+  private readonly deep = new Deep()
   private readonly light = new PointLight('#ffa92e', 0, 3.2, 1.6)
   private readonly sparks: Points
   private readonly speeds = new Float32Array(SPARKS * 3)
@@ -36,26 +35,9 @@ export class CellarView {
     this.hinge.add(this.lid)
     const shaft = mesh(pit(), solid, false), floor = new Mesh(new PlaneGeometry(WIDE + 0.3, DEEP + 0.3).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#000' }))
     floor.position.y = -1.48
-    this.light.position.y = -0.5
+    this.light.position.set(0.1, -0.1, 0.42)
     this.root.add(shaft, floor, mesh(rim(), solid, false), this.hinge, this.light)
-    const ball = new SphereGeometry(1, 14, 10), slit = new SphereGeometry(1, 8, 6)
-    for (const [x, z, y, size] of [[0.02, -0.24, -0.4, 0.12], [-0.4, -0.38, -0.62, 0.036], [0.44, -0.34, -0.5, 0.042], [0.28, -0.42, -0.85, 0.03]]) {
-      const g = new Group(), eyes = [-1, 1].map(i => {
-        const e = new Mesh(ball, new MeshBasicMaterial({ color: '#ff9f1c', fog: false }))
-        const p = new Mesh(slit, new MeshBasicMaterial({ color: '#120804', fog: false }))
-        p.scale.set(0.22, 0.45, 0.8)
-        p.position.set(0, 0.55, 0.62)
-        p.rotation.x = 0.85
-        e.add(p)
-        e.position.x = i * size * 1.75
-        e.scale.setScalar(size)
-        g.add(e)
-        return e
-      })
-      g.position.set(x, y, z)
-      this.root.add(g)
-      this.pairs.push({ root: g, eyes, x, z, shy: size < 0.05 ? 1 : 0, next: 1 + Math.random() * 3, open: size < 0.05 ? 0 : 1 })
-    }
+    this.root.add(this.deep.root)
     this.sparks = new Points(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(SPARKS * 3).fill(-9), 3)), new PointsMaterial({ map: glow(), size: 0.11, transparent: true, depthWrite: false, blending: AdditiveBlending }))
     this.sparks.frustumCulled = false
     this.sparks.visible = false
@@ -80,21 +62,8 @@ export class CellarView {
     this.hinge.rotation.x = -(this.angle + rattle)
     if (before < 0.9 && this.since >= 0.9) this.burst()
     const mad = this.outcome === 'curse' && this.since < 6, glad = (this.outcome === 'jackpot' || this.outcome === 'blessing') && this.since < 6
-    const look = Math.min(1, Math.hypot(dx, dz)), way = Math.atan2(dx, dz)
-    this.pairs.forEach((p, i) => {
-      p.next -= dt
-      if (p.next < 0) { p.open = p.shy ? (p.open || full ? 0 : 1) : p.open ? 0 : 1; p.next = p.shy ? 2 + Math.random() * 5 : p.open ? 1.5 + Math.random() * 4 : 0.13 }
-      const wide = p.open * (full && !p.shy ? 0.4 : mad ? 0.6 : glad ? 1.25 : 1)
-      p.eyes.forEach((e, k) => {
-        const size = Math.abs(e.position.x) / 1.75
-        e.scale.z += (size * wide - e.scale.z) * Math.min(1, dt * 18)
-        e.visible = e.scale.z > size * 0.06
-        e.rotation.set(Math.cos(way) * look * 0.5, 0, -Math.sin(way) * look * 0.5 + (mad ? (k ? -0.25 : 0.25) : 0))
-        ;(e.material as MeshBasicMaterial).color.set(mad ? '#ff4a2a' : glad ? '#ffe27a' : '#ff9f1c')
-      })
-      p.root.position.x = p.x + Math.sin(t * 0.8 + i * 2) * 0.05
-      p.root.position.z = p.z + Math.cos(t * 0.6 + i) * 0.04
-    })
+    this.deep.root.visible = this.angle + rattle > 0.01
+    if (this.deep.root.visible) this.deep.update(dt, t, dx, dz, { mad, glad, full, near })
     this.light.intensity = Math.min(1, this.angle) * (mad ? 2.4 : 1.3)
     this.fly(dt)
   }

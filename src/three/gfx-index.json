@@ -403,6 +403,10 @@
  },
  "models": [
   "arms",
+  "crew-beasts",
+  "crew-deep",
+  "crew-goblins",
+  "crew-golems",
   "furniture",
   "furniture_bought",
   "furniture_stands",
