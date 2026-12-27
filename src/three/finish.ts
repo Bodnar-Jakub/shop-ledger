@@ -94,7 +94,7 @@ void main() {
   gl_FragColor = vec4(sum / all, 0.0, 1.0);
 }`)
     // Alpha says how much of the light came straight from lamps: open sky does not matter to that part, small shadows do.
-    this.mix = make({ tPicture: { value: this.picture.texture }, tCorners: { value: this.corners.texture }, air: { value: 0.00022 } }, `${DEPTH}
+    this.mix = make({ tPicture: { value: this.picture.texture }, tCorners: { value: this.corners.texture }, air: { value: 0.00016 } }, `${DEPTH}
 uniform sampler2D tPicture; uniform sampler2D tCorners; uniform float air;
 void main() {
   vec4 c = textureLod(tPicture, vUv, 0.0);

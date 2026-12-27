@@ -31,6 +31,9 @@ vec3 getLightProbeGridIrradiance( highp sampler3D sh, vec3 from, vec3 to, vec3 r
 #endif
 `
 
+// A lantern is not blinded by the flame inside it.
+change('lights_pars_begin', ['float distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );', 'float distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.12 );'])
+
 // The way the drawn triangle really faces, for steady shadows on slanted surfaces.
 change('shadowmap_pars_fragment', ['#if NUM_SPOT_LIGHT_COORDS > 0', 'vec3 facet = vec3( 0.0, 1.0, 0.0 );\n#if NUM_SPOT_LIGHT_COORDS > 0'],
   [/(\/\/ Hardware PCF with LinearFilter gives us 4-tap filtering per sample\s+\/\/ Use Vogel disk \+ IGN sampling for better quality\s+)?float texelSize = shadowRadius \/ shadowMapSize\.x;[\s\S]*?shadow \*= 0\.2;/, /* glsl */`
@@ -54,14 +57,10 @@ change('shadowmap_pars_fragment', ['#if NUM_SPOT_LIGHT_COORDS > 0', 'vec3 facet 
 				float part = f0 > 0.0 ? ( f2 * 0.35 + ( f1 - f2 ) * 0.66 + ( f0 - f1 ) * 0.89 ) / f0 : 1.0;
 				wide = clamp( shadowRadius * 0.011 * ( 1.0 - part ) / ( part * lightDistance ), wide, search );
 			}
-			int taps = shadowRadius > 1.5 ? 16 : 5;
-			shadow = 0.0;
-			for ( int i = 0; i < taps; i ++ ) {
-				vec2 o = vogelDiskSample( i, taps, phi ) * wide;
-				vec3 way = bd3D + tangent * o.x + bitangent * o.y, a = abs( way );
-				shadow += texture( shadowMap, vec4( way, depthA + depthB * lightDistance / ( MEET( way ) * 0.997 * max( max( a.x, a.y ), a.z ) ) ) );
-			}
-			shadow /= float( taps );`])
+			// Counts are fixed, since Direct3D cannot compare depths in loops whose length it does not know.
+			#define TAPS( n ) for ( int i = 0; i < n; i ++ ) { vec2 o = vogelDiskSample( i, n, phi ) * wide; vec3 way = bd3D + tangent * o.x + bitangent * o.y, a = abs( way ); lit += texture( shadowMap, vec4( way, depthA + depthB * lightDistance / ( MEET( way ) * 0.997 * max( max( a.x, a.y ), a.z ) ) ) ); }
+			float lit = 0.0;
+			if ( shadowRadius > 1.5 ) { TAPS( 12 ) shadow = lit / 12.0; } else { TAPS( 5 ) shadow = lit / 5.0; }`])
 
 change('lights_fragment_begin',
   ['IncidentLight directLight;', /* glsl */`IncidentLight directLight;
@@ -96,8 +95,8 @@ gl_FragColor = vec4( outgoingLight, diffuseColor.a );
 // AgX rolls bright light off softly and keeps lamps from turning orange. After it a little contrast, colour back in, cool shadows and warm lights.
 change('tonemapping_pars_fragment', ['vec3 CustomToneMapping( vec3 color ) { return color; }', /* glsl */`
 vec3 CustomToneMapping( vec3 color ) {
-  vec3 c = pow( AgXToneMapping( max( color, vec3( 0.0 ) ) ), vec3( 1.0 / 2.2 ) );
-  c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.42 );
+  vec3 c = pow( AgXToneMapping( max( color * vec3( 0.95, 1.0, 1.1 ), vec3( 0.0 ) ) ), vec3( 1.0 / 2.2 ) );
+  c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.55 );
   float l = dot( c, vec3( 0.3, 0.59, 0.11 ) );
   c = mix( vec3( l ), c, 1.16 );
   c *= mix( vec3( 0.95, 0.99, 1.07 ), vec3( 1.01, 1.0, 0.985 ), smoothstep( 0.05, 0.5, l ) );
