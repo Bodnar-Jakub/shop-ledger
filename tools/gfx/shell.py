@@ -172,10 +172,10 @@ def stone(node, O, A, B, N, corners, bulge, depth, tint, mat='rock', fine=None, 
     P = P + H[..., None] * N
     if shape is not None: P = shape(P)
     m = metres(mat); uv = np.stack([q[..., 0], q[..., 1]], -1) / m; uv = (uv[..., ::-1] if rng.random() < 0.5 else uv) + rng.random(2)
-    k = (0.3 + 0.7 * rim ** 1.5) * (1 if LOW else 1 + 0.12 * noise(P + seed, 5, 4, 2)); node.grid(mat, P, uv, np.asarray(tint) * k[..., None], out=N)
+    k = (0.42 + 0.58 * rim ** 1.5) * (1 if LOW else 1 + 0.12 * noise(P + seed, 5, 4, 2)); node.grid(mat, P, uv, np.asarray(tint) * k[..., None], out=N)
 
 GREYS = [(0.95, 1.08, 1.3), (0.8, 0.95, 1.18), (1.0, 1.05, 1.15), (0.72, 0.82, 0.98), (0.95, 0.95, 0.98), (0.85, 0.98, 1.2)]
-def rubble(node, O, A, N, L, H, holes=(), base=0.0, bulge=0.02, high=(0.15, 0.27), long=(0.2, 0.5), light=0.8, B=Y, mortar=(0.5, 0.46, 0.42), moss=0.0, shape=None, joint=0.014, back=True, gable=None):
+def rubble(node, O, A, N, L, H, holes=(), base=0.0, bulge=0.02, high=(0.15, 0.27), long=(0.2, 0.5), light=0.8, B=Y, mortar=(0.5, 0.46, 0.42), moss=0.0, shape=None, joint=0.007, back=True, gable=None):
     """A wall of rough stones in uneven courses: O at its foot, along A, facing N. Holes are (a0, a1, b0, b1)."""
     O, A, B, N = (np.asarray(q, float) for q in (O, A, B, N)); edges = sorted({0.0, H, *(h[3] for h in holes if h[3] < H), *(h[2] for h in holes if h[2] > 0)}); rows = []
     if LOW: high, long = tuple(x * 2 for x in high), tuple(x * 2 for x in long)
@@ -191,11 +191,11 @@ def rubble(node, O, A, N, L, H, holes=(), base=0.0, bulge=0.02, high=(0.15, 0.27
             for i in range(len(cuts) - 1):
                 parts = [(lo, hi)] if LOW or hi - lo < 0.2 or rng.random() > 0.22 else [(lo, (lo + hi) / 2 + rand(-0.02, 0.02)), ((lo + hi) / 2 + 0.0, hi)]
                 for p0, p1 in parts:
-                    a0, a1, w0, w1 = cuts[i] + j, cuts[i + 1] - j, lean[i], lean[i + 1]; t = lambda: rand(-0.012, 0.012)
+                    a0, a1, w0, w1 = cuts[i] + j, cuts[i + 1] - j, lean[i], lean[i + 1]; t = lambda: rand(-0.008, 0.008)
                     c = [(a0 - w0 + abs(t()), p0 + j + t()), (a1 - w1 - abs(t()), p0 + j + t()), (a1 + w1 - abs(t()), p1 - j + t()), (a0 + w0 + abs(t()), p1 - j + t())]; green = moss * step(0.9, 0.0, p0 + base) + moss * 0.25
                     mat = 'moss' if rng.random() < green else 'rock'; tone = np.array(pick(*GREYS)) * light * rand(0.72, 1.12) * (1.0 if mat == 'rock' else 1.1)
                     stone(node, O, A, B, N, c, bulge * rand(0.5, 1.5), 0.03, tone, mat, shape=shape)
-    if back: skin(node, 'lime', O, A, N, L, H, holes, 0.45 if LOW else 0.12, lambda P, a, b: 0.0 if LOW else 0.009 * noise(P, 5, 3, 2), np.array(mortar) * light * 0.62, B=B, shape=shape, gable=gable)
+    if back: skin(node, 'lime', O, A, N, L, H, holes, 0.45 if LOW else 0.12, lambda P, a, b: -0.008 + (0 if LOW else 0.009 * noise(P, 5, 3, 2)), np.array(mortar) * light * 0.62, B=B, shape=shape, gable=gable)
 
 def skin(node, mat, O, A, N, L, H, holes, res, deep, tint, B=Y, near=(), patches=(), shape=None, gable=None):
     """An uneven sheet with holes. `deep(P, a, b)` is how far each point stands out; round `near` (a0, a1, b0, b1) it is darker; `patches` (a, b, ra, rb) have fallen out."""
@@ -293,7 +293,7 @@ def window(node, x, plane, N, light, tilt=0.03, w=0.6, h=1.02, mid=0.32, y=1.95)
                 nn = norm(N + A * rng.normal(0, tilt) + Y * rng.normal(0, tilt)); q = np.array(poly); mid_ = q.mean(0); P = O + q[:, :1] * A + q[:, 1:] * Y; P0 = O + mid_[0] * A + mid_[1] * Y; at = (side * mid + q[:, 0], q[:, 1]); c = np.array([light(side * mid + a, b) for a, b in q]) * rand(0.62, 1.2)
                 fan = np.array([[0, k, k + 1, k + 1] for k in range(1, len(q) - 1)])
                 if np.sum(np.cross(P[1] - P[0], P[2] - P[0]) * N) < 0: fan = fan[:, [0, 2, 1, 1]]
-                node.poly('plain wet=0.9 glow=1', P, np.tile(nn, (len(q), 1)), q / 0.5 + rng.random(2), c, fan)
+                node.poly('plain wet=0.6 glow=1', P, np.tile(nn, (len(q), 1)), q / 0.5 + rng.random(2), c, fan)
         # Lead between them, and iron bars tied across.
         if LOW: continue
         for sg in (-1, 1):
@@ -437,11 +437,11 @@ def cobbles(node, r, size, light=0.9, skip=None, base=0.0, high=0.012):
 def yard():
     """Trodden earth with ruts, stones worked up out of it, a damp hollow, and stepping stones between the doors."""
     n = Node('yard', None); res = 0.6 if LOW else 0.07; puddle = lambda P: np.exp(-np.maximum(((P[..., 0] - 5.3) / 0.75) ** 2 + ((P[..., 2] + 7.5) / 0.42) ** 2 + 0.25 * noise(P, 2, 6, 2), 0) ** 1.5) if not LOW else 0
-    def deep(P, a, b): return 0.012 if LOW else 0.014 + 0.012 * noise(P, 1.1, 3, 3) + 0.006 * noise(P, 7, 5, 2) - 0.012 * puddle(P) + 0.03 * np.exp(-np.minimum(np.minimum(a, 8.0 - a), np.minimum(b, 6 - b)) / 0.14)
-    def tint(P): return np.array([0.36, 0.38, 0.4]) * (np.ones(P.shape) if LOW else (0.95 + 0.3 * noise(P, 0.9, 8, 3))[..., None] * (1 - 0.6 * puddle(P))[..., None])
+    def deep(P, a, b): return 0.012 if LOW else 0.018 + 0.016 * noise(P, 1.1, 3, 3) + 0.011 * noise(P, 6, 5, 2) - 0.02 * sum(np.exp(-((P[..., 0] - x - 0.25 * np.sin(P[..., 2] * 1.1)) / 0.09) ** 2) for x in (5.9, 7.1)) - 0.012 * puddle(P) + 0.03 * np.exp(-np.minimum(np.minimum(a, 8.0 - a), np.minimum(b, 6 - b)) / 0.14)
+    def tint(P): return np.array([0.5, 0.5, 0.5]) * (np.ones(P.shape) if LOW else (0.95 + 0.3 * noise(P, 0.9, 8, 3))[..., None] * (1 - 0.6 * puddle(P))[..., None])
     skin(n, 'dirt', (1, 0, -4), X, Y, 8, 6, [], res, deep, tint, B=-Z)
     for path in ([(1.45, -6.5), (2.2, -6.35), (2.95, -6.1), (3.7, -5.75), (4.45, -5.4), (5.2, -5.1), (5.9, -4.75), (6.55, -4.5)],):
-        for x, z in path: w, d = rand(0.24, 0.33), rand(0.2, 0.27); x += rand(-0.05, 0.05); stone(n, np.zeros(3), X, Z, Y, [(x - w, z - d * rand(0.6, 1)), (x + w * rand(0.6, 1), z - d), (x + w, z + d * rand(0.6, 1)), (x - w * rand(0.6, 1), z + d)], 0.024, 0.03, np.array(pick(*GREYS)) * 0.8, rough=0.006, soft=0.6, flat=0.25)
+        for x, z in path: w, d = rand(0.24, 0.33), rand(0.2, 0.27); x += rand(-0.05, 0.05); stone(n, np.array([0, 0.02, 0]), X, Z, Y, [(x - w, z - d * rand(0.6, 1)), (x + w * rand(0.6, 1), z - d), (x + w, z + d * rand(0.6, 1)), (x - w * rand(0.6, 1), z + d)], 0.024, 0.03, np.array(pick(*GREYS)) * 0.8, rough=0.006, soft=0.6, flat=0.25)
     for i in range(20 if LOW else 170):
         e = rng.random() < 0.6; x, z = (rand(1.2, 8.8), rand(-9.8, -4.2)) if not e else pick((rand(1.2, 1.5), rand(-9.8, -4.3)), (rand(8.4, 8.8), rand(-9.8, -4.3)), (rand(1.2, 8.8), rand(-9.8, -9.4))); w = rand(0.012, 0.05); t = lambda: rand(0.6, 1) * w
         stone(n, np.array([0, 0.012, 0]), X, Z, Y, [(x - t(), z - t()), (x + t(), z - t()), (x + t(), z + t()), (x - t(), z + t())], w * 0.7, 0.01, np.array(pick(*GREYS)) * rand(0.6, 1), fine=np.array([-1, -0.7, 0, 0.7, 1]), soft=0.9, flat=0.6, rough=0.002)

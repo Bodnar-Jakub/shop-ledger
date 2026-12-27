@@ -28,11 +28,11 @@ function outdoors(): { material: MeshStandardMaterial; snow: { value: number } }
     base.call(material, s, r)
     s.uniforms.snow = snow
     s.vertexShader = s.vertexShader.replace('varying vec2 vSurf;', 'varying vec2 vSurf; varying float vUp;').replace('vSurf = surf;', 'vSurf = surf; vUp = normal.y;')
-    s.fragmentShader = s.fragmentShader.replace('varying vec2 vSurf;', 'varying vec2 vSurf; varying float vUp; uniform float snow;').replace('#include <roughnessmap_fragment>', `
+    s.fragmentShader = s.fragmentShader.replace('varying vec2 vSurf;', 'varying vec2 vSurf; varying float vUp; uniform float snow;').replace('float roughnessFactor =', `
 float lies = smoothstep(1.0 - snow * 1.1, 1.35 - snow, vUp * 0.75 + smooth3(vSpot * 1.3) * 0.4 + smooth3(vSpot * 7.0) * 0.12) * step(0.01, snow) * smoothstep(0.1, 0.4, vUp);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.5, 0.63) * (0.9 + 0.2 * smooth3(vSpot * 3.0)), lies);
 bumpAt = mix(bumpAt, vec4(0.5, 0.5, 0.75, 0.0), lies * 0.85);
-#include <roughnessmap_fragment>`)
+float roughnessFactor =`)
   }
   return { material, snow }
 }
@@ -55,7 +55,7 @@ function shafts(): Mesh {
 void main() {
   vec3 to = cameraPosition - vAt; float far = length(to), a = abs(dot(to / far, vN));
   float edge = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x), along = exp(-vUv.y * 2.1) * smoothstep(1.0, 0.6, vUv.y) * smoothstep(0.0, 0.06, vUv.y);
-  gl_FragColor = vec4(vec3(0.24, 0.32, 0.50) * a * edge * along * smoothstep(0.3, 1.6, far) * smoothstep(0.0, 0.3, vAt.y) * 0.022, 1.0);
+  gl_FragColor = vec4(vec3(0.24, 0.32, 0.50) * a * edge * along * smoothstep(0.3, 1.6, far) * smoothstep(0.0, 0.3, vAt.y) * 0.014, 1.0);
 }` }))
   m.renderOrder = 3
   return m

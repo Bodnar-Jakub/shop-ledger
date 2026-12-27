@@ -94,7 +94,7 @@ const sheaf = (x: number, z: number, tall = 1): Part[] => [
 function boxes(season: SeasonId): Part[] {
   const bloom = [['#c9543f', '#e0a23c'], ['#8f6fc0', '#d9d0c0'], ['#d07a96', '#c9543f']], young = [['#e6c84f', '#e8dcc8'], ['#d98aa6', '#e8dcc8'], ['#8f7fd0', '#e6c84f']], full = season === 'spring'
   return [1.2, 4, 6.8].flatMap((x, w): Part[] => {
-    if (season === 'winter') return [[ridge([x - 0.72, FRONT + 0.3], [x + 0.72, FRONT + 0.3], 0.3, 0.09, 1.225, w), SNOW, [0, 0, 0]], [ridge([x - 0.86, FRONT + 0.28], [x + 0.86, FRONT + 0.28], 0.2, 0.05, 1.385, w + 3), SNOW2, [0, 0, 0]], ...icicles(x - 0.68, x + 0.68, 1.04, FRONT + 0.4, 0.17).map(([g, c, at, turn, own]): Part => [g.scale(0.7, 0.45, 0.7), c, [at[0], 1.03 - 0.03, at[2]], turn, own])]
+    if (season === 'winter') return [[ridge([x - 0.72, FRONT + 0.3], [x + 0.72, FRONT + 0.3], 0.3, 0.09, 1.225, w), SNOW, [0, 0, 0]], [ridge([x - 0.86, FRONT + 0.17], [x + 0.86, FRONT + 0.17], 0.14, 0.05, 1.372, w + 3), SNOW2, [0, 0, 0]], ...icicles(x - 0.68, x + 0.68, 1.04, FRONT + 0.4, 0.17).map(([g, c, at, turn, own]): Part => [g.scale(0.7, 0.45, 0.7), c, [at[0], 1.03 - 0.03, at[2]], turn, own])]
     const greens = season === 'autumn' ? DRY : full ? FRESH : GREENS, n = full ? 22 : 15
     return [
       ...Array.from({ length: n }, (_, i): Part[] => {
@@ -148,7 +148,7 @@ function made(season: SeasonId): Record<Where, BufferGeometry> {
     bank(street, [-24, FRONT + 4.95], [30, FRONT + 4.95], 0.6, 0.1, 5); bank(street, [-24, FRONT + 7.3], [30, FRONT + 7.3], 0.7, 0.12, 6)
     for (const [x, z, a, b] of [[-6.4, 9.2, 1.3, 0.6], [2.6, 8.6, 1.1, 0.5], [6.9, 9.9, 1.2, 0.7], [-0.6, 10.6, 0.9, 0.35], [-4, 10.3, 0.7, 0.4], [5.1, 8.5, 0.6, 0.3]]) patch(street, x, z, a, b)
     // The eaves of the shop, clear of the board over the door.
-    street.push([ridge([-6.5, FRONT + 0.12], [9.5, FRONT + 0.12], 0.42, 0.13, 3.19, 2), SNOW, [0, 0, 0]], ...icicles(-6.4, -3.3, 3.12, FRONT + 0.22), ...icicles(-0.7, 9.4, 3.12, FRONT + 0.22))
+    street.push([ridge([-6.5, FRONT + 0.63], [9.5, FRONT + 0.63], 0.3, 0.1, 3.44, 2), SNOW, [0, 0, 0]], ...icicles(-6.4, -4.2, 3.35, FRONT + 0.7), ...icicles(-3.3, 9.4, 3.35, FRONT + 0.7))
     street.push([ridge([3.3, FRONT + 0.31], [4.7, FRONT + 0.31], 0.26, 0.05, 0.47, 1), SNOW, [0, 0, 0]], [ridge([6.4, FRONT + 0.37], [7.2, FRONT + 0.35], 0.26, 0.05, 0.42, 2), SNOW, [0, 0, 0]])
     for (const x of [-6.2, 6.4]) street.push([oval(0.24, 0.035, 0.05, 8), SNOW, [x, 2.65, FRONT + 4.95]])
     for (const [x, z] of BARRELS) if (z < -5 && x > 1) yard.push([oval(0.25, 0.07, 0.25, 10), SNOW, [x, 0.77, z]]); else if (z > FRONT) street.push([oval(0.25, 0.07, 0.25, 10), SNOW, [x, 0.77, z]])
