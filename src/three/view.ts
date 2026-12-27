@@ -21,7 +21,7 @@ import { CellarView } from './cellar'
 import { MarketView } from './market'
 import { NightView } from './night'
 import { GRADE, ScenePass } from './finish'
-import { board, BOARDS, corners, crate, heap, mesh, plain, spot, spotOf, stand, unheap } from './models'
+import { board, BOARDS, corners, crate, heap, mesh, plain, spot, spotOf, stand, standShade, trade, unheap } from './models'
 import { cameraRoom, cameraSide, cameraSpot, colliders, move } from './move'
 import { Person, type Pose } from './people'
 import { HEIGHT, solid } from './mason'
@@ -44,7 +44,6 @@ const LOOKS: Record<Quality, { scale: number; shadows: number; size: number; blo
   high: { scale: 1, shadows: 3, size: 1024, bloom: true, rich: true },
 }
 const WALK = 3, RUN = 5.2
-const crateShape = crate(), shelfShape = stand('plain', false)
 
 interface Crew { person: Person; load: Group; held: string; flag: Sprite; grab: Grab }
 /** A hand going out to take or put down something, for a moment. */
@@ -152,6 +151,7 @@ export class GameView {
     this.season.quality(look.rich)
     this.night.quality(look.rich)
     plain(!look.rich)
+    trade(this.stage.scene)
     if (rougher(!look.rich)) {
       for (const x of this.shelves) if (x) x.key = ''
       for (const x of this.crates.values()) x.key = ''
@@ -311,7 +311,7 @@ export class GameView {
   private unit(id: string): Mesh { return mesh(goods(id), solid) }
   private empty(g: Group): void { for (const o of [...g.children]) if (o instanceof Group) unheap(o); g.clear() }
   /** A crate with what is in it. Shapes are shared between all that look alike. */
-  private box(p: Pile): Group { return heap([[crateShape, spot(0, 0, 0)], ...Array.from({ length: Math.min(p.qty, 9) }, (_, i): [BufferGeometry, Matrix4] => [goods(p.item), spot((i % 3 - 1) * 0.16, 0.22, (Math.floor(i / 3) - 1) * 0.16, i)])], solid) }
+  private box(p: Pile): Group { return heap([[crate(), spot(0, 0, 0)], ...Array.from({ length: Math.min(p.qty, 9) }, (_, i): [BufferGeometry, Matrix4] => [goods(p.item), spot((i % 3 - 1) * 0.16, 0.22, (Math.floor(i / 3) - 1) * 0.16, i)])], solid) }
 
   private goods(s: GameState): void {
     const w = s.world!
@@ -320,9 +320,8 @@ export class GameView {
         const { kind } = w.stands[i], wide = slots.length > 6, across = wide ? 4 : 5, key = `${kind} ${slots.map(p => (p ? `${p.item}${p.qty}` : '')).join()}`
         const old = this.shelves[i]
         if (old?.key === key) return
-        if (old) { for (const o of [...old.root.children]) if (o instanceof Group) unheap(o); else if (o instanceof Mesh) o.geometry.dispose(); old.root.removeFromParent() }
-        const p = SHELVES[i], g = new Group(), shelf = stand(kind, wide), all: [BufferGeometry, Matrix4][] = [], dark = [shelf.clone()]
-        for (const name of ['normal', 'color', 'surf', 'uv', 'layer']) dark[0].deleteAttribute(name)
+        if (old) { for (const o of [...old.root.children]) if (o instanceof Group) unheap(o); else if (o instanceof Mesh && o.material === unseen) o.geometry.dispose(); old.root.removeFromParent() }
+        const p = SHELVES[i], g = new Group(), shelf = stand(kind, wide), all: [BufferGeometry, Matrix4][] = [], dark = [standShade(kind, wide).clone()]
         this.shelves[i] = { key, root: g }
         g.position.set(p.x, 0, p.z)
         g.rotation.y = Math.atan2(p.dx, p.dz)
@@ -510,7 +509,7 @@ export class GameView {
     this.stage.opened(false, false)
     this.bought.show([], 0)
     this.cellar.update(dt, this.time, 1, false, [9, 9])
-    if (!this.bare) { this.bare = true; for (const p of SHELVES) { const m = new Mesh(shelfShape.clone(), solid); m.castShadow = m.receiveShadow = true; m.position.set(p.x, 0, p.z); m.rotation.y = Math.atan2(p.dx, p.dz); this.fixed.add(m) } }
+    if (!this.bare) { this.bare = true; for (const p of SHELVES) { const m = mesh(stand('plain', false), solid); m.castShadow = m.receiveShadow = true; m.position.set(p.x, 0, p.z); m.rotation.y = Math.atan2(p.dx, p.dz); this.fixed.add(m) } }
     this.camera.position.set(4.9 + Math.sin(t) * 0.7, 1.72 + Math.sin(t * 1.7) * 0.06, 5.4)
     this.camera.lookAt(-2.2 + Math.sin(t * 0.8) * 0.5, 1.4, -1.4)
     this.draw(dt)
@@ -522,7 +521,6 @@ export class GameView {
     this.board.visible = s.upgrades.includes('board')
     if (this.papers === s.opportunities.length) return
     this.papers = s.opportunities.length
-    this.board.geometry.dispose()
     this.board.geometry = board(this.papers)
   }
 

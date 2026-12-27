@@ -1,7 +1,7 @@
 import { BoxGeometry, BufferGeometry, type Object3D, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Scene } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { FRONT, type Rect } from '../sim/layout'
-import { surfaces } from './models'
+import { mesh, surfaces } from './models'
 import { beam, ground, pane, plaster, planks, shingles, stones, type Surface } from './textures'
 
 /** Lays walls, floors and roofs, and joins everything still by material, so a whole building takes only a few draws. */
@@ -53,7 +53,7 @@ export function mason(scene: Scene) {
   } }
   const cold = new MeshBasicMaterial({ map: pane(false), color: '#9fb4d8' }), warm = new MeshBasicMaterial({ map: pane(true), color: '#d8c0a0' }), light = beam()
   const face = (m: MeshBasicMaterial, w: number, h: number, x: number, y: number, z: number, turn = 0) => { const q = new Mesh(new PlaneGeometry(w, h), m); q.position.set(x, y, z); q.rotation.y = turn; scene.add(q); return q }
-  const put = (g: BufferGeometry, x: number, z: number, turn = 0) => { const m = add(new Mesh(g, solid)); m.position.set(x, 0, z); m.rotation.y = turn; return m }
+  const put = (g: BufferGeometry, x: number, z: number, turn = 0) => { const m = add(mesh(g, solid)); m.position.set(x, 0, z); m.rotation.y = turn; return m }
   const settle = () => { for (const [l, all] of still) { const m = add(new Mesh(mergeGeometries(all), l.material)); m.castShadow = l !== shared.wood && l !== shared.dirt && l !== shared.cobble; for (const g of all) g.dispose() } }
   /** What is laid from now on is joined apart and put in `to`. */
   const into = (to: Object3D) => { still = new Map(); home = to }
