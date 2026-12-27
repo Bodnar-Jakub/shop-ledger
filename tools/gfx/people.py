@@ -221,11 +221,11 @@ def beard(name, kind, q, e, f, nor, mask, rng):
         n0 += 2 * (segs + 1)
     P = np.concatenate(P); shade_ = 0.62 + 0.38 * ramp(-0.05, 0.0, P[:, 1] - (mouth - 0.03)) if kind != 'moustache' else np.ones(len(P)); return P, unit(np.concatenate(N)), np.concatenate(UV), np.concatenate(TR), np.concatenate(WT), np.repeat(shade_[:, None], 3, 1)
 
-def lighter(node, mat, g, P, N, UV, TR, WT, CO, ratio):
+def lighter(node, mat, g, P, N, UV, TR, WT, CO, ratio, end='@low'):
     """A rough copy for low graphics."""
     me = bpy.data.meshes.new('t'); me.from_pydata([tuple(p) for p in P], [], [tuple(map(int, t)) for t in TR]); o = bpy.data.objects.new('t', me); bpy.context.collection.objects.link(o); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', UV[TR.ravel()].astype('f4').ravel())
     modify(o, 'DECIMATE', ratio=ratio); me = o.data; me.calc_loop_triangles(); co = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); lt = np.array([t.loops for t in me.loop_triangles]); vi = np.empty(len(me.loops), 'i4'); me.loops.foreach_get('vertex_index', vi); uv = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
-    _, near = cKDTree(P).query(co); key = np.round(np.concatenate([vi[:, None], uv * 4096], 1)).astype(int); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); v = vi[first]; g.add(node + '@low', mat, co[v], N[near][v], uv[first], inv.ravel()[lt], WT[near][v], CO[near][v]); bpy.data.objects.remove(o)
+    _, near = cKDTree(P).query(co); key = np.round(np.concatenate([vi[:, None], uv * 4096], 1)).astype(int); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); v = vi[first]; g.add(node + end, mat, co[v], N[near][v], uv[first], inv.ravel()[lt], WT[near][v], CO[near][v]); bpy.data.objects.remove(o)
 
 def shapes():
     start(); g = F.Glb(); fit = dict(bodies={}, faces={}, skins=len(SKINS), locks=len(LOCKS)); base = mh.base(); fc, tx, uv, il = base['faces'], base['tex'], base['uv'], isles(); mask = None; layers = list(LOCKS)
@@ -260,7 +260,7 @@ def shapes():
         for h in hair:
             if h != 'bald': style(h, False)
         for h in UNDER[s]: style(h, True)
-        for b in beards: a = beard(name, b, q, e, f, nor, mask, np.random.default_rng(len(name) + ord(name[2]) * 7 + len(b))); g.add(f'beard/{name}/{b}', 'hair fuzz', *a); lighter(f'beard/{name}/{b}', 'hair fuzz', g, *a, 0.5)
+        for b in beards: a = beard(name, b, q, e, f, nor, mask, np.random.default_rng(len(name) + ord(name[2]) * 7 + len(b))); lighter(f'beard/{name}/{b}', 'hair fuzz', g, *a, 0.5, ''); lighter(f'beard/{name}/{b}', 'hair fuzz', g, *a, 0.22)
         fit['faces'][name] = dict(face=f['face'], skins=skins, hair=hair, beards=beards); print(name, g.tris[f'head/{name}'], {k: v for k, v in g.tris.items() if name in k and 'low' not in k and 'head' not in k})
     for s in SHAPES:
         q, _, f, w = body(s); nor = normals(q, fc); arm = w[:, [B[k] for k in ('foreL', 'handL', 'fingersL')]].sum(1) + 0.75 * w[:, B['upperL']] * (q[:, 1] < f['shY'] - f['upper'] + 0.05); m = (arm[fc] > 0.6).all(1) & (q[fc][:, :, 0] > 0).all(1); vi, ti, tr = corners(fc[m], tx[m]); where = np.zeros(len(uv), int); where[tx[m].ravel()] = np.repeat(il[m], 4)

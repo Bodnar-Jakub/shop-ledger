@@ -273,7 +273,10 @@ export class Person {
     if (act.reach && act.far) {
       const i = P.copy(act.reach) && this.root.worldToLocal(P).divideScalar(s).x > 0 && !act.inspect ? 0 : 1, side = i ? -1 : 1, y = P.y
       stoop = act.far * clamp01((f.shY * 0.66 - y) / (f.shY * 0.36)) * 1.3
-      lean += act.far * 0.14
+      // What is far or high takes a turn of the shoulder and a longer lean.
+      const more = clamp01((Math.hypot(P.x * side - f.shX, y - f.shY, P.z) / arm - 0.5) * 4) * act.far
+      lean += act.far * 0.14 + more * 0.16
+      twist -= side * more * 0.38
       // An arm's length is as far as it goes.
       const h: Hand = [(P.x * side - f.shX) / arm, (y - f.shY) / arm, Math.min(0.5, P.z / arm), 0, 0, 0.2, 0.4]
       for (let n = 0; n < 7; n++) want[i][n] = lerp(want[i][n], h[n], act.far)
