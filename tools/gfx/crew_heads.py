@@ -54,8 +54,8 @@ def make(name):
     c, b, j = k['cheek'], k['brow'], k['jaw']; drop_ = -.034 * j - k['chinlong']
     base = melt(.030, lambda P: SKULL(P / V([w, 1, 1])) * min(1, w), ell((0, -.020, .034), (.074 * w, .072, .066)), mirror(chain([(.062 * w, -.030, -.004), (.050 * w * j ** .4, -.072, .022), (.018, -.088 + k['chinlong'] * -.6, .056)], [.028, .026 * j ** .5, .024])), ell((0, -.092 + drop_ * .35, .066), (.022 * k['chin'] ** .5 + .004, .018 * k['chin'], .020)))
     base = melt(.022, base, mirror(ell((.060 * w, -.022, .068), (.026 * c ** .5, .021 * c ** .5, .024 * c ** .5))))
-    bt = k['browtilt']; ridge_ = mirror(chain([(.008, ey + .031 - bt * .02, ez + .026), (ex, ey + .040, ez + .021 + .003 * b), (ex + .036, ey + .029 + bt * .03, ez - .008)], [.0085 * b, .0115 * b, .008 * b]))
-    base = melt(.016, base, ridge_)
+    bt = k['browtilt']; ridge_ = mirror(chain([(.008, ey + .031 - bt * .02, ez + .026), (ex, ey + .040, ez + .021 + .003 * b), (ex + .031, ey + .030 + bt * .03, ez - .006), (ex + .044, ey + .016, ez - .034)], [.0085 * b, .0115 * b, .0085 * b, .004]))
+    base = melt(.024, base, ridge_)
     hollow = mirror(ell((ex, ey, ez + .010), (er * 1.24, er * 1.13, er * 1.2))); base = cut(base, hollow, .012)
     nose = melt(.010, chain(pts, np.array(rad) * ns), mirror(ell((wx, wy, wz), (wr, wr * .9, wr * 1.15)))); base = melt(.013, base, nose)
     base = cut(base, mirror(ell((wx * .72, wy - wr * .55, wz + wr * .55), (wr * .42, wr * .5, wr * .62), rot(.5, .3, 0))), .003)

@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, type Material, MeshStandardMaterial } from 'three'
+import { BufferAttribute, BufferGeometry, Color, type MeshStandardMaterial } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Body } from '../sim/helpers'
 import { layerOf, type Piece, pieces } from './gfx'
@@ -33,6 +33,8 @@ function ready(p: Piece): BufferGeometry {
   g.setAttribute('dye', fill(DYES.map(d => Number(opt.dye === d))))
   return g
 }
+/** One solid node by itself, ready for `surfaces`. */
+export const plainly = (file: string, node: string): BufferGeometry => joined(file, [[node, [0, 0, 0]]])
 const moved = new Map<string, BufferGeometry>()
 /** The solid pieces of some nodes as one shape, each node shifted to where it belongs on this build. */
 function joined(file: string, parts: [node: string, at: [number, number, number]][]): BufferGeometry {
@@ -118,4 +120,10 @@ function limb(shape: string, b: Omit<Shape, 'face'>, wrist: number, barefoot: bo
   if (!g) limbsOf.set(key, (g = mergeGeometries([[1, 'L'], [-1, 'R']].flatMap(([i, s]) => [placed('crew-goblins', `hand${s}`, [+i * b.shX, wrist, 0]), ...(barefoot ? [placed('crew-goblins', `foot${s}`, [+i * b.hipX, b.ankle, 0])] : [])]))))
   return g
 }
-export type { Material, Body }
+
+/** The same measures as in tools/gfx/crew_golems.py: a porter with a frame on its back, a sooty smith with a fire in its chest, and a taller guardian in steel. */
+export function golem(look: number, body: Body): Look {
+  const smith = body === 'smith', guard = body === 'guardian', up = guard ? 0.14 : 0, stones = smith ? ['#5a5450', '#53545d', '#5d5046'] : guard ? ['#a3a5aa', '#aaa392', '#98a3a8'] : ['#8c8576', '#82868a', '#94836a']
+  const frame: Frame = { hipX: 0.19, hipY: 0.76 + up, thigh: 0.33 + up / 2, shin: 0.31 + up / 2, ankle: 0.12, spineY: 0.94 + up, chestY: 1.06 + up, shX: guard ? 0.47 : smith ? 0.54 : 0.55, shY: 1.57 + up, upper: 0.4, fore: 0.42, neckY: 1.68 + up, headY: 1.72 + up, faceY: 1.86 + up, face: { eyeX: 0.095, eyeY: 1.895 + up, eyeZ: 0.2, mouthY: 1.775 + up, mouthZ: 0.2, browY: 1.94 + up } }
+  return { parts: [], skins: [{ geometry: joined('crew-golems', [[body, [0, 0, 0]]]), material: dyed(stones[look % 3], '#ffffff', '#ffffff') }], frame, scale: 1, palm: smith ? 0.17 : 0.13, front: smith ? 0.33 : guard ? 0.31 : 0.32 }
+}

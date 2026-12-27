@@ -1,4 +1,4 @@
-import { Color, type ColorRepresentation, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, Texture } from 'three'
+import { Color, type ColorRepresentation, MeshPhysicalMaterial, MeshStandardMaterial, Texture } from 'three'
 import { picture } from './gfx'
 
 // Materials for what is alive: skin with light in it, eyes, and fur. Each one is shared by everything that looks alike.
@@ -41,8 +41,9 @@ export function eye(iris: ColorRepresentation, { slit = 0, white = '#d9cfb4', gl
     const m = new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.03, vertexColors: true, envMapIntensity: 1.4 })
     m.defines = { ...m.defines, USE_UV: '' }
     m.userData.wide = { value: 0.36 }
+    m.userData.iris = { value: new Color(iris) }
     m.onBeforeCompile = s => {
-      s.uniforms.iris = { value: new Color(iris) }; s.uniforms.white = { value: new Color(white) }; s.uniforms.slit = { value: slit }; s.uniforms.glow = { value: glow }; s.uniforms.wide = m.userData.wide
+      s.uniforms.iris = m.userData.iris; s.uniforms.white = { value: new Color(white) }; s.uniforms.slit = { value: slit }; s.uniforms.glow = { value: glow }; s.uniforms.wide = m.userData.wide
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
 uniform vec3 iris; uniform vec3 white; uniform float slit; uniform float glow; uniform float wide; float lit = 0.0;
@@ -52,8 +53,6 @@ float en(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 {
   vec2 q = vUv; float r = length(q), a = atan(q.y, q.x);
   if (vColor.r < 0.5) {
-    // Looking into it from the side, the coloured ring lies deeper than the clear front.
-    vec3 look = normalize(vViewPosition); q += look.xy * -0.0; r = length(q);
     float hole = wide * mix(1.0, 0.62, slit), pupil = slit > 0.5 ? length(vec2(q.x / (hole * 0.42), q.y / 0.78)) : r / hole;
     float hair = en(vec2(a * 14.0, r * 2.2)) * 0.6 + en(vec2(a * 38.0 + 9.0, r * 4.0)) * 0.4;
     vec3 c = iris * mix(0.45, 1.55, hair) * mix(1.35, 0.55, smoothstep(0.35, 0.95, r));
@@ -76,4 +75,3 @@ float en(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return m
   })
 }
-export const twoSided = DoubleSide
