@@ -1,7 +1,7 @@
 import { Bone, type BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, type Material, Matrix4, MeshStandardMaterial, Object3D, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three'
 import type { Point, Rect } from '../sim/layout'
 import JOINTS from './beasts.json'
-import { dyed, joined, nodes } from './crew'
+import { cast, dyed, joined, nodes, SHADE } from './crew'
 import { matOf } from './gfx'
 import { eye } from './hides'
 import { barrel, box, build, detail, oval, type Part, ring, tube, turned } from './models'
@@ -29,7 +29,7 @@ class Frame {
     const m = new SkinnedMesh(g, material)
     m.bind(this.skeleton, STANDS)
     m.boundingSphere = this.round
-    m.castShadow = shadow; m.receiveShadow = true
+    m.castShadow = shadow; m.receiveShadow = !shadow
     this.root.add(m)
     return m
   }
@@ -101,7 +101,8 @@ export class Beast {
     this.wag = kind === 'cat' ? 0.3 : 1
     this.clock = Object.keys(GAITS).indexOf(kind) * 3.7
     this.frame = new Frame(this.root, JOINTS[file] as unknown as Joints, round(small ? 0.45 : 1))
-    this.frame.wear(joined('crew-beasts', small ? [[`${file}/body`, [0, 0, 0]], [coat[0], [0, 0, 0]]] : [[`${file}/body`, [0, 0, 0]]]), material)
+    this.frame.wear(joined('crew-beasts', small ? [[`${file}/body`, [0, 0, 0]], [coat[0], [0, 0, 0]]] : [[`${file}/body`, [0, 0, 0]]]), material, false)
+    this.frame.wear(cast('crew-beasts', small ? [[`${file}/body`, [0, 0, 0]], [coat[0], [0, 0, 0]]] : [[`${file}/body`, [0, 0, 0]]]), SHADE)
     this.frame.wear(nodes('crew-beasts', `${file}/eyes`)[0].geometry, kind === 'cat' ? eye('#b9c23c', { slit: 1, white: '#5a5a30', glow: 0.25 }) : eye(kind === 'pony' ? '#2a1710' : '#5a3216', { white: '#3a2a20' }), false)
     const h = hairs(...coat)
     this.hair = this.frame.wear(h.geometry, h.material, false)
@@ -176,7 +177,8 @@ export class Hen {
   constructor(private readonly n: number, private readonly patch: Rect, _material?: Material) {
     const [coat, back] = HENS[n % 4]
     this.frame = new Frame(this.root, JOINTS.hen as unknown as Joints, round(0.3))
-    this.frame.wear(joined('crew-beasts', [['hen/body', [0, 0, 0]]]), dyed(coat, back, back))
+    this.frame.wear(joined('crew-beasts', [['hen/body', [0, 0, 0]]]), dyed(coat, back, back), false)
+    this.frame.wear(cast('crew-beasts', [['hen/body', [0, 0, 0]]]), SHADE)
     this.frame.wear(nodes('crew-beasts', 'hen/eyes')[0].geometry, eye('#c8741c', { white: '#8a3a20' }), false)
     this.clock = n * 1.7
     this.to = this.spot()

@@ -13,6 +13,7 @@ export const baked = (name: string): [Texture, Texture, Texture] => (typeof docu
 export function skin(name: string, tint: ColorRepresentation, { wet = 0, blood = '#ff5a30', deep = 0.5 }: { wet?: number; blood?: string; deep?: number } = {}): MeshPhysicalMaterial {
   return once(`skin ${name} ${new Color(tint).getHexString()} ${wet} ${blood} ${deep}`, () => {
     const [map, normalMap, more] = baked(name), m = new MeshPhysicalMaterial({ map, normalMap, roughnessMap: more, color: tint, roughness: 1, vertexColors: true, specularIntensity: 0.7, clearcoat: wet, clearcoatRoughness: 0.18 })
+    m.userData.bright = true
     m.onBeforeCompile = s => {
       s.uniforms.blood = { value: new Color(blood) }
       s.uniforms.deep = { value: deep }
@@ -40,6 +41,7 @@ export function eye(iris: ColorRepresentation, { slit = 0, white = '#d9cfb4', gl
   return once(`eye ${new Color(iris).getHexString()} ${slit} ${white} ${glow}`, () => {
     const m = new MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.03, vertexColors: true, envMapIntensity: 1.4 })
     m.defines = { ...m.defines, USE_UV: '' }
+    m.userData.bright = true
     m.userData.wide = { value: 0.36 }
     m.userData.iris = { value: new Color(iris) }
     m.onBeforeCompile = s => {

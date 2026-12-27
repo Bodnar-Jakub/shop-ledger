@@ -340,6 +340,7 @@ def write(name, parts):
         acc.append(d); return len(acc) - 1
     for node, mat, m in parts:
         if m.n is None: m.normals()
+        if mat == 'eye': m = copy(m, f=m.f[:, ::-1].copy(), n=-m.n, uv2=getattr(m, 'uv2', None))  # Eyes are turned from the front backwards, which leaves them inside out.
         at = {'POSITION': put(V(m.v), 'VEC3', 5126), 'NORMAL': put(np.round(m.n * 32767).astype(np.int16), 'VEC3', 5122, True)}; acc[at['POSITION']].update(min=m.v.min(0).tolist(), max=m.v.max(0).tolist())
         if m.uv is not None: at['TEXCOORD_0'] = put(V(m.uv), 'VEC2', 5126)
         if getattr(m, 'uv2', None) is not None: at['TEXCOORD_1'] = put(V(m.uv2), 'VEC2', 5126)

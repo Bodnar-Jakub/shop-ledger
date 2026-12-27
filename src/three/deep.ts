@@ -22,7 +22,7 @@ export class Deep {
   private yaw = 0
   private tip = 0
   constructor() {
-    const hide = this.living(skin('deep', '#cfc4cc', { wet: 1, blood: '#ff3b24', deep: 0.35 })), take = (n: string) => nodes('crew-deep', n)[0].geometry
+    const hide = this.living(skin('deep', '#8d868e', { wet: 1, blood: '#ff3b24', deep: 0.35 })), take = (n: string) => nodes('crew-deep', n)[0].geometry
     this.clear = eye('#ff9f1c', { slit: 1, white: '#a8894e', glow: 0.75 })
     const add = (m: Mesh, on: Group) => { m.receiveShadow = true; on.add(m); return m }
     add(new Mesh(take('body'), hide), this.bulk)
@@ -69,7 +69,7 @@ else transformed += normal * (sin(time * 0.9 + position.y * 5.0 + position.x * 3
     this.pairs.forEach((p, i) => {
       p.next -= dt
       if (p.next < 0) { p.open = p.shy ? !(p.open || full) : !p.open; p.next = p.shy ? 2 + Math.random() * 5 : p.open ? 2 + Math.random() * 4.5 : 0.16 }
-      const want = p.open ? (full && !p.shy ? 0.4 : mad ? 0.62 : glad ? 1.2 : 0.9) : 0
+      const want = p.open ? (full && !p.shy ? 0.62 : mad ? 0.66 : glad ? 1.2 : 0.9) : 0
       p.eyes.forEach((e, k) => {
         e.open += (want - e.open) * slow(want < e.open ? 22 : 7)
         // Lids meet a little below the middle, and slant when it is cross.

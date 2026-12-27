@@ -232,7 +232,7 @@ def hats():
     # Somebody's old cooking pot, dented, with its handle sticking up behind.
     a, R = V([0, .062, -.010]), rot(-.16, 0, .07); prof = [(.119, 0), (.124, .004), (.119, .010), (.122, .060), (.112, .098), (.086, .112), (.001, .116)]
     def pot(P):
-        q = V((P - a) @ R); r = np.hypot(q[:, 0], q[:, 2] / 1.06); o = np.maximum(r - np.interp(q[:, 1], [0, .06, .09, .105, .115], [.119, .123, .115, .098, .07]).astype(f32), q[:, 1] - .112); d = both(lambda _: o, lambda _: -q[:, 1])(P); d = np.maximum(d, -(np.maximum(r - np.interp(q[:, 1], [0, .06, .10], [.115, .119, .095]).astype(f32), q[:, 1] - .108))); return d + .006 * near(q, (.09, .07, .07), .035) + .004 * near(q, (-.08, .05, .085), .03) + .0008 * noise(q, 40, 3)
+        q = V((P - a) @ R); r = np.hypot(q[:, 0], q[:, 2] / 1.06) + .006 * near(q, (.09, .07, .07), .035) + .004 * near(q, (-.08, .05, .085), .03); o = np.maximum(r - np.interp(q[:, 1], [0, .06, .09, .105, .115], [.119, .123, .115, .098, .07]).astype(f32), q[:, 1] - .112); d = both(lambda _: o, lambda _: -q[:, 1])(P); d = np.maximum(d, -(np.maximum(r - np.interp(q[:, 1], [0, .06, .10], [.1125, .1165, .0925]).astype(f32), q[:, 1] - .1065))); return d + .0008 * noise(q, 40, 3)
     rim = moved(ring((0, .002, 0), .1195, .0042), a, R); rim = lambda P, r=rim: r(P * V([1, 1, .97])); hnd = moved(chain([(0, .040, -.120), (0, .046, -.165), (0, .060, -.225), (0, .062, -.262)], [.0095, .0065, .0070, .0095]), a, R); rv = moved(union(*[ell((x, .040, -.128), .0052) for x in (-.013, .013)]), a, R)
     piece('pot', ('copper polish=0.5', solid(union(pot, rim), lo, hi, .0032, 3600), lambda P: V([.80, .74, .70])[None] * (1 - .55 * ramp(.1, .55, fbm(P, 16, 5, 3)) - .25 * ramp(.13, .18, P[:, 1]))[:, None]), ('iron', solid(union(hnd, rv), (-.05, .03, -.32), (.05, .22, -.1), .003, 700), None))
     # A straw hat that has seen some rain.
@@ -289,11 +289,11 @@ def gather():
         d = pickle.load(open(p, 'rb'))
         for lod, m in d['skin'].items(): parts.append((f'face_{n}{lod}', f'skin face_{n}', m))
         parts.append((f'eyes_{n}', 'eye', d['eyes'])); t = d['teeth']; t.col = t.col * dyed('bone', '#d9c79a'); h = d['hair']; group(f'bits_{n}', [('bone polish=0.6', t), ('fur dye=h', copy(h, col=h.col * dyed('fur')))])
-    for n, all_ in pickle.load(open(os.path.join(KEEP, 'hats.pkl'), 'rb')).items(): both_ways(n, all_, .25 if n[:3] == 'hat' else .35, .6 if n[:3] == 'hat' else .7)
+    for n, all_ in pickle.load(open(os.path.join(KEEP, 'hats.pkl'), 'rb')).items(): both_ways(n, all_, .45 if n[:3] == 'hat' else .35, 1. if n[:3] == 'hat' else .7)
     for bn in BUILDS:
         for t in ('smith', 'porter', 'clerk', 'tinker'):
             p = os.path.join(KEEP, f'dress_{bn}_{t}.pkl')
-            if os.path.exists(p): both_ways(f'dress_{bn}_{t}', pickle.load(open(p, 'rb')), .15, .5)
+            if os.path.exists(p): both_ways(f'dress_{bn}_{t}', pickle.load(open(p, 'rb')), .2, .75)
     write('crew-goblins', parts)
 if __name__ == '__main__':
     a = sys.argv[1:]

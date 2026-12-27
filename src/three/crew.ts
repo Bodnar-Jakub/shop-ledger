@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, type MeshStandardMaterial } from 'three'
+import { BufferAttribute, BufferGeometry, Color, type Material, MeshBasicMaterial, type MeshStandardMaterial } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Body } from '../sim/helpers'
 import { layerOf, type Piece, pieces } from './gfx'
@@ -17,10 +17,10 @@ const one = <T>(list: readonly T[], x: number): T => list[Math.floor(x * list.le
 type Skins = NonNullable<Look['skins']>
 /** All pieces of a model file by node, the way the game asks for them. */
 const files = new Map<string, Map<string, Piece[]>>()
-export function nodes(file: string, name: string): Piece[] {
+export function nodes(file: string, name: string, low = detail.rough): Piece[] {
   let by = files.get(file)
   if (!by) { files.set(file, (by = new Map())); for (const p of pieces(file)) { const l = by.get(p.node); if (l) l.push(p); else by.set(p.node, [p]) } }
-  return (detail.rough && by.get(name + '@low')) || by.get(name) || (() => { throw new Error(`No ${name} in ${file}`) })()
+  return (low && by.get(name + '@low')) || by.get(name) || (() => { throw new Error(`No ${name} in ${file}`) })()
 }
 const DYES = ['a', 'b', 'h']
 /** Gives shapes what `surfaces` needs, and says which of three dyes colours each point. They must stay shared, so each is made ready once. */
@@ -59,13 +59,24 @@ function placed(file: string, node: string, at: [number, number, number]): Buffe
   return g
 }
 
+/** Never seen, only its shadow is. Every lamp draws its shadows anew, so they are cast by one rough shape in place of all the fine ones. */
+export const SHADE = new MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+const bright = <M extends Material>(m: M): M => { m.userData.bright = true; return m }
+const casts = new Map<string, BufferGeometry>()
+export function cast(file: string, parts: [node: string, at: [number, number, number]][]): BufferGeometry {
+  const key = `${file} ${parts.map(p => p.join()).join(' ')}`
+  let g = casts.get(key)
+  if (!g) casts.set(key, (g = mergeGeometries(parts.flatMap(([n, at]) => nodes(file, n, true).map(p => { const s = shifted(p.geometry, at), o = new BufferGeometry(); for (const a of ['position', 'normal', 'skinIndex', 'skinWeight']) o.setAttribute(a, s.getAttribute(a)); return o.setIndex(s.index) })))))
+  return g
+}
+
 const cloths = new Map<string, MeshStandardMaterial>()
 /** `surfaces` with three dyes. */
 export function dyed(a: string, b: string, h: string): MeshStandardMaterial {
   const key = [a, b, h].join()
   let m = cloths.get(key)
   if (m) return m
-  cloths.set(key, (m = surfaces(0.08)))
+  cloths.set(key, (m = bright(surfaces(0.08))))
   const before = m.onBeforeCompile.bind(m)
   m.onBeforeCompile = (s, r) => {
     before(s, r)
@@ -107,9 +118,11 @@ export function goblin(look: number): Look {
   const head: [number, number, number] = [0, b.faceY, FORE], hat = look % 3 ? one(HATS[trade], r(3)) : '', hide = one(HIDES, r(4)), cloth = dyed(one(MAIN, r(5)), one(SECOND, r(6)), who === 'elder' ? one(['#a8a090', '#cfc8ba'], r(7)) : one(HAIR, r(7)))
   const wear: [string, [number, number, number]][] = [[`dress_${shape}_${trade}`, [0, 0, 0]], [`bits_${who}`, head], ...(hat ? [[`hat_${hat}`, head], ...(hat === 'hood' ? [] : [[who === 'lass' ? 'hair_bob' : 'hair_under', head]])] : [[`hair_${one(CUTS[who], r(8))}`, head]]) as [string, [number, number, number]][]]
   const wrist = b.shY - b.upper - b.fore, limbs = skin('goblin_limbs', hide), barefoot = trade === 'porter' || trade === 'clerk'
+  const feet: typeof wear = barefoot ? [['footL', [b.hipX, b.ankle, 0]], ['footR', [-b.hipX, b.ankle, 0]]] : []
   const skins: Skins = [
     { geometry: joined(F, wear), material: cloth }, { geometry: placed(F, `face_${who}`, head), material: skin(`face_${who}`, hide) }, { geometry: placed(F, `eyes_${who}`, head), material: eye(one(IRIS, r(9))) },
     { geometry: limb(shape, b, wrist, barefoot), material: limbs },
+    { geometry: cast(F, [...wear.filter(w => !/^(bits|hair)/.test(w[0])), [`face_${who}`, head], ['handL', [b.shX, wrist, 0]], ['handR', [-b.shX, wrist, 0]], ...feet]), material: SHADE },
   ]
   return { parts: [], skins, frame: { ...b, face: face(b.faceY, f.eye, f.mouth) }, scale: 0.95 + r(13) * 0.09, palm: 0.02, front: b.front }
 }
@@ -125,5 +138,5 @@ function limb(shape: string, b: Omit<Shape, 'face'>, wrist: number, barefoot: bo
 export function golem(look: number, body: Body): Look {
   const smith = body === 'smith', guard = body === 'guardian', up = guard ? 0.14 : 0, stones = smith ? ['#5a5450', '#53545d', '#5d5046'] : guard ? ['#a3a5aa', '#aaa392', '#98a3a8'] : ['#8c8576', '#82868a', '#94836a']
   const frame: Frame = { hipX: 0.19, hipY: 0.76 + up, thigh: 0.33 + up / 2, shin: 0.31 + up / 2, ankle: 0.12, spineY: 0.94 + up, chestY: 1.06 + up, shX: guard ? 0.47 : smith ? 0.54 : 0.55, shY: 1.57 + up, upper: 0.4, fore: 0.42, neckY: 1.68 + up, headY: 1.72 + up, faceY: 1.86 + up, face: { eyeX: 0.095, eyeY: 1.895 + up, eyeZ: 0.2, mouthY: 1.775 + up, mouthZ: 0.2, browY: 1.94 + up } }
-  return { parts: [], skins: [{ geometry: joined('crew-golems', [[body, [0, 0, 0]]]), material: dyed(stones[look % 3], '#ffffff', '#ffffff') }], frame, scale: 1, palm: smith ? 0.17 : 0.13, front: smith ? 0.33 : guard ? 0.31 : 0.32 }
+  return { parts: [], skins: [{ geometry: joined('crew-golems', [[body, [0, 0, 0]]]), material: dyed(stones[look % 3], '#ffffff', '#ffffff') }, { geometry: cast('crew-golems', [[body, [0, 0, 0]]]), material: SHADE }], frame, scale: 1, palm: smith ? 0.17 : 0.13, front: smith ? 0.33 : guard ? 0.31 : 0.32 }
 }

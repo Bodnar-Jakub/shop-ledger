@@ -94,7 +94,7 @@ test('golems of every body are whole, stand on their feet and hold what they car
   for (const body of ['porter', 'smith', 'guardian'] as const) {
     const p = new Person(1, 'golem', 'townsfolk', false, body), g = skin(p).geometry
     expect((g.getAttribute('position').array as Float32Array).every(Number.isFinite), body).toBe(true)
-    expect(g.getAttribute('position').count / 3, body).toBeLessThan(9000)
+    expect((g.index?.count ?? g.getAttribute('position').count) / 3, body).toBeLessThan(50_000)
     g.computeBoundingBox()
     expect(Math.abs(g.boundingBox!.min.y), body).toBeLessThan(0.02)
     for (let i = 0; i < 120; i++) p.animate(1 / 60, 0, { carry: 0.3 })

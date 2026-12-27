@@ -123,6 +123,7 @@ export class Rig {
     m.boundingSphere = new Sphere(new Vector3(0, 1, 0), 1.7)
     g.boundingSphere = m.boundingSphere
     m.castShadow = m.receiveShadow = true
+    if (!Array.isArray(material) && material.userData.bright) m.castShadow = false
     return m
   }
 }
