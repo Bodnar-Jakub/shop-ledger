@@ -151,6 +151,7 @@ export class GameView {
     this.street.quality(look.rich)
     this.season.quality(look.rich)
     this.night.quality(look.rich)
+    this.market.quality(look.rich)
     plain(!look.rich)
     if (rougher(!look.rich)) {
       for (const x of this.shelves) if (x) x.key = ''
