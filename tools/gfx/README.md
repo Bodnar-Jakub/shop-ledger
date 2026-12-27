@@ -1,6 +1,6 @@
 # How the game gets its looks
 
-- `public/gfx/mat`: 43 scanned surfaces, made by `materials.py`. In the game they sit in one set of layered pictures, so everything can share one material.
+- `public/gfx/mat`: 45 scanned surfaces, made by `materials.py`. In the game they sit in one set of layered pictures, so everything can share one material.
 - `public/gfx/models/*.glb`: shapes, made by Python scripts here with Blender (`pip install bpy`) and `kit.py`. No pictures inside: a Blender material is only the name of a surface ("oak", "steel polish=0.5", "ceramic wet=0.6", "wax glow=2", "glass"). Vertex colour multiplies it (dirt, wear, dye, shade in corners).
 - `node tools/gfx/index.mjs` after adding or removing files. Commit script and output together.
 - In the game: `model('furniture', 'counter')` gives one geometry from node "counter" and all "counter/…"; draw it with `mesh(g, material)`, or many alike with `heap([[g, spot(x, y, z, turn)]], material)`. Low graphics may use "counter@low". Shapes from `model` are shared: never dispose or change them, clone first.

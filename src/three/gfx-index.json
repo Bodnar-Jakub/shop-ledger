@@ -152,6 +152,14 @@
     0.0054
    ]
   },
+  "lime": {
+   "metres": 2.4,
+   "mean": [
+    0.4421,
+    0.3518,
+    0.2293
+   ]
+  },
   "linen": {
    "metres": 0.3,
    "mean": [
@@ -296,6 +304,14 @@
     0.1655
    ]
   },
+  "timber": {
+   "metres": 1,
+   "mean": [
+    0.2653,
+    0.1769,
+    0.104
+   ]
+  },
   "velvet": {
    "metres": 0.4,
    "mean": [
@@ -349,6 +365,8 @@
   "furniture",
   "furniture_bought",
   "furniture_stands",
+  "shell",
+  "shell_low",
   "wares"
  ]
 }
