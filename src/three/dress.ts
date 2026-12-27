@@ -5,7 +5,7 @@ import { type Frame, lerp } from './rig'
 import { dice, type Look } from './looks'
 import { outfit, shape, type Worn } from './wardrobe'
 
-const HAIR = ['#2b1c13', '#4a2e1a', '#7a5230', '#5a4630', '#6e3018', '#a88350', '#17120f', '#8f7a5a', '#3a241a', '#5f3d24'], GREY = ['#8a867e', '#b5afa3', '#6f6b65']
+const HAIR = ['#2b1c13', '#4a2e1a', '#7a5230', '#5a4630', '#6e3018', '#8f6d3e', '#17120f', '#76623f', '#3a241a', '#5f3d24'], GREY = ['#7b776f', '#969085', '#625e58']
 const FACES = Object.keys(fit.faces) as (keyof typeof fit.faces)[]
 /** Irises in the picture: brown, dark brown, blue, grey, green, hazel, deep blue, sea green. */
 const PALE = [0, 2, 3, 4, 5, 7, 1], DARK = [1, 1, 0, 5]
@@ -29,7 +29,7 @@ function clothes(kind: 'customer' | 'keeper' | 'hero', trade: ClassId, soft: boo
     return { wear, hat: on, hair: on !== '' && on !== 'circlet', dyes: [c.cloth, c.trim, c.hose, c.belt, c.boot, c.over, c.cloak, c.hat], long }
   }
   const high = ['legs', 'boots', 'belt'], low = ['legs', 'shoes', 'belt'], gown = ['shoes', 'belt']
-  if (kind === 'keeper') return make(['rolled', 'short', ...high, 'apron'], '', { cloth: '#8c332c', trim: '#8c332c', hose: '#3a3029', belt: '#3a2417', boot: '#4a3020', over: '#c9b98f' })
+  if (kind === 'keeper') return make(['rolled', 'short', ...high, 'apron'], '', { cloth: '#6c2b27', trim: '#c9bd9f', hose: '#3a3029', belt: '#3a2417', boot: '#4a3020', over: '#b5a67f' })
   if (kind === 'hero') { const red = ['#7e2626', '#2a4a6b', '#3b5f3a'][look % 3]; return make(['tunic', 'short', 'legs', 'shoes', 'belt', 'armour', 'cloak', 'greatsword'], look % 3 === 1 ? '' : 'helm', { cloth: red, trim: '#c9a55a', cloak: red, hose: '#2c2b2e', boot: '#33241a' }) }
   // The crier, who wears the town's colours.
   if (look === CRIER && trade === 'townsfolk') return make(['tunic', 'mid', ...high, 'chain', 'halfcloak'], 'feathercap', { cloth: '#7c2a26', trim: '#c49a45', cloak: '#2b3a5a', hat: '#2b3a5a', hose: '#2e2a30', over: '#c49a45' })
@@ -60,8 +60,8 @@ export function human(look: number, kind: 'customer' | 'keeper' | 'hero', trade:
   const build = keeper ? '0' : stout ? '2' : kind === 'hero' || (/fighter|artisan/.test(trade) && r(50) < 0.6) || r(50) < 0.25 ? '1' : '0', body = `${sex}${build}` as 'm0', frame = { ...fit.bodies[body], face: face.face } as Frame
   const o = clothes(kind, trade, soft, look, one, r), hood = o.wear.includes('hoodup')
   const hair = keeper ? '#3a2417' : old ? one(GREY, 6) : dark ? one(['#17120f', '#1e1612'], 6) : one(HAIR, 6), tone = 0.92 + r(5) * 0.13, skin = one(face.skins, 45)
-  const styles = (face.hair as string[]).filter(h => soft || h !== 'bangs'), under = soft ? ['long01', 'bun'] : ['short02', 'long01'], flat = o.hair || hood
-  const style = keeper ? 'short02' : flat ? (styles.includes('bald') && r(22) < 0.4 ? 'bald' : hood || o.hat === 'coif' || o.hat === 'kerchief' ? under[soft ? 1 : 0] : under[r(22) < 0.7 ? 0 : 1]) + '/hat' : one(styles, 22)
+  const styles = (face.hair as string[]).filter(h => (soft || h !== 'bangs') && !(o.wear.some(w => /cloak|hood|scarf|backpack|quiver|greatsword|fur/.test(w)) && /long01|ponytail|braid|double|french/.test(h))), behind = o.wear.some(w => /cloak|hood|scarf|backpack|quiver|greatsword|fur|collar/.test(w)), under = soft ? [behind ? 'bun' : 'long01', 'bun'] : ['short02', behind ? 'short02' : 'long01'], flat = o.hair || hood
+  const style = keeper ? 'short02' : flat ? (styles.includes('bald') && r(22) < 0.4 ? 'bald' : hood || o.hat === 'coif' || o.hat === 'kerchief' ? under[soft ? 1 : 0] : under[r(22) < 0.7 ? 0 : 1]) + '/hat' : styles.length ? one(styles, 22) : under[1]
   const beard = keeper ? 'full' : (face.beards as string[]).length && r(19) < 0.6 ? one(face.beards as string[], 24) : ''
   const dress = (low: boolean): Worn[] => [
     shape('people', `head/${id}`, low), shape('people', `eyes/${id}`, low), outfit('people', [`fuzz/${id}`, `hair/${id}/${style}`, ...(beard ? [`beard/${id}/${beard}`] : [])], low), shape('people', `hands/${body}`, low),

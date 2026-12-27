@@ -9,7 +9,7 @@ import { BONES } from '../src/three/rig'
 
 const skins = (p: Person) => { const all: SkinnedMesh[] = []; p.root.traverse(o => { if (o instanceof SkinnedMesh) all.push(o) }); return all }
 const skin = (p: Person) => skins(p)[0]
-const triangles = (p: Person) => skins(p).reduce((n, m) => n + (m.geometry.index?.count ?? m.geometry.getAttribute('position').count) / 3, 0)
+const triangles = (p: Person) => skins(p).filter(m => m.geometry.getAttribute('normal')).reduce((n, m) => n + (m.geometry.index?.count ?? m.geometry.getAttribute('position').count) / 3, 0)
 const place = (p: Person, bone: string) => { p.root.updateMatrixWorld(true); return p.root.getObjectByName(bone)!.getWorldPosition(new Vector3()) }
 const KINDS: [Kind, number][] = [['keeper', 0], ['goblin', 3], ['golem', 1], ['hero', 2], ['customer', 5]]
 

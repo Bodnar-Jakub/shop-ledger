@@ -235,6 +235,8 @@ def shapes():
         if s == 'm' and mask is None: mask = beardmask(face('m01')[0], face('m01')[2])
         m = headfaces(s); vi, ti, tr = corners(fc[m], tx[m]); isle = il[m]; where = np.zeros(len(uv), int); where[tx[m].ravel()] = np.repeat(isle, 4)
         eP, eN, eU, eT, eW, eC = eyeballs(e, f); trees = [tree(q[:SKIN], fc[(il != 3) & (il != 6)]), tree(eP, eT)]; op = shadow(q[vi], nor[vi], trees); op = np.where(where[ti] == 1, op * 0.35, op)
+        # What clothes cover lies a little deeper, so that it never shows through them.
+        n0 = f['neckY']; q = q - nor * (0.016 * ramp(n0 - 0.06, n0 - 0.105, q[:, 1]) * (np.arange(len(q)) < SKIN))[:, None]
         lips = lipmask()[vi]; col = np.stack([0.35 + 0.65 * op ** 1.1, lips, (mask[vi] if s == 'm' else 0 * lips)], 1)
         U = place(uv[ti], where[ti], np.zeros(len(ti), bool)); g.add(f'head/{name}', 'skin', q[vi], nor[vi], U, tr, w[vi], col); lighter(f'head/{name}', 'skin', g, q[vi], nor[vi], U, tr, w[vi], col, 0.3)
         g.add(f'eyes/{name}', 'eye', eP, eN, eU, eT, eW, eC)
