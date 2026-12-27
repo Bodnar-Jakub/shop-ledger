@@ -61,7 +61,7 @@ export function human(look: number, kind: 'customer' | 'keeper' | 'hero', trade:
   const o = clothes(kind, trade, soft, look, one, r), hood = o.wear.includes('hoodup')
   const hair = keeper ? '#3a2417' : old ? one(GREY, 6) : dark ? one(['#17120f', '#1e1612'], 6) : one(HAIR, 6), tone = 0.92 + r(5) * 0.13, skin = one(face.skins, 45)
   const styles = (face.hair as string[]).filter(h => (soft || h !== 'bangs') && !(o.wear.some(w => /cloak|hood|scarf|backpack|quiver|greatsword|fur|plates/.test(w)) && /long01|ponytail|braid|double|french/.test(h))), behind = o.wear.some(w => /cloak|hood|scarf|backpack|quiver|greatsword|fur|plates/.test(w)), under = soft ? [behind ? 'bun' : 'long01', 'bun'] : ['short02', behind ? 'short02' : 'long01'], flat = o.hair || hood
-  const style = keeper ? 'short02' : flat ? (styles.includes('bald') && r(22) < 0.4 ? 'bald' : hood || o.hat === 'coif' || o.hat === 'kerchief' ? under[soft ? 1 : 0] : under[r(22) < 0.7 ? 0 : 1]) + '/hat' : styles.length ? one(styles, 22) : under[1]
+  const style = keeper ? 'short02' : flat ? (styles.includes('bald') && r(22) < 0.4 ? 'bald' : hood || o.hat === 'coif' || o.hat === 'kerchief' ? under[soft ? 1 : 0] : under[r(22) < (soft ? 0.7 : 0.88) ? 0 : 1]) + '/hat' : styles.length ? one(styles, 22) : under[1]
   const beard = keeper ? 'full' : (face.beards as string[]).length && r(19) < 0.6 ? one(face.beards as string[], 24) : ''
   const dress = (low: boolean): Worn[] => [
     shape('people', `head/${id}`, low), shape('people', `eyes/${id}`, low), outfit('people', [`fuzz/${id}`, `hair/${id}/${style}`, ...(beard ? [`beard/${id}/${beard}`] : [])], low), shape('people', `hands/${body}`, low),

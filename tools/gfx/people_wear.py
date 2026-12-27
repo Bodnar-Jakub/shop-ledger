@@ -23,8 +23,17 @@ def stand(name):
     s['out'] = raise_(s, q, s['arm']); soft(s); _stand[name] = s; return s
 def soft(s):
     """Cloth is made for a plainer shape than bare skin: no hollows or points on the chest."""
-    f, q, fc = s['f'], s['out'], s['faces']; near = Cloth(q, fc, [], []).near(); y = q[:, 1]; k = ramp(f['hipY'] - 0.2, f['hipY'] - 0.05, y) * ramp(f['shY'] + 0.0, f['shY'] - 0.07, y) * (s['arm'] < 0.2); front = ramp(0.0, 0.05, q[:, 2]); k = (k * (0.35 + 0.65 * front))[:, None]; p = q.copy()
-    for _ in range(26): p = p + (near @ p - p) * 0.6 * k
+    f, q, fc = s['f'], s['out'], s['faces']; near = Cloth(q, fc, [], []).near(); y = q[:, 1]; k = ramp(f['hipY'] - 0.2, f['hipY'] - 0.05, y) * ramp(f['shY'] + 0.0, f['shY'] - 0.07, y) * (s['arm'] < 0.2); front = ramp(0.0, 0.05, q[:, 2]); k = (k * (0.35 + 0.65 * front))[:, None]; p = q.copy(); no = P.normals(q, fc); size = np.zeros(len(q)); cr = np.linalg.norm(np.cross(q[fc[:, 2]] - q[fc[:, 0]], q[fc[:, 3]] - q[fc[:, 1]]), axis=1); [np.add.at(size, fc[:, i], cr) for i in range(4)]
+    # Evened out over some centimetres, however close the points lie.
+    at = np.where(k[:, 0] > 0.01)[0]; kd = cKDTree(q)
+    balls = []
+    for v, l in zip(at, kd.query_ball_point(q[at], 0.05)): l = np.array(l); w = size[l] * np.exp(-((q[l] - q[v]) ** 2).sum(1) / (2 * 0.018 ** 2)); m = unit((no[l] * w[:, None]).sum(0)); w = w * (no[l] @ m > 0.1); balls.append((l, w / w.sum(), m))
+    for _ in range(2):
+        r = p.copy()
+        for v, (l, w, m) in zip(at, balls): r[v] = p[v] + m * (((p[l] - p[v]) @ m) @ w) * k[v]
+        p = r
+        # And spread evenly, so that nothing puckers.
+        for _ in range(12): p = p + (near @ p - p) * 0.5 * k
     # Never inside the body by much: the sides of the hollows come up, the points go in.
     s['out'] = p; s['cover'] = p
 def _turn(s, side): sh = s['sh'] * [side, 1, 1]; return F.about([0, 0, 1], side * OUT), sh
@@ -267,7 +276,7 @@ def upper(sex, kind):
     edge = ramp(-0.022, -0.008, high) * (c.arm < 0.35); hem = ramp(0.045, 0.012, c.V[:, 1] - low) * (c.arm < 0.3) if kind != 'vest' else 0; cuff = 0.96 * ramp(end @ d - s['sh'] @ d - 0.035, end @ d - s['sh'] @ d - 0.02, t) * arm if kind != 'wide' and kind != 'vest' else 0; yoke = 0.5 * ramp(f['shY'] - 0.03, f['shY'] + 0.05, c.V[:, 1]) * (c.arm < 0.4)
     if kind == 'vest': drape(c, np.maximum.reduce([edge, yoke, 0.97 * ramp(-0.05, -0.02, (P_ - end) @ way)]), [(s['out'], s['faces']), upper(sex, 'tunic')[2]], 30, 0.0, stiff=30, bend=3, gap=0.005)
     else: drape(c, np.clip(np.maximum.reduce([edge, hem * np.ones(len(c.V)), cuff * np.ones(len(c.V)), yoke]), 0, 1), [(s['out'], s['faces'])], 40 if kind != 'wide' else 50, 0.05 if sex == 'm' else 0.03, gap=0.004)
-    hold(c, s['out'], s['faces'], 0.004); solid = (c.V.copy(), list(c.faces))
+    hold(c, s['out'], s['faces'], 0.004); hold(c, *upper(sex, 'tunic')[2], 0.0065) if kind == 'vest' else None; solid = (c.V.copy(), list(c.faces))
     c = rim(c, 0.005 if kind != 'vest' else 0.008, 0.03 if kind != 'wide' else 0.11); calm(c)
     parts = [c]
     if kind == 'rolled':
@@ -341,7 +350,7 @@ def apron(sex, bib):
         trs = [P.tree(lower_(s, *upper_flat(sex, k)), upper(sex, k)[2][1]) for k in ('tunic', 'rolled')]; out = []
         for i in (1, -1):
             # Seen from the middle of the chest: up the front, over the shoulder and down the back.
-            a0 = hem[0, cols - 3 if i > 0 else 2]; mid = np.array([s['f']['chestY'] + 0.06, 0.0]); t0 = math.atan2(a0[2] - mid[1], a0[1] - mid[0]); t1 = -(math.pi - math.atan2(0.11, mid[0] - y0)); pts = []
+            a0 = hem[0, cols - 3 if i > 0 else 2]; mid = np.array([s['f']['chestY'] + 0.06, 0.0]); t0 = math.atan2(a0[2] - mid[1], a0[1] - mid[0]); t1 = -(math.pi - math.atan2(0.085, mid[0] - y0 + 0.05)); pts = []
             for t in np.linspace(0, 1, 44):
                 th = t0 + (t1 - t0) * t; x = np.interp(th, [t1, -1.0, 0.0, t0], [-i * 0.085, i * 0.045, i * 0.088, a0[0]]); dirn = np.array([0, math.cos(th), math.sin(th)]); org = np.array([x, mid[0], mid[1]])
                 hs = [np.array(h[0]) for h in (tr.ray_cast(Vector(org + dirn * 0.45), Vector(-dirn), 0.45) for tr in trs) if h[0] is not None]; pts.append((max(hs, key=lambda h: h @ dirn) + dirn * 0.008, dirn) if hs else None)
@@ -386,7 +395,7 @@ def skull(sex):
         for i in np.ndindex(r.shape):
             d = []
             for t in tr: h = t.ray_cast(Vector(mid + way[i] * 0.45), Vector(-way[i]), 0.45); d.append(0.45 - h[3] if h[0] is not None else 0)
-            d = sorted(d); r[i] = d[-2]
+            r[i] = max(d)
         return r
     return mid, far
 def dome(sex, line, lift, rows=14, n=48, top_=0.0, turn=0.0):
@@ -470,12 +479,12 @@ def edge(mid, ways, r, k=-1): return mid + ways[k] * r[k][:, None]
 def flatcap(sex, feather=False):
     mid, w, r = dome(sex, line(68, 100), 0.007, 8); e = edge(mid, w, r); o = unit((e - mid) * [1, 0, 1]); n = len(e); a = np.arange(n) / n * 2 * math.pi; R = []; top_ = mid + [0, r[0][0] + 0.012, -0.02]; tilt = np.array([0.012, 0, -0.022]); slump = 0.018 * np.sin(a) + 0.014 * np.cos(a * 1 + math.pi)
     for k, h, g in ((0.02, 0.012, 0), (0.3, 0.013, 0.1), (0.6, 0.008, 0.4), (0.82, -0.006, 0.8), (0.95, -0.026, 1), (0.99, -0.045, 1), (0.93, -0.062, 0.8)): wide = 0.128 + 0.01 * np.sin(a * 3 + 1) + 0.004 * np.sin(a * 8); R.append(np.stack([top_[0] + np.sin(a) * wide * k, np.full(n, top_[1] + h) + slump * g * 0.6 + 0.004 * g * np.sin(a * 5 + k * 6), top_[2] + np.cos(a) * wide * 1.12 * k], 1) + tilt * g)
-    R += [e + o * 0.007 + [0, 0.024, 0], e + o * 0.004 + [0, 0.02, 0]]; c = sheet(R, True); b = sheet([e + o * x + [0, h, 0] for x, h in ((-0.004, 0.022), (0.004, 0.022), (0.0055, 0.01), (0.004, -0.004), (-0.003, -0.005))], True, 1); parts = [c, b]
+    R += [e + o * 0.007 + [0, 0.024, 0], e + o * 0.004 + [0, 0.02, 0]]; c = sheet(R, True); b = sheet([e + o * x + [0, h, 0] for x, h in ((-0.004, 0.009), (0.004, 0.009), (0.0055, 0.004), (0.004, -0.006), (-0.003, -0.007))], True, 1); parts = [c, b]
     if feather: at = e[9] + o[9] * 0.012 + [0, 0.02, 0]; parts += [plume(at, (0.25, 0.75, -0.95), 0.27, 3), ball_(at, (0.013, 0.013, 0.006), 2, 10, F.between([0, 0, 1], o[9]))]
     return head_only(both_(*parts)), [dyed('velvet' if feather else 'wool', HAT), dyed('velvet' if feather else 'wool', TRIM), 'brass polish=.5', 'linen']
 def plume(at, way, long, mat, n=22):
     way = unit(np.array(way, float)); side = unit(np.cross(way, [0, 1, 0.3])); parts = []; t = np.linspace(0, 1, n); path = at + np.outer(t * long, way) + np.outer(-0.35 * long * t ** 2.2, [0, 1, 0]); up = unit(np.cross(side, way)); wide = 0.024 * np.sin(np.clip(t * 1.1 + 0.12, 0, 1) * math.pi) ** 0.6 + 0.002; saw = 1 + 0.16 * ((np.arange(n) % 2) * 2 - 1); R = [np.stack([path[i] + up * wide[i] * saw[i] - way * wide[i] * 0.9 * (1 if i > 1 else 0), path[i] + side * 0.0035, path[i] - up * wide[i] * saw[i] * 0.7 - way * wide[i] * 0.8 * (1 if i > 1 else 0), path[i] - side * 0.0035]) for i in range(n)]; return outward(sheet(R, True, mat))
-def coif(sex): mid, w, r = dome(sex, line(56, 112, 22), 0.007, 14, 56); R = [mid + w[i] * (r[i] + 0.0015 * np.sin(np.arange(56) * 1.7 + i))[:, None] for i in range(14)]; e = R[-1]; c = rim(sheet(R, True), 0.004, 0.015, only=lambda p: len(p) > 20 and p[:, 1].mean() < mid[1] + 0.08); return head_only(c), ['linen dye=%d' % HAT]
+def coif(sex): mid, w, r = dome(sex, line(56, 112, 22), 0.009, 14, 56); R = [mid + w[i] * (r[i] + 0.0015 * np.sin(np.arange(56) * 1.7 + i))[:, None] for i in range(14)]; e = R[-1]; c = rim(sheet(R, True), 0.004, 0.015, only=lambda p: len(p) > 20 and p[:, 1].mean() < mid[1] + 0.08); return head_only(c), ['linen dye=%d' % HAT]
 def brimmed(sex, straw):
     mid, w, r = dome(sex, line(70, 97), 0.011, 12); n = 48; a = np.arange(n) / n * 2 * math.pi; high = (0.022 if straw else 0.035) * np.linspace(1, 0, 12) ** 0.5; R = [mid + w[i] * r[i][:, None] + [0, high[i], 0] for i in range(12)]; e = edge(mid, w, r); o = unit((e - mid) * [1, 0, 1]); wave = 0.012 * np.sin(a * 2 + 0.6) + 0.006 * np.sin(a * 3); B_ = []
     for d in (0.004, 0.03, 0.06, 0.09, 0.115, 0.124): B_.append(e + o * d + np.outer(-0.2 * d + wave * d / 0.12 + (0.0 if straw else 0.35 * d * np.abs(np.sin(a)) ** 2), [0, 1, 0]))
@@ -488,14 +497,14 @@ def magehat(sex):
     band = sheet([e * [1, 0, 1] + [0, 1, 0] * e + o * x + [0, h, 0] - (e - c0) * [1, 0, 1] * (h / 0.44) * 0.9 for x, h in ((0.0, 0.05), (0.007, 0.049), (0.008, 0.027), (0.008, 0.006), (0.0, 0.004))], True, 1); at = e[0] + o[0] * 0.01 + [0, 0.027, -0.004]; fr = [at + np.array([x * 0.024, y * 0.022, 0.0]) for x, y in ((-1, -1), (-1, 1), (1, 1), (1, -1), (-1, -1))]; return head_only(both_(c, band, *(pipe([fr[i], (fr[i] + fr[i + 1]) / 2, fr[i + 1]], 0.003, 6, 2) for i in range(4)))), [dyed('wool', HAT), dyed('velvet', TRIM), 'brass polish=.5']
 def circlet(sex): mid, w, r = dome(sex, line(68, 88), 0.007, 6, 64); e = edge(mid, w, r); o = unit((e - mid) * [1, 0, 1]); a = np.arange(64) / 64 * 2 * math.pi; h = 0.007 + 0.013 * np.clip(np.cos(a), 0, 1) ** 8; c = sheet([e + o * x + np.outer(h * k, [0, 1, 0]) for x, k in ((-0.002, 1), (0.002, 1), (0.0035, 0), (0.002, -1), (-0.002, -1))], True); g = ball_(e[0] + o[0] * 0.004, (0.006, 0.008, 0.004), 1, 10); return head_only(both_(c, g)), ['gold polish=.5', 'plain dye=%d polish=.9' % TRIM]
 def kerchief(sex):
-    mid, w, r = dome(sex, line(55, 108, 8), 0.008, 14, 56); a = np.arange(56) / 56 * 2 * math.pi; R = [mid + w[i] * (r[i] + 0.0022 * np.sin(a * 9 + i * 0.8) * np.clip(-np.cos(a) + 0.4, 0, 1))[:, None] for i in range(14)]; c = rim(sheet(R, True), 0.004, 0.015, only=lambda p: len(p) > 20 and p[:, 1].mean() < mid[1] + 0.08); b = R[-1][28]; parts = [c, ball_(b + [0, 0.0, -0.008], (0.017, 0.014, 0.012), 0, 10)]
+    mid, w, r = dome(sex, line(55, 108, 8), 0.010, 14, 56); a = np.arange(56) / 56 * 2 * math.pi; R = [mid + w[i] * (r[i] + 0.0022 * np.sin(a * 9 + i * 0.8) * np.clip(-np.cos(a) + 0.4, 0, 1))[:, None] for i in range(14)]; c = rim(sheet(R, True), 0.004, 0.015, only=lambda p: len(p) > 20 and p[:, 1].mean() < mid[1] + 0.08); b = R[-1][28]; parts = [c, ball_(b + [0, 0.0, -0.008], (0.017, 0.014, 0.012), 0, 10)]
     for i in (1, -1): t = np.linspace(0, 1, 10); p = b + np.stack([i * (0.01 + 0.035 * t), -0.11 * t - 0.01, -0.012 - 0.02 * np.sin(t * 3)], 1); parts.append(pipe(p, 0.012 + 0.012 * t, 8, 0, (1, 0.16), up=(1, 0, 0.2)))
     return head_only(both_(*parts)), ['linen dye=%d' % HAT]
 @kept
 def veil_(sex):
     s = stand(sex + '0'); mid, w, r = dome(sex, lambda x: math.radians(56 + 38 * min(1, abs(math.atan2(math.sin(x), math.cos(x))) / 1.7)), 0.009, 10, 72); f = s['f']; head = []; a = np.arange(72) / 72 * 2 * math.pi; R = [mid + w[i] * r[i][:, None] for i in range(10)]; e = R[-1]; c = np.arange(10, 63); rows = 15; H = [x for x in R]
     top_ = sheet(R, True); g = []
-    for k in range(rows): d = k / (rows - 1); q = e[c]; o = unit((q - mid) * [1, 0, 1]); g.append(q + o * (0.004 + 0.07 * d + 0.006 * np.cos(a[c] * 14)[:, None] * d) + [0, -0.30 * d, 0] - [0, 0, 0.02 * d])
+    for k in range(rows): d = k / (rows - 1); q = e[c]; o = unit((q - mid) * [1, 0, 1]); g.append(q + o * (-0.002 + 0.074 * d + 0.006 * np.cos(a[c] * 14)[:, None] * d) + [0, -0.30 * d, 0] - [0, 0, 0.02 * d])
     m, far = skull(sex); hs = sheet([m + ww * (rr - 0.004)[:, None] for ww, rr in (lambda d: zip(d[1], d[2]))(dome(sex, lambda x: 2.5, 0.0, 10, 32))], True); k = sheet(g, False); pin = (np.arange(len(k.V)) < len(c)) * 1.0; drape(k, pin, [(hs.V, hs.faces), (s['out'], s['faces']), upper(sex, 'tunic')[2]], 40, 0.0, bend=0.25, mass=0.18, gap=0.006); return top_, k, e, mid
 def veil(sex):
     f = stand(sex + '0')['f']; a, k, e, mid = veil_(sex); a = rim(Cloth(a.V.copy(), a.faces, a.uv, a.mat), 0.003, 0.012, only=lambda p: len(p) > 20 and p[:, 1].mean() < mid[1] + 0.06); k = twice(Cloth(k.V.copy(), k.faces, k.uv, k.mat)); y = k.V[:, 1]; t = ramp(f['neckY'] + 0.07, f['neckY'] - 0.09, y); only(k, ('head', 1 - t), ('locks', t * 0.5), ('chest', t * 0.5)); o = unit((e - mid) * [1, 0, 1]); up = [mid + (e - mid) * [0.99, 0.0, 0.99] + [0, 0, 0]]; head_only(a); return both_(a, k), ['linen dye=%d' % HAT]
@@ -597,7 +606,7 @@ def finish_(g, sex, name, c, mats, target):
     for _ in range(2): hollow = near @ hollow
     own = P.tree(c.V, c.faces); body = P.tree(s['out'], s['faces']); n0 = Cloth(c.V, c.faces, c.uv, c.mat).nor(); op = P.shadow(c.V, n0, [own] + ([] if head else [body]), 0.07, 20, 0.002); shade_ = (0.42 + 0.58 * op) * np.clip(1 - np.clip(hollow, -0.25, 1) * (1.5 if not hard else 0.4), 0.5, 1.18)
     # Fewer triangles, then everything else read back from the full shape.
-    me = bpy.data.meshes.new('t'); me.from_pydata([tuple(p) for p in V], [], c.faces); o = bpy.data.objects.new('t', me); bpy.context.collection.objects.link(o); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', np.array([x for f in c.uv for x in f], 'f4').ravel()); 
+    me = bpy.data.meshes.new('t'); me.from_pydata([tuple(p) for p in c.V], [], c.faces); o = bpy.data.objects.new('t', me); bpy.context.collection.objects.link(o); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', np.array([x for f in c.uv for x in f], 'f4').ravel()); 
     for m in mats: me.materials.append(bpy.data.materials.new('m'))
     keep = o.vertex_groups.new(name='keep'); of = {}
     for f, k in zip(c.faces, c.mat): [of.setdefault(v, set()).add(k) for v in f]
@@ -607,7 +616,9 @@ def finish_(g, sex, name, c, mats, target):
         want = target * (0.42 if low else 1); now = sum(len(p.vertices) - 2 for p in o.data.polygons)
         if now > want * 1.05: modify(o, 'DECIMATE', ratio=want / now, **(dict(vertex_group='keep', invert_vertex_group=True, vertex_group_factor=8.0) if not hard else {}))
         m = o.data; m.calc_loop_triangles(); co = P_(m.vertices, 'co', 3); lt = np.array([t.loops[:] for t in m.loop_triangles]); lm = np.array([t.material_index for t in m.loop_triangles]); vi = np.empty(len(m.loops), 'i4'); m.loops.foreach_get('vertex_index', vi); uv = P_(m.uv_layers[0].data, 'uv', 2); T = vi[lt]
-        rn = np.zeros_like(co); fn = np.cross(co[T[:, 1]] - co[T[:, 0]], co[T[:, 2]] - co[T[:, 0]]); [np.add.at(rn, T[:, i], fn) for i in range(3)]; rn = unit(rn); dd, ii = cKDTree(V).query(co, 8); best = np.argmin(dd - 0.012 * np.einsum('ijk,ik->ij', nor[ii], rn), 1); pick = ii[np.arange(len(co)), best]
+        rn = np.zeros_like(co); fn = np.cross(co[T[:, 1]] - co[T[:, 0]], co[T[:, 2]] - co[T[:, 0]]); [np.add.at(rn, T[:, i], fn) for i in range(3)]; rn = unit(rn); dd, ii = cKDTree(c.V).query(co, 8); best = np.argmin(dd - 0.012 * np.einsum('ijk,ik->ij', n0[ii], rn), 1); pick = ii[np.arange(len(co)), best]
+        # Told apart with the arms held out, where sleeve and side do not touch; then the arms go down.
+        if c.arm is not None: co = lower_(s, co, c.arm[pick], c.side[pick])
         N = np.zeros((len(lt), 3, 3))
         if hard: N = np.array(corner_normals(co, [tuple(t) for t in T], 0.75))
         else: N = nor[pick][T]

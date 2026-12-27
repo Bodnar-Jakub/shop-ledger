@@ -83,7 +83,7 @@ diffuseColor.rgb *= vLock * pow(strand.x * 1.85, 1.35);`)
     // The way of the strands, made square and of length one: these pictures are stretched more one way than the other.
     .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n{ vec3 along = tbn[1] - normal * dot(tbn[1], normal); if (!(dot(along, along) > 1e-10)) along = vec3(0.0, 1.0, 0.001) - normal * normal.y; along = normalize(along); tbn[1] = along; tbn[0] = cross(along, normal); }')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness + (0.5 - strand.x) * 0.3;')
-    .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vColor.r; reflectedLight.indirectSpecular *= vColor.r * strand.x * 1.2; reflectedLight.directSpecular = min(reflectedLight.directSpecular * vColor.r * (0.4 + strand.x) * vec3(1.0, 0.92, 0.82), vec3(0.14)); reflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular, vec3(0.12)); if (!(dot(reflectedLight.directSpecular, vec3(1.0)) >= 0.0)) reflectedLight.directSpecular = vec3(0.0);')
+    .replace('#include <aomap_fragment>', `float shy = abs(vLayer - ${fit.locks.indexOf('fuzz')}.0) < 0.5 ? 0.3 : 1.0; reflectedLight.indirectDiffuse *= vColor.r; reflectedLight.indirectSpecular *= vColor.r * strand.x * 1.2; reflectedLight.directSpecular = min(reflectedLight.directSpecular * vColor.r * (0.4 + strand.x) * vec3(1.0, 0.92, 0.82), vec3(0.14) * shy); reflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular, vec3(0.12) * shy); if (!(dot(reflectedLight.directSpecular, vec3(1.0)) >= 0.0)) reflectedLight.directSpecular = vec3(0.0);`)
 }
 
 const EYES = picture('people/eyes.webp', true)

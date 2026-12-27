@@ -180,11 +180,16 @@ def strand_card(k):
     return (k % 8) / 8, 0.5, 1 / 8, 0.36  # x, y (from the top), width, height
 FUR = (0, 0.87, 1, 0.13)
 
+def trimmed(kind, x, y, z, mouth, z0):
+    """Which part of a full beard a smaller one keeps, with soft, round edges."""
+    lip = ramp(mouth - 0.008, mouth + 0.003, y) * ramp(0.046, 0.026, x)
+    if kind == 'moustache': return lip
+    return np.maximum(lip, ramp(1.2, 0.7, np.hypot(x / 0.031, (y - mouth + 0.026) / 0.036))) * ramp(z0 - 0.07, z0 - 0.045, z)
 def beard(name, kind, q, e, f, nor, mask, rng):
     """Locks of hair lying down over the face, on a thin mat that hides the skin."""
     fc = mh.base()['faces']; m = f['face']; mouth, z0 = m['mouthY'], m['mouthZ']; chin = mouth - 0.045; k = mask.copy(); x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
-    if kind == 'moustache': k *= (y > mouth - 0.004) * ramp(0.05, 0.036, x)
-    if kind == 'goatee': k *= np.maximum(ramp(0.034, 0.024, x), (y > mouth - 0.012) * ramp(0.045, 0.034, x)) * (z > z0 - 0.06)
+    if kind == 'moustache': k *= trimmed(kind, x, y, z, mouth, z0)
+    if kind == 'goatee': k *= trimmed(kind, x, y, z, mouth, z0)
     P, N, UV, TR, WT = [], [], [], [], []; n0 = 0
     face_w = _faces[name][3]; long = dict(full=0.034, short=0.0105, moustache=0.017, goatee=0.026, long=0.085)[kind]; thick = dict(full=0.006, short=0.0016, moustache=0.004, goatee=0.004, long=0.007)[kind]
     # The mat: the skin itself, lifted, thinning out where the beard ends.
@@ -194,8 +199,8 @@ def beard(name, kind, q, e, f, nor, mask, rng):
       if not len(mf): continue
       g1 = [(i / n1, j / n1) for i in range(n1 + 1) for j in range(n1 + 1)]; W4 = np.array([[(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v] for u, v in g1])
       fine = lambda a: np.einsum('gc,fc...->fg...', W4, a[mf]).reshape(-1, *a.shape[1:]); q1 = _faces['m01'][0]; kk = beardmask(fine(q1), _faces['m01'][2], fine(lipmask()))
-      if kind == 'moustache': kk *= (fine(y) > mouth - 0.004) * ramp(0.05, 0.036, fine(x))
-      if kind == 'goatee': kk *= np.maximum(ramp(0.034, 0.024, fine(x)), (fine(y) > mouth - 0.012) * ramp(0.045, 0.034, fine(x))) * (fine(z) > z0 - 0.06)
+      if kind == 'moustache': kk *= trimmed(kind, fine(x), fine(y), fine(z), mouth, z0)
+      if kind == 'goatee': kk *= trimmed(kind, fine(x), fine(y), fine(z), mouth, z0)
       p, nn = fine(q), unit(fine(nor)); lift = 0.35 * thick * ramp(0.1, 0.9, kk); p = p + nn * (0.0006 + lift[:, None]); u = np.arctan2(p[:, 0], p[:, 2] - 0.03) * 1.1 + 0.5
       v = FUR[1] + FUR[3] * np.maximum(0.06 + 0.42 * np.clip((mouth + 0.02 - p[:, 1]) / 0.1, 0, 1), 0.99 - 0.9 * ramp(0.02, 0.75, kk))
       st = [(f0 * len(g1) + i * (n1 + 1) + j) for f0 in range(len(mf)) for i in range(n1) for j in range(n1)]; st = np.array(st); quad = np.stack([st, st + n1 + 1, st + n1 + 2, st + 1], 1); quad = quad[(kk[quad] > 0.03).any(1)]
@@ -262,7 +267,7 @@ def shapes():
         for h in hair:
             if h != 'bald': style(h, False)
         for h in UNDER[s]: style(h, True)
-        for b in beards: a = beard(name, b, q, e, f, nor, mask, np.random.default_rng(len(name) + ord(name[2]) * 7 + len(b))); lighter(f'beard/{name}/{b}', 'hair fuzz', g, *a, 0.5, ''); lighter(f'beard/{name}/{b}', 'hair fuzz', g, *a, 0.22)
+        for b in beards: a = beard(name, b, q, e, f, nor, mask, np.random.default_rng(len(name) + ord(name[2]) * 7 + len(b))); lighter(f'beard/{name}/{b}', 'hair fuzz', g, *a, 0.85 if b in ('goatee', 'moustache') else 0.5, ''); lighter(f'beard/{name}/{b}', 'hair fuzz', g, *a, 0.22)
         fit['faces'][name] = dict(face=f['face'], skins=skins, hair=hair, beards=beards); print(name, g.tris[f'head/{name}'], {k: v for k, v in g.tris.items() if name in k and 'low' not in k and 'head' not in k})
     for s in SHAPES:
         q, _, f, w = body(s); nor = normals(q, fc); arm = w[:, [B[k] for k in ('foreL', 'handL', 'fingersL')]].sum(1) + 0.75 * w[:, B['upperL']] * (q[:, 1] < f['shY'] - f['upper'] + 0.05); m = (arm[fc] > 0.6).all(1) & (q[fc][:, :, 0] > 0).all(1); vi, ti, tr = corners(fc[m], tx[m]); where = np.zeros(len(uv), int); where[tx[m].ravel()] = np.repeat(il[m], 4)
