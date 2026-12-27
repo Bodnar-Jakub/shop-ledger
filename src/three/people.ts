@@ -1,4 +1,4 @@
-import { Euler, Group, Matrix4, Mesh, Quaternion, type SkinnedMesh, Sprite, Vector3 } from 'three'
+import { type Bone, Euler, Group, Matrix4, Mesh, Quaternion, type SkinnedMesh, Sprite, Vector3 } from 'three'
 import type { ClassId } from '../sim/classes'
 import type { Body } from '../sim/helpers'
 import { type Kind, type Look, lookOfKind } from './looks'
@@ -66,6 +66,10 @@ export class Person {
   private readonly fixed = [0, 0]
   /** Slowly changing measures, so that nobody snaps from one pose to the next. */
   private readonly now = { go: 0, speed: 0, turn: 0, lean: 0, stoop: 0, twist: 0, yaw: 0, pitch: 0, roll: 0, smile: 0, brow: 0, frown: 0, jaw: 0, put: 0, limp: 0, tap: 0 }
+  /** Skirt, long hair and cloak hang from the body and follow it a little late: how far each has swung to the back, to the side and around, and how fast. */
+  private readonly loose = { skirt: [0, 0, 0, 0, 0, 0], locks: [0, 0, 0, 0, 0, 0], cape: [0, 0, 0, 0, 0, 0] }
+  /** Where a hand hangs, clear of the clothes. */
+  private readonly hang: Hand = [...HANG]
   private stride = 0
   private clock: number
   private facing = 0
@@ -81,6 +85,7 @@ export class Person {
     this.stone = kind === 'golem'
     this.height = kind === 'goblin' ? 1.5 : kind === 'golem' ? (body === 'guardian' ? 2.6 : 2.35) : trade === 'mage' ? 2.4 : 2.15
     this.arm = (f.upper + f.fore) / 0.52
+    if (this.made.dress) { this.hang[0] = this.made.long ? 0.125 : 0.1; this.hang[1] = -0.488; for (const h of this.hands) { h[0] = this.hang[0]; h[1] = this.hang[1] } }
     this.leg = (f.thigh + f.shin) / 0.81
     this.rig = new Rig(f)
     this.body.scale.setScalar(this.made.scale)
@@ -158,8 +163,10 @@ export class Person {
     const lean = now.lean + (0.02 + 0.035 * fast) * go
     b.spine.rotation.set(lean * 0.5 + now.stoop * 0.35, -sway * 0.08 + now.twist * 0.4, ease * 0.04 + over * 0.02 + now.limp * 0.05)
     b.chest.rotation.set(lean * 0.5 + now.stoop * 0.35 + breath * 0.012 * (this.stone ? 0.3 : 1), -sway * (0.13 + 0.05 * run) + now.twist * 0.6, ease * 0.045 + over * 0.015 + now.limp * 0.04)
-    b.cape.rotation.x = 0.03 + Math.min(0.75, fast * 0.12) * go + Math.sin(wave * 2 * at) * 0.03 * go + Math.sin(clock * 1.1) * 0.01 + now.stoop * -0.4
-    b.cape.rotation.z = Math.sin(wave * at) * 0.03 * go
+    const tilt = b.hips.rotation.x, back = tilt + b.spine.rotation.x + b.chest.rotation.x, beat = Math.sin(wave * 2 * at) * go
+    this.follow('cape', b.cape, dt, 0.02 + Math.min(0.75, fast * 0.12) * go + beat * 0.03 + Math.sin(clock * 1.1) * 0.01 - Math.max(0, back) * 0.55, Math.sin(wave * at) * 0.04 * go, -now.turn * 0.05, 7)
+    // A skirt hangs straight whatever the hips do, trails behind, and swings on when its wearer stops.
+    this.follow('skirt', b.skirt, dt, -tilt * 0.8 + Math.min(0.3, fast * 0.045) * go + beat * 0.02, -b.hips.rotation.z * 0.8 + Math.sin(wave * at) * 0.045 * go, -now.turn * 0.045 - b.hips.rotation.y * 0.5, 9)
     // From the body to the chest, for hands that must stay where they are put.
     M.compose(b.hips.position, b.hips.quaternion, ONE)
     for (const n of [b.spine, b.chest]) M.multiply(N.compose(n.position, n.quaternion, ONE))
@@ -183,13 +190,23 @@ export class Person {
     const nod = lean + now.stoop * 0.9, yaw = now.yaw + Math.max(-0.5, Math.min(0.5, now.turn * 0.09)) + sway * 0.08 - now.twist
     b.neck.rotation.set((now.pitch - nod * 0.8) * 0.4, yaw * 0.4, now.roll * 0.4 - ease * 0.03)
     b.head.rotation.set((now.pitch - nod * 0.8) * 0.6 + Math.cos(wave * 2 * at) * 0.012 * go, yaw * 0.6, now.roll * 0.6 - ease * 0.02)
+    this.follow('locks', b.locks, dt, -(b.neck.rotation.x + b.head.rotation.x) * 0.6 - Math.max(0, back) * 0.5 + Math.min(0.2, fast * 0.03) * go + beat * 0.03, -(b.neck.rotation.z + b.head.rotation.z) * 0.7 + Math.sin(wave * at) * 0.03 * go, -(b.neck.rotation.y + b.head.rotation.y) * 0.25, 11)
     this.express(dt, t)
+  }
+  /** What hangs loose goes where it should like a weight on a string: late, and a little too far. */
+  private follow(name: 'skirt' | 'locks' | 'cape', bone: Bone, dt: number, x: number, z: number, y: number, quick: number): void {
+    const s = this.loose[name], to = [x, z, y]
+    for (let left = Math.min(dt, 0.25); left > 0; left -= 0.02) {
+      const d = Math.min(left, 0.02)
+      for (let i = 0; i < 3; i++) { s[i + 3] += ((to[i] - s[i]) * quick * quick - s[i + 3] * quick * 0.9) * d; s[i] += s[i + 3] * d }
+    }
+    bone.rotation.set(s[0], s[2], s[1])
   }
 
   /** Works out where the hands and eyes should be, and moves them part of the way there. */
   private pose(act: Act, k: (rate: number) => number, t: number): void {
     const { now, clock, made, arm, hands, fixed } = this, f = made.frame, s = made.scale, pose = act.pose ?? '', holding = act.carry !== undefined, w = act.carry ?? 0
-    const want: [Hand, Hand] = [[...HANG], [...HANG]], [left, right] = want, fix = [0, 0]
+    const { hang } = this, want: [Hand, Hand] = [[...hang], [...hang]], [left, right] = want, fix = [0, 0]
     let yaw = (Math.sin(clock * 0.37 + this.seed) * 0.24 + Math.sin(clock * 0.91) * 0.12) * (1 - now.go), pitch = Math.sin(clock * 0.53) * 0.04, roll = 0, lean = 0, twist = 0, stoop = 0, smile = 0.35, brow = 0, frown = 0, tap = 0, jaw = 0
     const set = (h: Hand, to: Hand) => { for (let i = 0; i < 7; i++) h[i] = to[i] }
     // Idle hands find something to do now and then.

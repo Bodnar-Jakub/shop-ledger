@@ -262,8 +262,8 @@ def shapes():
         for h in UNDER[s]: style(h, True)
         for b in beards: a = beard(name, b, q, e, f, nor, mask, np.random.default_rng(len(name) + ord(name[2]) * 7 + len(b))); g.add(f'beard/{name}/{b}', 'hair fuzz', *a); lighter(f'beard/{name}/{b}', 'hair fuzz', g, *a, 0.5)
         fit['faces'][name] = dict(face=f['face'], skins=skins, hair=hair, beards=beards); print(name, g.tris[f'head/{name}'], {k: v for k, v in g.tris.items() if name in k and 'low' not in k and 'head' not in k})
-    for s in 'mf':
-        q, _, f, w = body(s + '0'); nor = normals(q, fc); arm = w[:, [B[k] for k in ('foreL', 'handL', 'fingersL')]].sum(1) + 0.75 * w[:, B['upperL']] * (q[:, 1] < f['shY'] - f['upper'] + 0.05); m = (arm[fc] > 0.6).all(1) & (q[fc][:, :, 0] > 0).all(1); vi, ti, tr = corners(fc[m], tx[m]); where = np.zeros(len(uv), int); where[tx[m].ravel()] = np.repeat(il[m], 4)
+    for s in SHAPES:
+        q, _, f, w = body(s); nor = normals(q, fc); arm = w[:, [B[k] for k in ('foreL', 'handL', 'fingersL')]].sum(1) + 0.75 * w[:, B['upperL']] * (q[:, 1] < f['shY'] - f['upper'] + 0.05); m = (arm[fc] > 0.6).all(1) & (q[fc][:, :, 0] > 0).all(1); vi, ti, tr = corners(fc[m], tx[m]); where = np.zeros(len(uv), int); where[tx[m].ravel()] = np.repeat(il[m], 4)
         U = place(uv[ti], where[ti], np.ones(len(ti), bool)); op = shadow(q[vi], nor[vi], [tree(q[:SKIN], fc[m])], 0.03, 24); col = np.stack([0.4 + 0.6 * op, 0 * op, 0 * op], 1); wl = w[vi]; wr = wl.copy()
         for a in ('upper', 'fore', 'hand', 'fingers'): wr[:, B[a + 'R']] = wl[:, B[a + 'L']]; wr[:, B[a + 'L']] = 0
         n = len(vi); a = (np.concatenate([q[vi], q[vi] * [-1, 1, 1]]), np.concatenate([nor[vi], nor[vi] * [-1, 1, 1]]), np.concatenate([U, U]), np.concatenate([tr, tr[:, ::-1] + n]), np.concatenate([wl, wr]), np.concatenate([col, col])); g.add(f'hands/{s}', 'skin', *a); lighter(f'hands/{s}', 'skin', g, *a, 0.3)

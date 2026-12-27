@@ -45,3 +45,12 @@ export function shape(file: 'people' | 'people-wear', node: string, low = false)
   made.set(key, out)
   return out
 }
+/** Several shapes of the same stuff as one, so that a whole outfit is one thing to draw. Those that do not exist are left out. */
+export function outfit(file: 'people' | 'people-wear', names: string[], low = false): Worn | null {
+  const key = `${file} ${names.join(' ')} ${low}`, had = made.get(key)
+  if (had !== undefined) return had
+  const all = names.map(n => shape(file, n, low)).filter(x => x !== null), out = all.length < 2 ? (all[0] ?? null) : { geometry: mergeGeometries(all.map(x => x.geometry)), material: all[0].material }
+  if (out) out.geometry.boundingSphere = ROOM
+  made.set(key, out)
+  return out
+}

@@ -1,22 +1,29 @@
 import { Mesh, SkinnedMesh, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { CLASSES } from '../src/sim/classes'
-import { FOLK, softOf } from '../src/sim/folk'
+import { FOLK, lookOf, softOf } from '../src/sim/folk'
+import type { GameState } from '../src/sim/types'
 import type { Kind } from '../src/three/looks'
 import { Person } from '../src/three/people'
 import { BONES } from '../src/three/rig'
 
-const skin = (p: Person) => { let m: SkinnedMesh | null = null; p.root.traverse(o => { if (o instanceof SkinnedMesh) m = o }); return m! as SkinnedMesh }
+const skins = (p: Person) => { const all: SkinnedMesh[] = []; p.root.traverse(o => { if (o instanceof SkinnedMesh) all.push(o) }); return all }
+const skin = (p: Person) => skins(p)[0]
+const triangles = (p: Person) => skins(p).reduce((n, m) => n + (m.geometry.index?.count ?? m.geometry.getAttribute('position').count) / 3, 0)
 const place = (p: Person, bone: string) => { p.root.updateMatrixWorld(true); return p.root.getObjectByName(bone)!.getWorldPosition(new Vector3()) }
 const KINDS: [Kind, number][] = [['keeper', 0], ['goblin', 3], ['golem', 1], ['hero', 2], ['customer', 5]]
 
 test('everybody is one whole shape, without holes in the numbers', () => {
   for (const [kind, look, trade] of [...KINDS.map(([k, l]) => [k, l, 'townsfolk'] as const), ...CLASSES.flatMap(c => [1, 2, 3, 4, 5, 6].map(l => ['customer', l * 7919, c] as const))]) {
-    const p = new Person(look, kind, trade, look % 2 === 1), g = skin(p).geometry, name = `${kind} ${look} ${trade}`
-    for (const a of ['position', 'normal', 'color', 'skinWeight']) expect((g.getAttribute(a).array as Float32Array).every(Number.isFinite), `${name} ${a}`).toBe(true)
-    const w = g.getAttribute('skinWeight'), i = g.getAttribute('skinIndex')
-    for (let n = 0; n < w.count; n += 13) { expect(w.getX(n) + w.getY(n) + w.getZ(n) + w.getW(n)).toBeCloseTo(1, 3); expect(i.getX(n)).toBeLessThan(BONES.length) }
-    expect(g.getAttribute('position').count / 3, name).toBeLessThan(18_000)
+    const p = new Person(look, kind, trade, look % 2 === 1), name = `${kind} ${look} ${trade}`, human = kind !== 'goblin' && kind !== 'golem'
+    // Skin, eyes, hair, hands and clothes of people; goblins and golems are one shape.
+    expect(skins(p).length, name).toBe(human ? 5 : 1)
+    for (const { geometry: g } of skins(p)) {
+      for (const a of ['position', 'normal', 'color', 'skinWeight']) expect((g.getAttribute(a).array as Float32Array).every(Number.isFinite), `${name} ${a}`).toBe(true)
+      const w = g.getAttribute('skinWeight'), i = g.getAttribute('skinIndex')
+      for (let n = 0; n < w.count; n += 13) { expect(w.getX(n) + w.getY(n) + w.getZ(n) + w.getW(n)).toBeCloseTo(1, 3); for (const x of [i.getX(n), i.getY(n), i.getZ(n), i.getW(n)]) expect(x).toBeLessThan(BONES.length) }
+    }
+    expect(triangles(p), name).toBeLessThan(human ? 62_000 : 18_000)
     p.dispose()
   }
 }, 30_000)
@@ -69,12 +76,22 @@ test('both hands hold what is carried, also on the move', () => {
   }
 })
 test('people let go of everything when they leave', () => {
-  const p = new Person(3), before = skin(p).skeleton
-  let gone = 0
-  p.root.traverse(o => { if (o instanceof Mesh) o.geometry.addEventListener('dispose', () => gone++) })
-  p.dispose()
-  expect(gone).toBeGreaterThan(1)
-  expect(before.boneTexture).toBeNull()
+  for (const [kind, look] of KINDS) {
+    const p = new Person(look, kind), before = skin(p).skeleton, worn = new Set(skins(p).map(m => m.geometry)), human = kind !== 'goblin' && kind !== 'golem'
+    let own = 0, shared = 0
+    p.root.traverse(o => { if (o instanceof Mesh) o.geometry.addEventListener('dispose', () => { if (worn.has(o.geometry)) shared++; else own++ }) })
+    p.dispose()
+    expect(own, kind).toBeGreaterThan(0)
+    // Clothes and faces are worn by others too, and stay.
+    if (human) expect(shared, kind).toBe(0)
+    expect(before.boneTexture, kind).toBeNull()
+  }
+})
+test('the same clothes are made once, and everyone in town still looks different', () => {
+  const a = new Person(12), b = new Person(12), seen = new Set<string>()
+  expect(skins(a).map(m => m.geometry)).toEqual(skins(b).map(m => m.geometry))
+  for (const f of FOLK) { const p = new Person(lookOf({ seed: 5 } as GameState, f), 'customer', 'townsfolk', softOf(f)); seen.add(skins(p).map(m => m.geometry.uuid).join() + [...skin(p).skeleton.boneMatrices!.slice(BONES.length * 16)].map(x => x.toFixed(2)).join()); p.dispose() }
+  expect(seen.size).toBe(FOLK.length)
 })
 test('half the town has softer faces', () => { expect(FOLK.filter(softOf).length).toBe(40) })
 test('steps in a long dress are shorter, and still do not slide', () => {
