@@ -126,7 +126,7 @@ export function build(parts: Part[]): BufferGeometry {
 const cut = new Map<string, BufferGeometry>()
 /**
  * A model made in Blender (tools/gfx/kit.py), ready for `surfaces()`: `model('goods', 'dagger')` is node "dagger" of goods.glb with everything named "dagger" or "dagger/...".
- * Material names are surfaces, with options: "oak", "steel polish=0.5", "wax glow=2", "ceramic wet=0.6". "glass" goes to `userData.glass`, a shape for the `glass` material.
+ * Material names are surfaces, with options: "oak", "steel polish=0.5", "wax glow=2", "ceramic wet=0.6", "leather gain=4" (its vertex colour, which a file can only hold up to 1, times four). "glass" goes to `userData.glass`, a shape for the `glass` material.
  * Shared: clone it before changing it.
  */
 export function model(file: string, node: string): BufferGeometry {
@@ -139,8 +139,8 @@ export function model(file: string, node: string): BufferGeometry {
     const [name, ...rest] = p.material.split(' '), opt = Object.fromEntries(rest.map(x => x.split('='))) as Record<string, string>
     const s = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone(), n = s.getAttribute('position').count
     for (const extra of Object.keys(s.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(extra)) s.deleteAttribute(extra)
-    const from = s.getAttribute('color'), color = new Float32Array(n * 3).fill(1)
-    if (from) for (let i = 0; i < n; i++) color.set([from.getX(i), from.getY(i), from.getZ(i)], i * 3)
+    const from = s.getAttribute('color'), color = new Float32Array(n * 3).fill(1), gain = Number(opt.gain ?? 1)
+    if (from) for (let i = 0; i < n; i++) color.set([from.getX(i) * gain, from.getY(i) * gain, from.getZ(i) * gain], i * 3)
     s.setAttribute('color', new BufferAttribute(color, 3))
     if (!s.getAttribute('uv')) lay(s, name === 'glass' ? 1 : matOf(name).metres)
     if (name === 'glass') { clear.push(s); continue }

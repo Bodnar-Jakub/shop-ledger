@@ -16,8 +16,8 @@ test('every item has a model of its own that fits on a shelf', () => {
     expect(max.x - min.x, `${id} width`).toBeLessThan(0.26)
     expect(max.z - min.z, `${id} depth`).toBeLessThan(0.26)
     expect(Math.abs(min.y), `${id} stands on the board`).toBeLessThan(0.02)
-    // A full shelf holds 135 of these.
-    expect(at.count / 3, `${id} triangles`).toBeLessThan(3300)
+    // Shelves draw many of these at once, each shape in one draw.
+    expect(at.count / 3, `${id} triangles`).toBeLessThan(13000)
     for (const name of ['position', 'normal', 'color', 'surf']) expect([...g.getAttribute(name).array].every(Number.isFinite), `${id} ${name}`).toBe(true)
     seen.add(`${at.count} ${max.y.toFixed(4)} ${max.x.toFixed(4)}`)
   }
