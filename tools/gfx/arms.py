@@ -858,7 +858,75 @@ def silver_ring():
         gem((0, 0.0392, 0), 0.0118, 'plain wet=1 glow=0.45', '#6fb8ee', (0, 1, 0), cut=12)
         for k in range(6): a = k * pi / 3 + 0.26; add(sweep([(cos(a) * 0.0075, 0.031, sin(a) * 0.0075), (cos(a) * 0.0114, 0.0372, sin(a) * 0.0114), (cos(a) * 0.012, 0.0408, sin(a) * 0.012), (cos(a) * 0.0098, 0.0432, sin(a) * 0.0098)], [0.0012, 0.0011, 0.0011, 0.0009], None, S, n=6, steps=2), '#dfe5ea', keep=0.6)
 
-MOST = dict(wardcloak=12000, plate=12000, chainmail=11000, runeblade=9000, silk=11000, steel_helm=10000, leather_vest=9500, boots=9000, cap=8000)
+MOST = dict(wardcloak=12000, plate=12000, chainmail=11000, runeblade=9000, silk=11000, steel_helm=10000, leather_vest=9500, boots=9000, cap=8000, jade_mask=12000, crown_shard=12000)
+@item
+def jade_mask():
+    # Carved from one stone, inlaid with gold, crowned with plumes of gold and coral.
+    with Group((0, 0.002, 0), (-0.17, 0, 0)):
+        J = 'ceramic wet=0.85'; bump = lambda x, y, cx, cy, sx, sy: math.exp(-((x - cx) / sx) ** 2 - ((y - cy) / sy) ** 2)
+        wide = [(0.004, 0.012), (0.012, 0.024), (0.03, 0.039), (0.055, 0.052), (0.08, 0.061), (0.105, 0.0665), (0.13, 0.0675), (0.155, 0.061), (0.175, 0.047), (0.187, 0.031), (0.192, 0.017)]
+        def eye(x, y): X = abs(x) - 0.029; return hypot(X / 0.0185, (y - 0.1165 - X * 0.22) / (0.0088 * math.sqrt(max(0.05, 1 - (X / 0.021) ** 2))))
+        mouth = lambda x, y: hypot(x / 0.0225, (y - 0.0625 - x * x * 9) / 0.0052)
+        hole = lambda x, y: max(1 - ease((eye(x, y) - 0.72) / 0.35), 1 - ease((mouth(x, y) - 0.65) / 0.45))
+        def face(x, y):
+            a = abs(x); u = clamp(a / along(wide, y)); t = (y - 0.098) / 0.096; z = 0.034 * math.sqrt(max(0, 1 - u ** 2.3)) * max(0, 1 - t * t) ** 0.3
+            nose = ease((0.142 - y) / 0.05) * ease((y - 0.0815) / 0.008); z += 0.0155 * nose * math.exp(-(x / (0.0062 + 0.0045 * ease((0.108 - y) / 0.02))) ** 2) + 0.0035 * bump(a, y, 0.0105, 0.0895, 0.0042, 0.005)
+            z += 0.0058 * math.exp(-((y - 0.1385 + (a - 0.027) ** 2 * 7) / 0.0058) ** 2) * ease((0.06 - a) / 0.02) * ease((a - 0.002) / 0.008) - 0.0062 * bump(a, y, 0.029, 0.119, 0.021, 0.0135) + 0.0065 * bump(a, y, 0.038, 0.091, 0.016, 0.014)
+            z += 0.0062 * bump(x, y, 0, 0.0715 + x * x * 4, 0.021, 0.0042) + 0.0068 * bump(x, y, 0, 0.0538 + x * x * 12, 0.018, 0.0046) + 0.0058 * bump(x, y, 0, 0.026, 0.017, 0.012)
+            return z - 0.0125 * hole(x, y)
+        nx, ny = 46, 58; g = [[(u * along(wide, y), y, face(u * along(wide, y), y)) for u in (sin(lerp(-1, 1, i / nx) * pi / 2 * 0.99) * 0.35 + lerp(-1, 1, i / nx) * 0.65 for i in range(nx + 1))] for y in (lerp(0.005, 0.191, j / ny) for j in range(ny + 1))]
+        o = add(skin(g, J, angle=80, dens=1.5), '#4f9f78', whole=True)
+        if sum(f.normal.y for f in o.data.polygons) > 0: o.data.flip_normals()
+        tint(o, lambda p: tuple(k * lerp(1, 0.03, hole(p[0], p[1]) if p[2] > 0.004 else 0) for k in (lambda v: (0.8 + 0.7 * v, 0.88 + 0.3 * v, 0.84 + 0.42 * v))(abs(noise3(p[0] * 24 + p[1] * 9, p[1] * 17, p[2] * 24, 2)) * 1.4)))
+        edge = [*g[0], *[r[-1] for r in g[1:]], *g[-1][-2::-1], *[r[0] for r in g[-2:0:-1]]]; back = add(skin([[(x * 0.97, lerp(0.098, y, 0.985), -0.0135) for x, y, z in edge], [(x, y, -0.0105) for x, y, z in edge], [(x, y, z) for x, y, z in edge]], J, wrap=True, caps=False, dens=1.5), '#3f8263', keep=0.3)
+        inner = add(skin([[(x * f, lerp(0.098, y, f), -0.0135 + d) for x, y, z in edge] for f, d in ((0.97, 0), (0.6, 0.006), (0.02, 0.008))], J, wrap=True, dens=1.5), '#2c5f48', keep=0.25)
+        if sum(f.normal.y * f.area for f in inner.data.polygons) < 0: inner.data.flip_normals()
+        on = lambda x, y, d=0.0006: (x, y, face(x, y) + d)
+        for s in (-1, 1):
+            add(sweep([on(s * x, y) for x, y in ((0.0065, 0.1365), (0.018, 0.1425), (0.032, 0.1435), (0.046, 0.139), (0.056, 0.13))], [0.0012, 0.0021, 0.0022, 0.0019, 0.0007], 0.0016, GOLD, n=6, steps=4), '#d9a441', keep=0.5)
+            add(sweep([on(s * x, y) for x, y in ((0.021, 0.0995), (0.034, 0.0985), (0.0455, 0.091), (0.046, 0.079), (0.037, 0.0735), (0.0305, 0.0795), (0.0345, 0.087), (0.039, 0.0845))], [0.0006, 0.0014, 0.0015, 0.0014, 0.0013, 0.0012, 0.001, 0.0008], 0.0011, GOLD, n=6, steps=4), '#d9a441', keep=0.5)
+            for k in range(3): rivet(on(s * (0.0095 + k * 0.0062), 0.0405 - k * -0.0026 + 0.001 * k * k, 0), (s * 0.3, -0.3, 1), 0.0017, 'gold', '#e0b050')
+            # Ear spools with gold rings through them.
+            add(towards(turn([(0.0125, 0), (0.0132, 0.003), (0.0122, 0.0065), (0.0085, 0.0072), (0.0078, 0.0045), (0.0004, 0.0042)], J, 20, caps=False), (s * 0.0655, 0.103, -0.004), (s * 0.55, 0, 1)), '#3f9670', keep=0.4); rivet((s * 0.0675, 0.103, 0.0002), (s * 0.55, 0, 1), 0.0034, 'gold', '#d9a441')
+            add(move(turn([(0.0112 + 0.0021 * cos(b), 0.0021 * sin(b)) for b in (2 * pi * k / 7 for k in range(8))], GOLD, 20, caps=False, angle=90), (s * 0.0695, 0.0805, 0.0015), (pi / 2 - 0.1, 0, s * 0.35)), '#d9a441', keep=0.4)
+        add(sweep([on(x, 0.0705 + x * x * 5, 0.0002) for x in (-0.021, -0.01, 0, 0.01, 0.021)], [0.0003, 0.001, 0.0013, 0.001, 0.0003], 0.0008, GOLD, n=5, steps=3), '#d9a441', fine=True)
+        add(sweep([on(x, 0.1625 - x * x * 2.2, 0.0005) for x in (-0.052, -0.03, 0, 0.03, 0.052)], 0.0042, 0.0019, GOLD, kind='box', steps=5, up=(0, 0.25, 1)), '#d09a3e', keep=0.5)
+        for k in range(9): x = (k - 4) * 0.0112; (gem if k % 2 == 0 and k != 4 else lambda *a, **q: None)(on(x, 0.1625 - x * x * 2.2, 0.0026), 0.0027, 'plain wet=1 glow=0.1', '#b0394a', (x * 8, 0.2, 1), fine=True)
+        add(towards(turn([(0.0108, 0), (0.011, 0.002), (0.0092, 0.0038), (0.0084, 0.0022)], GOLD, 20, caps=False), on(0, 0.1622, 0.001), (0, 0.25, 1)), '#e0b050'); gem(on(0, 0.163, 0.0045), 0.0082, 'plain wet=1 glow=0.3', '#e2584c', (0, 0.25, 1))
+        for k in range(7):
+            a = (k - 3) * 0.27; l = 0.036 - abs(k - 3) * 0.0036; d = A(sin(a), cos(a), 0); b = A(sin(a) * 0.052, 0.112 + cos(a) * 0.0665, 0.001 - 0.002 * (k % 2)); gold_ = k % 2 == 1
+            add(sweep([tuple(b + d * l * t + A(0, 0, -0.004 * t * t)) for t in (0, 0.3, 0.7, 1)], [0.0058, 0.0084, 0.0078, 0.0012], [0.0022, 0.0019, 0.0014, 0.0006], GOLD if gold_ else 'plain wet=0.7', kind='flat', steps=4), '#d9a441' if gold_ else '#a83340', keep=0.45)
+            add(sweep([tuple(b + d * l * t + A(0, 0, 0.0021 - 0.0044 * t * t)) for t in (0.05, 0.5, 0.9)], [0.0009, 0.0008, 0.0003], 0.0007, GOLD, n=5, steps=3), '#f0cd7c' if gold_ else '#d9a441', fine=True)
+@item
+def crown_shard():
+    # Half a crown, torn at both ends, on its cushion.
+    def pillow(a, b, k=1.0):
+        c, s = cos(a), sin(a); q = 0.42; pinch = 1 - 0.07 * (1 - abs(sin(2 * a))) ; x = math.copysign(abs(c) ** q, c) * 0.081 * pinch; z = math.copysign(abs(s) ** q, s) * 0.061 * pinch; r = cos(b) ** 0.45; h = 0.0175 * math.copysign(abs(sin(b)) ** 0.85, b)
+        dent = 0.0045 * math.exp(-((hypot(x * r, (z * r + 0.012) * 1.1) - 0.05) / 0.016) ** 2) if b > 0 else 0; return (x * r, 0.0182 + h * (1.12 if b > 0 else 1) - dent + 0.0009 * sin(a * 7 + 1) * cos(b) , z * r)
+    o = add(skin([[pillow(-2 * pi * i / 48, lerp(-1.5, 1.5, j / 16)) for i in range(48)] for j in range(17)], 'velvet polish=0.4', wrap=True, caps=True, angle=80, dens=1.6), '#5a2148', keep=0.3); tint(o, lambda p: (lerp(0.7, 1.12, ease(p[1] / 0.036)) + 0.25 * noise3(p[0] * 26, p[1] * 26, p[2] * 26, 4),) * 3)
+    seam = [pillow(-2 * pi * i / 48, 0.0) for i in range(48)]; add(sweep([(x * 1.004, y, z * 1.004) for x, y, z in seam], 0.002, 0.002, 'gold', kind='rope', steps=1, closed=True, twist=0.8, angle=60, up=(0, 1, 0)), '#c9943a', keep=0.35)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            at = A(sx * 0.0785, 0.0165, sz * 0.0605); add(ball('p', (0.0052, 0.0052, 0.0052), tuple(at), detail=2, mat='gold'), '#d9a441', keep=0.4); d = A(sx * 0.5, -1, sz * 0.4) / 1.19
+            for k in range(6): a = k * 1.047; f = A(cos(a), 0, sin(a)) * 0.003; add(sweep([tuple(at + d * 0.003 + f * 0.4), tuple(at + d * 0.008 + f), tuple(at + d * 0.0125 + f * 1.15)], [0.0009, 0.0012, 0.0006], None, 'linen polish=0.6', n=5, steps=2), '#c9943a', fine=True)
+    with Group((0, 0.0335, -0.022), (0.1, 0, 0.07)):
+        torn = lambda y, s: s * (1.9 + 0.055 * sin(y * 900 + s) + 0.05 * sin(y * 2300 + 2 * s) - 0.05 * (s > 0) * (y > 0.014)); R = 0.0625; at = lambda a, y, o=0.0: (sin(a) * (R + o), y, cos(a) * (R + o)); G = 'gold polish=0.3'
+        ys = [0.0, 0.0035, 0.007, 0.0105, 0.014, 0.0175, 0.021, 0.0245, 0.028]; o = add(sheet([[at(lerp(torn(y, -1), torn(y, 1), i / 56), y, 0.0004 * noise3(i * 0.3, y * 200, 1)) for i in range(57)] for y in ys], 0.0022, G, angle=50, dens=1.5), '#d9a441', keep=0.4); tint(o, lambda p: (0.86 + 0.3 * noise3(p[0] * 40, p[1] * 40, p[2] * 40, 9) - 0.18 * ease((abs(math.atan2(p[0], p[2])) - 1.72) / 0.15),) * 3)
+        for y in (0.0018, 0.0262): add(sweep([at(lerp(-1.86, 1.86, i / 40), y, 0.001) for i in range(41)], 0.0021, 0.0021, G, kind='rope', steps=2, twist=0.9, angle=60, up=(0, 1, 0)), '#e8c06a', keep=0.35)
+        tall = {0: 0.064, 1: 0.036, 2: 0.05}
+        for k in range(-2, 3):
+            a = k * 0.78; h = tall[abs(k)]; b = 0.0275
+            leaf = [(-0.0165, 0), (-0.012, 0.004), (-0.0068, h * 0.3), (-0.0062, h * 0.46), (-0.0125, h * 0.52), (-0.0142, h * 0.63), (-0.0095, h * 0.69), (-0.0056, h * 0.62), (-0.0062, h * 0.8), (0, h)]; pts = [(x, y) for x, y in leaf] + [(-x, y) for x, y in leaf[-2::-1]]
+            o = outline('p', pts, 0.0034, mat=G, bevel=0.0009); sculpt(o, lambda p: (p[0], p[1], p[2] - p[0] ** 2 * 7)); add(move(o, at(a, b), (0, a, 0)), '#d9a441')
+            P = lambda x, y, z=0.0024: tuple(A(*at(a, b + y)) + A(cos(a), 0, -sin(a)) * x + A(sin(a), 0, cos(a)) * z)
+            add(sweep([P(0, 0.003), P(0, h * 0.4), P(0, h * 0.88)], [0.0014, 0.0012, 0.0005], 0.001, G, n=6, steps=3), '#f0cd7c', fine=True)
+            for s in (-1, 1): add(sweep([P(s * 0.001, h * 0.36), P(s * 0.0055, h * 0.5), P(s * 0.0105, h * 0.6)], [0.0004, 0.0011, 0.0005], 0.0008, G, n=5, steps=3), '#f0cd7c', fine=True)
+            n = (sin(a), 0, cos(a)); r = 0.0056 if k % 2 else 0.0072; add(ball('p', (r, r, r), tuple(A(*at(a, b + h + r * 0.7))), detail=2, mat='ceramic wet=0.9' if k % 2 else G), '#efe4d2' if k % 2 else '#e8c06a', keep=0.5); add(move(turn([(0.0024, 0), (0.0042, 0.0014), (0.0034, 0.003)], G, 12), at(a, b + h - 0.0022)), '#d9a441', fine=True)
+            q = 0.0088 if k % 2 == 0 else 0.0066; add(towards(turn([(q * 1.28, 0), (q * 1.3, 0.0016), (q * 1.08, 0.0034), (q * 1.0, 0.0018)], G, 20, caps=False), at(a, 0.0142, 0.0008), n), '#e8c06a'); gem(at(a, 0.0142, 0.004), q, 'plain wet=1 glow=0.3', {-2: '#3f7fd8', -1: '#a82a3c', 0: '#b32f40', 1: '#3f7fd8', 2: '#3fa566'}[k], n)
+            for c in range(4): t = c * pi / 2 + pi / 4; add(sweep([at(a + cos(t) * q * 1.12 / R, 0.0142 + sin(t) * q * 1.12, 0.003), at(a + cos(t) * q * 0.72 / R, 0.0142 + sin(t) * q * 0.72, 0.0066)], [0.0009, 0.0006], None, G, n=5, steps=1), '#f0cd7c', fine=True)
+        for k in range(-2, 2):  # pearls between the stones
+            for y in (0.0098, 0.0186): a = (k + 0.5) * 0.78; add(ball('p', (0.0026, 0.0026, 0.0026), at(a, y, 0.0022), detail=1 if y > 0.01 else 2, mat='ceramic wet=0.9'), '#efe4d2', fine=True)
+
 def make(only=None):
     start(); tell = []
     for name, fn in ITEMS.items():
