@@ -147,7 +147,7 @@ function undergrowth(scene: Scene): void {
   foot(1.3, -9.75, 8.8, -9.75, 12); foot(8.76, -9.7, 8.76, -4.3, 11); foot(1.3, -9.6, 1.3, -7.5, 9)
   HOUSES.forEach(([back], i) => foot(-22.4 + i * 5.9, FRONT + 6.9 + back, -17.6 + i * 5.9, FRONT + 6.9 + back, 5))
   for (let i = 0; i < 1500; i++) { const x = -26 + even(i) * 66, z = -21 + even(i, 0.7548) * 27; if ((x > -12.5 && x < 9.3 && z > -10.2) || (x > 9 && x < 30 && z > SETBACK - 0.2) || (x > 14.7 && x < 23.3 && z > 2.3)) continue; put(i % 61 === 0 ? 'shrub' : i % 11 === 0 ? 'weed' : i % 4 === 0 ? 'reed' : i % 47 === 3 ? 'stone' : 'tuft', x, z, 1.35) }
-  for (const [x, z] of [[9.9, 4.2], [11.4, 3.9], [13.6, 4], [24.6, 4.1], [26, 3.7], [28.4, 4.2], [-9.6, 10.2], [-10, 8.3], [30.3, 7.6], [30.6, 10], [-12.9, -3.2], [9.7, -5.6], [9.8, -8.3], [4.2, -10.8], [6.6, -10.9]]) put('shrub', x, z, 1.15)
+  for (const [x, z] of [[9.9, 4.2], [11.4, 3.9], [13.6, 4], [24.6, 4.1], [26, 3.7], [28.4, 4.2], [-10.7, 10.2], [-10.8, 8.3], [30.3, 7.6], [30.6, 10], [-12.9, -3.2], [9.7, -5.6], [9.8, -8.3], [4.2, -10.8], [6.6, -10.9]]) put('shrub', x, z, 1.15)
   const hue = (i: number) => new Color().setHSL(0.2 + even(i, 0.37) * 0.08, 0.35, 0.42 + even(i, 0.71) * 0.24).multiplyScalar(1.7), part = (l: Matrix4[], k: number, of: number) => l.filter((_, i) => i % of === k), up = (node: string) => rounded(raw('trees', node), -0.6, 1)
   for (const i of [0, 1, 2]) {
     scene.add(only(many(up(`leaves_tuft${i}`), herbs, part(all.tuft, i, 3), false, hue), { rich: true }), many(model('trees', `shrub${i}`), outside, part(all.shrub, i, 3)))

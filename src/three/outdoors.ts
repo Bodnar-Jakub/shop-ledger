@@ -74,6 +74,8 @@ ${floor ? `
   // Damp and green near the ground and where water runs down.
   float low = smoothstep(0.7, 0.0, vWorld.y) * smoothstep(0.35, 0.75, rough1 + 0.12);
   diffuseColor.rgb *= mix(vec3(1.0), vec3(0.6, 0.68, 0.5), low * 0.7);
+  // Old slate is dull: the moon must not make it look snowed on.
+  roughnessFactor = max(roughnessFactor, 0.62 + 0.25 * smoothstep(0.2, 0.6, upright.y));
 `}
   if (cover > 0.0) {
     float lie = smoothstep(0.42, 0.7, upright.y * 0.75 + bumpy.y * 0.25 + (rough1 - 0.5) * 0.35) * cover * open(vWorld);
@@ -94,7 +96,7 @@ ${floor ? `
 ${floor ? `  vec3 r = reflect(normalize(vWorld - cameraPosition), n); for (int i = 0; i < ${MOST}; i++) { vec3 l = glims[i].xyz - vWorld; float d = dot(l, l); totalEmissiveRadiance += LAMP * glims[i].w * damp * pow(max(0.0, dot(r, l) / sqrt(d)), 60.0) * 0.5 / (1.0 + d * 0.1); }` : ''} }
 #endif
 #include <lights_physical_fragment>`)
-      .replace('#include <aomap_fragment>', DIM)
+      .replace('#include <aomap_fragment>', DIM + (floor ? '' : '\nreflectedLight.directSpecular *= 0.35;'))
   })
   return m
 }
