@@ -4,7 +4,7 @@ import JOINTS from './beasts.json'
 import { cast, dyed, joined, nodes, SHADE } from './crew'
 import { matOf } from './gfx'
 import { eye } from './hides'
-import { barrel, box, build, detail, oval, type Part, ring, tube, turned } from './models'
+import { detail } from './models'
 
 type Joints = Record<string, [string | null, number, number, number]>
 export type Kind = 'pony' | 'dog' | 'hound' | 'cat'
@@ -151,18 +151,6 @@ export class Beast {
   }
 }
 
-/** A full sack, tied at the neck. */
-export const SACK: [number, number][] = [[0.001, 0], [0.16, 0.01], [0.19, 0.08], [0.18, 0.24], [0.12, 0.36], [0.045, 0.42], [0.085, 0.49], [0.001, 0.5]]
-/** Pulled behind the pony, facing +z, its wheels apart so that they can turn. */
-export const cartBody = () => build([
-  [box(0.86, 0.07, 1.5), '#6b4728', [0, 0.66, 0]], ...[-1, 1].flatMap((i): Part[] => [[box(0.05, 0.3, 1.5), '#7d532c', [i * 0.42, 0.84, 0]], [box(0.05, 0.05, 2.1), '#543519', [i * 0.33, 0.86, 1.6]]]),
-  ...[-0.74, 0.74].map((z): Part => [box(0.86, 0.3, 0.05), '#7a502a', [0, 0.84, z]]), [tube(0.035, 0.035, 0.98, 8), '#2b2420', [0, 0.46, 0], [0, 0, Math.PI / 2]],
-  [barrel(), '#ffffff', [-0.12, 0.7, -0.4]], ...[[0.16, 0.2], [-0.2, 0.25], [0.02, 0.5]].map(([x, z], i): Part => [turned(SACK, 12), ['#7d6a48', '#6f5d3f', '#86724e'][i], [x, 0.68, z], [0, i, 0.1]]),
-  [box(0.12, 0.17, 0.12), '#ffb347', [0.36, 1.2, 0.7]], [box(0.15, 0.03, 0.15), '#2b2420', [0.36, 1.3, 0.7]], [box(0.03, 0.4, 0.03), '#2b2420', [0.44, 1.12, 0.7]],
-])
-export const wheel = () => build([[ring(0.42, 0.035), '#4a3020', [0, 0, 0], [0, Math.PI / 2, 0]], [tube(0.07, 0.07, 0.1, 10), '#7d858b', [0, 0, 0], [0, 0, Math.PI / 2]], ...[0, 1, 2, 3].map((i): Part => [box(0.03, 0.82, 0.04), '#6b4728', [0, 0, 0], [(i * Math.PI) / 4, 0, 0]])])
-export const lute = () => build([[oval(0.13, 0.16, 0.075, 14), '#9a5f2c', [0, 0, 0]], [tube(0.125, 0.125, 0.012, 16), '#d0a266', [0, 0, 0.055], [Math.PI / 2, 0, 0]], [tube(0.032, 0.032, 0.014, 12), '#2a1a10', [0, 0.01, 0.058], [Math.PI / 2, 0, 0]], [box(0.035, 0.42, 0.025), '#4a2c18', [0, 0.33, 0.045]], [box(0.05, 0.12, 0.03), '#3a2114', [0, 0.57, 0.02], [-0.5, 0, 0]], ...[-1, 0, 1].map((i): Part => [box(0.002, 0.55, 0.002), '#e8dcc0', [i * 0.009, 0.24, 0.066]])])
-
 const HENS = [['#d9cdb4', '#e4dac6'], ['#8d5a33', '#6f4526'], ['#b98a4e', '#96703c'], ['#e4dac6', '#cfc3ab']]
 /** Scratches about inside its patch, and scuttles off when someone comes too near. */
 export class Hen {
@@ -239,7 +227,3 @@ export class Hen {
     }
   }
 }
-export const coop = () => build([
-  [box(0.78, 0.5, 0.6), '#6b4728', [0, 0.45, 0]], ...[-1, 1].flatMap((i): Part[] => [[box(0.86, 0.04, 0.46), '#4b301b', [0, 0.82, i * 0.18], [i * 0.62, 0, 0]], [box(0.05, 0.22, 0.05), '#4a3020', [i * 0.34, 0.11, -0.24]], [box(0.05, 0.22, 0.05), '#4a3020', [i * 0.34, 0.11, 0.24]]]),
-  [box(0.24, 0.28, 0.03), '#1a110a', [0.14, 0.42, -0.3]], [box(0.22, 0.02, 0.5), '#7a502a', [0.14, 0.14, -0.5], [0.55, 0, 0]], ...[0, 1, 2].map((i): Part => [box(0.22, 0.02, 0.02), '#4a3020', [0.14, 0.07 + i * 0.075, -0.63 + i * 0.12]]), [oval(0.16, 0.05, 0.12, 8), '#b3994f', [-0.2, 0.7, -0.27]],
-])

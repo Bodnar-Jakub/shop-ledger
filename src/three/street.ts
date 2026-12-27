@@ -1,65 +1,54 @@
-import { AdditiveBlending, CanvasTexture, Float32BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Points, PointsMaterial, Sprite, SpriteMaterial, Vector3 } from 'three'
+import { AdditiveBlending, Color, Group, Mesh, MeshBasicMaterial, type MeshStandardMaterial, PlaneGeometry, PointLight, Sprite, SpriteMaterial, Vector3 } from 'three'
 import { classOf } from '../sim/classes'
 import { FOLK, hash, lookOf, softOf } from '../sim/folk'
 import { FIRESIDE, FRONT, type Point } from '../sim/layout'
 import { fill, GOSSIP, STREET_TALK } from '../sim/lines'
-import { phase } from '../sim/night'
+import { NIGHT, phase } from '../sim/night'
 import { running as newsNow } from '../sim/news'
-import { dayOf } from '../sim/state'
+import { seasonOf } from '../sim/seasons'
+import { DAY, dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import type { SoundName } from '../ui/heard'
-import { Beast, cartBody, coop, Hen, lute, SACK, wheel } from './creatures'
+import { blaze, type Puff, Puffs } from './air'
+import { Beast, Hen } from './creatures'
 import { advance, along, CART, LANE, LENGTH, passing, RACE } from './lane'
-import { ball, box, build, cone, crate, flame, lantern, type Part, rock, tube, turned } from './models'
 import { Person } from './people'
+import { coarse, piece, type Prop, Props } from './props'
 import { bubble } from './speech'
 import { glow } from './textures'
 
-const CLOTH = ['#7a2f2a', '#b08a3c', '#2f4f5c', '#5c6b3a', '#6a4a72']
-/** Boxes of flowers under the shop windows, a bench and firewood by the wall, and pennants across the street. */
-const dressing = () => build([
-  // What grows in them is up to the season.
-  ...[1.2, 4, 6.8].map((x): Part => [box(1.4, 0.2, 0.22), '#5d3d22', [x, 1.13, FRONT + 0.3]]),
-  // Under the windows, where nobody can stand anyway.
-  [box(1.5, 0.06, 0.3), '#7a5230', [4, 0.44, FRONT + 0.31]], ...[-0.62, 0.62].map((x): Part => [box(0.08, 0.42, 0.26), '#4a3020', [4 + x, 0.21, FRONT + 0.3]]),
-  ...Array.from({ length: 13 }, (_, i): Part => { const row = i < 5 ? 0 : i < 9 ? 1 : 2, k = i - [0, 5, 9][row]; return [tube(0.075, 0.075, 0.42, 8), ['#6b4a2e', '#7c5736', '#5b3f28'][i % 3], [6.45 + k * 0.155 + row * 0.077, 0.08 + row * 0.135, FRONT + 0.37], [Math.PI / 2, 0, 0]] }),
-  [box(0.36, 0.34, 0.34), '#7a502a', [1.55, 0.17, FRONT + 0.33], [0, 0.1, 0]], ...[0, 1, 2, 3, 4].map((i): Part => [ball(0.075, 8), ['#a33a2a', '#b8562f'][i % 2], [1.43 + (i % 3) * 0.12, 0.36, FRONT + 0.27 + Math.floor(i / 3) * 0.12]]),
-  [turned(SACK, 14), '#75623f', [0.98, 0, FRONT + 0.37], [0, 0.4, 0]],
-  ...pennants(0, 13.1, FRONT + 7.27), ...pennants(17.7, 30.8, FRONT + 7.27),
-  // The fire basket.
-  [tube(0.3, 0.2, 0.36, 12), '#2d2f33', [FIRE[0], 0.44, FIRE[1]]], ...[0, 1, 2].map((i): Part => [box(0.04, 0.4, 0.04), '#2d2f33', [FIRE[0] + Math.cos(i * 2.1) * 0.2, 0.17, FIRE[1] + Math.sin(i * 2.1) * 0.2], [Math.sin(i * 2.1) * 0.25, 0, -Math.cos(i * 2.1) * 0.25]]),
-])
-/** Little flags on a line that sags from one house to another. */
-function pennants(x0: number, x1: number, z: number): Part[] {
-  const n = Math.round((x1 - x0) / 0.42), y = (t: number) => 3.3 - Math.sin(Math.PI * t) * 0.5
-  return Array.from({ length: n }, (_, i): Part[] => {
-    const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t, tilt = Math.atan((y(t + 0.01) - y(t - 0.01)) / ((x1 - x0) * 0.02))
-    return [[box((x1 - x0) / n / Math.cos(tilt) + 0.01, 0.012, 0.012), '#8a7a5a', [x, y(t), z], [0, 0, tilt]], [cone(0.12, 0.26, 3).scale(1, 1, 0.12), CLOTH[i % CLOTH.length], [x, y(t) - 0.14, z], [Math.PI, 0, 0]]]
-  }).flat()
-}
-const FIRE: Point = [4, FRONT + 3.9]
-const embers = () => build(Array.from({ length: 12 }, (_, i): Part => [rock(0.075), i % 3 ? '#ff7a2a' : '#ffc14d', [Math.cos(i * 2.4) * 0.17 * Math.sqrt((i + 1) / 12), 0.62, Math.sin(i * 2.4) * 0.17 * Math.sqrt((i + 1) / 12)]]))
-/** Shirts and sheets on a line between two houses. */
-const washing = () => build([[box(6.9, 0.012, 0.012), '#8a7a5a', [0, 0, 0]], ...[[-1.9, 0.6, 0.62, '#b9ae98'], [-1.05, 0.5, 0.5, '#54707c'], [-0.3, 0.62, 0.85, '#a89c86'], [0.55, 0.46, 0.55, '#8a4438'], [1.3, 0.7, 0.8, '#beb4a0'], [2, 0.34, 0.42, '#6d7650']].flatMap(([x, w, h, c]): Part[] => [[box(w as number, h as number, 0.02), c as string, [x as number, -(h as number) / 2, 0]]])])
-/** By the fence of the yard: hay, a chopping block and logs, clear of where crates are left. */
-const yardThings = () => build([
-  ...Array.from({ length: 11 }, (_, i): Part => { const row = i < 5 ? 0 : i < 9 ? 1 : 2, k = i - [0, 5, 9][row]; return [tube(0.08, 0.08, 0.3, 8), ['#6b4a2e', '#7c5736', '#5b3f28'][i % 3], [6.6 + k * 0.165 + row * 0.08, 0.085 + row * 0.145, -9.69], [Math.PI / 2, 0, 0]] }),
-])
-
-/** Soft grey, for smoke. */
-function puff(): CanvasTexture {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!
-  c.width = c.height = 64
-  const f = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-  f.addColorStop(0, 'rgba(255,255,255,.55)'); f.addColorStop(1, 'rgba(255,255,255,0)')
-  g.fillStyle = f; g.fillRect(0, 0, 64, 64)
-  return new CanvasTexture(c)
-}
+const BACK = Math.PI, FIRE: Point = [4, FRONT + 3.9]
+/** Under the shop windows and at the foot of the walls, where nobody can stand anyway. What grows in the boxes is up to the season. */
+const OUTSIDE: Prop[] = [
+  ['trough0', 1.2, 1.13, FRONT + 0.3], ['trough1', 4, 1.13, FRONT + 0.3], ['trough0', 6.8, 1.13, FRONT + 0.3], ['bench', 4, 0, FRONT + 0.31], ['woodpile', 6.77, 0, FRONT + 0.38], ['apples', 1.58, 0, FRONT + 0.36, 0.08], ['sacks', 0.86, 0, FRONT + 0.36],
+  ['broom', -0.32, 0, FRONT + 0.18], ['ladder', 8.1, 0, FRONT + 0.18, 0.02], ['bucket', 8.58, 0, FRONT + 0.36], ['cask', -5.5, 0, FRONT + 0.42, 1], ['crates', -4.62, 0, FRONT + 0.4], ['tools', -3.5, 0, FRONT + 0.18], ['haybale', -8.35, 0, FRONT + 0.4, 0.06], ['haybale', -8.3, 0.385, FRONT + 0.38, -0.08], ['strewn', -8.1, 0.002, FRONT + 0.75], ['bucket', -7.72, 0, FRONT + 0.36, 2],
+  // By the low wall, and behind it.
+  ['potatoes', -4.3, 0, FRONT + 4.12], ['basketstack', -4.75, 0, FRONT + 4.1, 1], ['pots', -7.9, 0, FRONT + 4.12, BACK], ['strewn', -4.5, 0.002, FRONT + 3.9, 1], ['cask', 7.55, 0, FRONT + 4.9], ['cask', 8.06, 0, FRONT + 4.92, 2], ['crates', -0.9, 0, FRONT + 4.86, BACK], ['haybale', 3, 0, FRONT + 4.87, 0.03], ['sackheap', -8.2, 0, FRONT + 4.87],
+  // Round the fire.
+  ['brazier', FIRE[0], 0, FIRE[1], 0.3], ['embers', FIRE[0], 0, FIRE[1]], ['kettle', FIRE[0], 0, FIRE[1]], ['busker', 2.2, 0, FRONT + 3.6], ['logseat', 5.02, 0, FRONT + 4.16], ['supper', 3.18, 0, FRONT + 3.72, 0.5], ['firelogs', 2.95, 0, FRONT + 4.14, 0.1], ['firelogs', 4.35, 0, FRONT + 4.18, 1.62, 0.85],
+  // Before the houses across the lane.
+  ['well', 11.2, 0, FRONT + 7.88], ['handcart', 8.6, 0, FRONT + 7.95, Math.PI / 2], ['handcart_wheels', 8.6, 0, FRONT + 7.95, Math.PI / 2], ['strewn', 8.6, 0.002, FRONT + 7.7], ['wagon', 27.2, 0, FRONT + 7.98], ...[-0.68, 0.68].flatMap((x): Prop[] => [-1, 1].map((k): Prop => ['wheel_old', 27.2 + x, 0.46, FRONT + 7.98 + k * 0.45, Math.PI / 2])),
+  ['tub', -9.2, 0, FRONT + 7.75], ['basketstack', -8.55, 0, FRONT + 7.85], ['woodstack', -6.9, 0, FRONT + 8.15, BACK], ['woodpile', 1.9, 0, FRONT + 7.64, BACK], ['bench', 5.1, 0, FRONT + 7.68, BACK], ['cask', 19.5, 0, FRONT + 7.62], ['cask', 20.02, 0, FRONT + 7.62, 1], ['crates', 22.8, 0, FRONT + 7.68, BACK],
+  ['bunting', 6.55, 0, FRONT + 7.27], ['bunting', 24.25, 0, FRONT + 7.27], ['crossing', 8.9, 0, FRONT + 3.9, -Math.PI / 2],
+]
+/** In autumn pumpkins and corn stand in their place. */
+const SPARE: Prop[] = [['wheel_lean', 5.52, 0, FRONT + 0.18], ['roots', 2.32, 0, FRONT + 0.39], ['cabbages', 2.84, 0, FRONT + 0.36, -0.05]]
+/** Along the fence and the walls of the yard, clear of where crates are left. */
+const YARD: Prop[] = [
+  ['coop', 1.58, 0, -4.5], ['feeder', 3.5, 0, -4.27, BACK], ['woodstack', 6.7, 0, -9.62], ['block', 8.6, 0, -8.14, 1.2], ['tools', 8.84, 0, -6.9, -Math.PI / 2], ['hayheap', 1.62, 0, -9.52], ['strewn', 1.95, 0.002, -8.9], ['strewn', 2.2, 0.002, -5.2, 1], ['bucket', 1.36, 0, -8.68], ['ladder', 5.63, 0, -4.17, BACK], ['grain', 2.36, 0, -4.38], ['hoe', 1.17, 0, -7.7, Math.PI / 2], ['sackheap', 4.9, 0, -9.66],
+]
 
 type Voice = { person: Person; bubble: Sprite | null; age: number; /** Said something and not yet out of earshot. */ said: boolean; count: number }
 interface Stroller extends Voice { gone: number; far: boolean }
 interface Standing extends Voice { at: Point; look: Point; act: 'lute' | 'warm' | 'listen' }
 const WARM = new Vector3()
+/** How high the axle of the cart is. */
+const WHEEL = 0.56
+const FROM_CHIMNEY: Puff = { from: 0.45, to: 2.7, life: 9, alpha: 0.3, color: new Color(0.045, 0.052, 0.07), lift: 0.42, drag: 0.5, drift: 0.3 }
+const FROM_FIRE: Puff = { from: 0.22, to: 1.1, life: 3.4, alpha: 0.13, color: new Color(0.12, 0.09, 0.075), lift: 0.62, drag: 0.8, drift: 0.12 }
+const DUST: Puff = { from: 0.12, to: 0.6, life: 1.7, alpha: 0.16, color: new Color(0.11, 0.09, 0.07), lift: 0.06, drag: 1.6, drift: 0.05 }
+const BREATH: Puff = { from: 0.05, to: 0.32, life: 1.5, alpha: 0.2, color: new Color(0.3, 0.34, 0.42), lift: 0.06, drag: 2.2, drift: 0.04 }
+const SPARK: Puff = { from: 0.022, to: 0.008, life: 1.6, alpha: 1, color: new Color(5, 1.7, 0.35), lift: 0.35, drag: 0.7, drift: 0.35 }
 const PACE = 1.15, SEEN = 34, SPOKEN = 5, HEARS = 4.2
 const PLACES: { x: number; act: Standing['act'] }[] = [{ x: 1.62, act: 'lute' }, { x: 4.85, act: 'warm' }, { x: 2.75, act: 'listen' }]
 /** How many are about. A computer without a graphics card gets by with a few. */
@@ -68,13 +57,20 @@ export const CROWD = { plain: { walkers: 3, fireside: 2, hens: 2 }, rich: { walk
 /** Life outside the shop. None of it is part of the game's rules: nobody here buys, blocks or rolls a die. */
 export class StreetView {
   readonly root = new Group()
-  private readonly still = new Group()
-  private readonly yard = new Group()
+  private readonly still: Props
+  private readonly spare: Props
+  private readonly yard: Props
   private readonly wash: Mesh
-  private readonly fire: { flames: Mesh[]; halo: Sprite; pool: Mesh }
-  private readonly smoke: Points
+  private readonly fire: { flames: ReturnType<typeof blaze>; halo: Sprite; pool: Mesh; light: PointLight }
+  /** Lanterns of the market. They are always there, or the picture would stall when they are lit. */
+  private readonly lanterns: PointLight[]
+  private readonly smoke = new Puffs(260)
+  private readonly sparks = new Puffs(60, true)
+  private due = { chimney: 0, fire: 0, spark: 0, breath: 0, dust: 0 }
   private readonly cart = new Group()
   private readonly wheels: Mesh[]
+  /** What people carry, drawn more roughly on low graphics. */
+  private pieces: Mesh[] = []
   private readonly pony: Beast
   private readonly hound: Beast
   private readonly dog: Beast
@@ -93,40 +89,42 @@ export class StreetView {
   private greeted = false
 
   constructor(private readonly material: MeshStandardMaterial, private readonly chimneys: [number, number, number][]) {
-    const add = (g: BufferGeometry, to: Group, x = 0, y = 0, z = 0) => { const m = new Mesh(g, material); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; to.add(m); return m }
-    add(dressing(), this.still)
-    this.wash = add(washing(), this.still, -8.1, 3.6, FRONT + 8)
-    add(embers(), this.still, FIRE[0], 0, FIRE[1])
-    const hot = new MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false }), halo = glow()
-    const flames = [0, 1, 2, 3].map(i => { const m = new Mesh(flame(), hot); m.position.set(FIRE[0] + Math.cos(i * 1.6) * 0.1, 0.72, FIRE[1] + Math.sin(i * 1.6) * 0.1); this.still.add(m); return m })
-    const h = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }))
-    h.position.set(FIRE[0], 0.85, FIRE[1])
-    // Firelight on the stones, painted on: a real lamp would cost every pixel on screen.
+    const own = (node: string, to: Group, x = 0, y = 0, z = 0) => { const m = piece(node, material); m.position.set(x, y, z); to.add(m); this.pieces.push(m); return m }
+    this.still = new Props(OUTSIDE, material); this.spare = new Props(SPARE, material); this.yard = new Props(YARD, material)
+    this.wash = own('washing', this.still.root, -8.1, 3.6, FRONT + 8)
+    const halo = glow(), flames = blaze(0.36, 1.0, [[0, 0, 1], [-0.12, 0.05, 0.78], [0.13, 0.03, 0.72], [0.02, -0.12, 0.62]])
+    flames.position.set(FIRE[0], 0.58, FIRE[1])
+    const h = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.32, color: '#ffb070' }))
+    h.position.set(FIRE[0], 0.95, FIRE[1])
+    // Firelight on the stones, painted on for slow graphics, which have no lamp here.
     const pool = new Mesh(new PlaneGeometry(4.6, 4.6).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.3 }))
     pool.position.set(FIRE[0], 0.006, FIRE[1])
-    this.still.add(h, pool)
-    this.fire = { flames, halo: h, pool }
-    this.smoke = new Points(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(new Float32Array(chimneys.length * PUFFS * 3), 3)).setAttribute('color', new Float32BufferAttribute(new Float32Array(chimneys.length * PUFFS * 4), 4)), new PointsMaterial({ map: puff(), size: 1.1, transparent: true, depthWrite: false, vertexColors: true }))
-    this.smoke.frustumCulled = false
+    pool.visible = false
+    this.still.root.add(flames, h, pool)
+    const lamp = (color: string, reach: number, x: number, y: number, z: number) => { const l = new PointLight(color, 0, reach, 1.7); l.position.set(x, y, z); this.root.add(l); return l }
+    this.fire = { flames, halo: h, pool, light: lamp('#ff8a3c', 11, FIRE[0], 1.2, FIRE[1] - 0.1) }
+    this.lanterns = [lamp('#ffb366', 9, 12.4, 1.75, 8.9), lamp('#ffb366', 10, 25.9, 1.75, 8.85)]
 
     this.pony = new Beast('pony', material); this.hound = new Beast('hound', material); this.dog = new Beast('dog', material); this.cat = new Beast('cat', material)
-    add(cartBody(), this.cart)
-    this.wheels = [-1, 1].map(i => add(wheel(), this.cart, i * 0.52, 0.46, 0))
-    const lamp = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }))
-    lamp.position.set(0.36, 1.2, 0.7); lamp.scale.setScalar(0.9)
-    this.cart.add(lamp)
+    own('cart', this.cart)
+    this.wheels = [-1, 1].map(i => own('wheel', this.cart, i * 0.51, WHEEL, 0))
+    const lit = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.4 }))
+    lit.position.set(0.4, 1.3, 0.9); lit.scale.setScalar(0.8)
+    this.cart.add(lit)
     this.dog.root.position.set(FIRESIDE.x1 - 0.2, 0, FRONT + 3.75); this.dog.root.rotation.y = -Math.PI / 2 - 0.4
-    this.root.add(this.still, this.smoke, this.cart, this.pony.root, this.hound.root, this.dog.root, this.cat.root)
-
-    add(coop(), this.yard, 1.58, 0, -4.5)
-    add(yardThings(), this.yard)
-    this.hens = [0, 1, 2].map(i => { const n = new Hen(i, { x0: 2.3, x1: 5.4, z0: -6.1, z1: -4.5 }, material); this.yard.add(n.root); return n })
-    this.root.add(this.yard)
+    this.root.add(this.still.root, this.spare.root, this.smoke.points, this.sparks.points, this.cart, this.pony.root, this.hound.root, this.dog.root, this.cat.root)
+    this.hens = [0, 1, 2].map(i => { const n = new Hen(i, { x0: 2.3, x1: 5.4, z0: -6.1, z1: -4.5 }, material); this.yard.root.add(n.root); return n })
+    this.root.add(this.yard.root)
   }
 
   quality(rich: boolean): void {
     if (rich === this.rich) return
     this.rich = rich
+    for (const p of [this.still, this.spare, this.yard]) p.quality(rich)
+    for (const m of this.pieces) coarse(m, rich)
+    for (const l of [this.fire.light, ...this.lanterns]) l.visible = rich
+    this.fire.pool.visible = !rich
+    this.smoke.clear(); this.sparks.clear()
     this.people()
   }
 
@@ -134,19 +132,26 @@ export class StreetView {
   update(s: GameState, dt: number, [x, z]: Point, eyes: Vector3, eye: Vector3, chatter: boolean, bright: boolean, said: (text: string) => void, noise: (name: SoundName, near: number) => void): void {
     const out = z > FRONT || x > 9.2, indoors = !out && z > -4 && x > -6
     // The yard is seen from the yard and through its two doors.
-    this.yard.visible = !out && z < 0.5
-    this.still.visible = out || indoors
+    this.yard.root.visible = !out && z < 0.5
+    this.still.root.visible = out || indoors
+    this.spare.root.visible = this.still.root.visible && seasonOf(s) !== 'autumn'
     this.time += dt
-    if (this.yard.visible) {
+    if (this.yard.root.visible) {
       const n = this.rich ? CROWD.rich.hens : CROWD.plain.hens, foes: Point[] = [[x, z], ...s.world!.helpers.map(h => h.path[0] as Point)]
-      this.hens.forEach((h, i) => { h.root.visible = i < n; if (i < n && h.update(dt, foes) && dt) noise('cluck', 0.8 - Math.hypot(h.root.position.x - x, h.root.position.z - z) / 12) })
+      this.hens.forEach((h, i) => { h.root.visible = i < n; if (i < n && h.update(dt, foes) && dt) { this.kick(h.root.position.x, h.root.position.z, 5); noise('cluck', 0.8 - Math.hypot(h.root.position.x - x, h.root.position.z - z) / 12) } })
     }
     // Indoors only what passes the open door is drawn, and on low graphics not even that.
     const lively = out || (indoors && this.rich)
     // On a market evening the passers-by are at the market, and no cart gets through.
     const quiet = phase(s) === 'open'
-    for (const o of [this.smoke, this.cart, this.pony.root, this.hound.root, this.dog.root, this.cat.root]) o.visible = lively
-    this.smoke.visible = out && this.rich
+    for (const o of [this.cart, this.pony.root, this.hound.root, this.dog.root, this.cat.root]) o.visible = lively
+    const airy = this.rich && (out || indoors || this.yard.root.visible)
+    if (out && !this.outdoors && airy) this.fill()
+    this.outdoors = out
+    this.smoke.points.visible = this.sparks.points.visible = airy
+    if (airy) { this.smoke.update(dt); this.sparks.update(dt) }
+    const open = quiet || (phase(s) === 'before' && s.tick % DAY >= NIGHT.ready)
+    this.shine(out, open)
     if (!lively) { for (const p of this.everyone()) p.root.visible = false; return }
     this.gather(s)
     const seen = (px: number, pz: number) => {
@@ -159,9 +164,9 @@ export class StreetView {
     const near = (p: { x: number; z: number }) => Math.hypot(p.x - x, p.z - z), muffled = out ? 1 : 0.35, heard = (name: SoundName, d: number, reach: number) => { if (dt && d < reach) noise(name, (1 - d / reach) * muffled) }
     this.quiet = Math.max(0, this.quiet - dt)
 
-    this.burn()
-    this.wash.rotation.x = Math.sin(this.time * 1.1) * 0.09 + Math.sin(this.time * 2.7) * 0.03
-    if (this.smoke.visible) this.drift()
+    this.burn(dt)
+    this.wash.rotation.x = Math.sin(this.time * 1.1) * 0.05 + Math.sin(this.time * 2.7) * 0.02
+    if (airy) { if (out) this.chimney(dt); if (['autumn', 'winter'].includes(seasonOf(s))) this.breathe(dt, eye) }
     if (quiet) { for (const v of this.strollers) { this.hush(v); v.person.root.visible = false } for (const o of [this.cart, this.pony.root, this.hound.root, ...this.racers.map(p => p.root), ...(this.driver ? [this.driver.root] : [])]) o.visible = false }
     else { this.stroll(s, dt, seen, near, eyes, out && chatter, bright, said)
     this.pass(dt, seen, near, heard) }
@@ -204,7 +209,7 @@ export class StreetView {
     if (this.fireside.length < n.fireside) {
       const { x, act } = PLACES[this.fireside.length], at: Point = [x, FIRE[1]], look: Point = act === 'lute' ? [x + 1, FIRE[1] - 1.6] : act === 'listen' ? [PLACES[0].x, FIRE[1]] : FIRE
       p = someone(40 + this.fireside.length)
-      if (act === 'lute') { const m = new Mesh(lute(), this.material); m.rotation.z = -1.05; m.position.set(0.02, 0.02, -0.03); m.castShadow = true; p.load.add(m) }
+      if (act === 'lute') { const m = this.held('lute'); m.rotation.z = -1.05; m.position.set(0.02, 0.02, -0.03); p.load.add(m) }
       p.root.position.set(at[0], 0, at[1]); p.root.rotation.y = Math.atan2(look[0] - at[0], look[1] - at[1])
       this.fireside.push({ ...voice(p), at, look, act })
     } else if (!this.driver) this.driver = p = someone(50)
@@ -212,11 +217,11 @@ export class StreetView {
       const i = this.strollers.length
       p = someone(i)
       // One carries a crate home, others light their own way.
-      if (i % 4 === 1) { const m = new Mesh(crate(), this.material); m.scale.setScalar(0.62); m.position.y = -0.1; m.castShadow = true; p.load.add(m) }
+      if (i % 4 === 1) { p.load.add(this.held('tote')) }
       else if (i % 4 === 2) {
-        const m = new Mesh(lantern(), this.material), f = new Mesh(flame(), new MeshBasicMaterial({ color: '#ffd08a' })), h = new Sprite(new SpriteMaterial({ map: this.fire.halo.material.map, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }))
-        for (const o of [m, f, h]) o.position.y = -0.2
-        p.palm.add(m, f, h)
+        const m = this.held('lamp'), h = new Sprite(new SpriteMaterial({ map: this.fire.halo.material.map, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.42 }))
+        m.position.y = -0.31; h.position.y = -0.18; h.scale.setScalar(0.85)
+        p.palm.add(m, h)
       }
       this.strollers.push({ ...voice(p), gone: LENGTH * ((Math.floor(i / 2) + (i % 2) * 0.5) / Math.ceil(n.walkers / 2)) + i, far: i % 2 === 1 })
     } else if (this.rich && this.racers.length < 2) this.racers.push((p = new Person(9 + this.racers.length * 5, 'goblin')))
@@ -253,8 +258,9 @@ export class StreetView {
       set(this.cart, spot(cart), spot(cart + 2.1))
       set(this.pony.root, spot(cart + 2.1), spot(cart + 2.7))
       if (this.driver) { const at = spot(cart + 3.5), to = spot(cart + 4); this.driver.root.position.set(at[0], 0, at[1]); this.driver.root.visible = seen(...at); this.driver.turn(to[0] - at[0], to[1] - at[1], dt); if (this.driver.root.visible) this.driver.animate(dt, speed) }
-      for (const w of this.wheels) w.rotation.x += (speed * dt) / 0.46
+      for (const w of this.wheels) w.rotation.x += (speed * dt) / WHEEL
       this.pony.animate(dt, speed)
+      if (this.cart.visible && dt && (this.due.dust -= dt) < 0) { this.due.dust = 0.22; for (const i of [-1, 1]) this.kick(this.cart.position.x, this.cart.position.z + i * 0.5, 1) }
       this.hoof -= dt
       if (this.hoof <= 0) { this.hoof = 0.58; heard('hooves', near(this.pony.root.position), 14) }
     }
@@ -280,22 +286,40 @@ export class StreetView {
     this.cat.animate(dt, walking && dt ? 0.55 : 0, { rest: !walking, look: !walking && Math.hypot(x - this.catAt, z - FRONT - 4.5) < 7 ? this.toward(root, x, z) : 0 })
   }
 
-  private burn(): void {
-    const t = this.time, k = 1 + 0.12 * Math.sin(t * 9.1) + 0.08 * Math.sin(t * 15.7)
-    this.fire.flames.forEach((f, i) => f.scale.set(1.5, 2.6 + Math.sin(t * (8 + i * 1.7) + i * 2) * 0.8, 1.5))
-    this.fire.halo.scale.setScalar(1.9 * k)
-    ;(this.fire.pool.material as MeshBasicMaterial).opacity = 0.3 * k
+  private held(node: string): Mesh { const m = piece(node, this.material); if (!this.rich) coarse(m, false); this.pieces.push(m); return m }
+  private outdoors = false
+  private burn(dt: number): void {
+    const t = this.time, k = 1 + 0.1 * Math.sin(t * 9.1) + 0.07 * Math.sin(t * 15.7) + 0.05 * Math.sin(t * 23.3), { flames, halo, pool, light } = this.fire
+    flames.material.uniforms.time.value = t
+    halo.scale.setScalar(2 * k)
+    ;(pool.material as MeshBasicMaterial).opacity = 0.3 * k
+    light.intensity = 13 * k
+    light.position.set(FIRE[0] + Math.sin(t * 7.7) * 0.035, 1.2 + Math.sin(t * 11.3) * 0.03, FIRE[1] - 0.1 + Math.sin(t * 6.1) * 0.035)
+    if (!this.rich || !dt) return
+    for (this.due.fire -= dt; this.due.fire < 0; this.due.fire += 0.3) this.smoke.add(FROM_FIRE, FIRE[0] + (Math.random() - 0.5) * 0.2, 1.4, FIRE[1] + (Math.random() - 0.5) * 0.15, 0, 0.5)
+    for (this.due.spark -= dt; this.due.spark < 0; this.due.spark += 0.05 + Math.random() * 0.3) this.sparks.add(SPARK, FIRE[0] + (Math.random() - 0.5) * 0.3, 0.8, FIRE[1] + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.5, 0.7 + Math.random() * 0.8, (Math.random() - 0.5) * 0.5)
   }
-  private drift(): void {
-    const at = this.smoke.geometry.getAttribute('position'), color = this.smoke.geometry.getAttribute('color')
-    this.chimneys.forEach(([x, y, z], c) => {
-      for (let i = 0; i < PUFFS; i++) {
-        const n = c * PUFFS + i, k = (this.time * 0.075 + i / PUFFS + c * 0.37) % 1
-        at.setXYZ(n, x + k * 1.6 + Math.sin(this.time * 0.5 + n) * 0.15 * k, y + k * 3.4, z + Math.cos(n * 2.1) * 0.2 * k)
-        color.setXYZW(n, 0.2, 0.23, 0.3, Math.min(1, k * 8) * (1 - k) * 0.42)
-      }
-    })
-    at.needsUpdate = color.needsUpdate = true
+  /** Lanterns hang in the stalls every evening, and burn brighter at the night market. */
+  private shine(out: boolean, market: boolean): void {
+    const k = 1 + 0.04 * Math.sin(this.time * 6.3)
+    this.lanterns.forEach((l, i) => { l.intensity = out ? (market ? 9 : 5) * k * (i ? 1.2 : 1) : 0 })
+    if (!out) this.fire.light.intensity = 0
+  }
+  private chimney(dt: number): void {
+    for (this.due.chimney -= dt; this.due.chimney < 0; this.due.chimney += 0.75 / this.chimneys.length) { const [x, y, z] = this.chimneys[Math.floor(Math.random() * this.chimneys.length)]; this.smoke.add(FROM_CHIMNEY, x + (Math.random() - 0.5) * 0.15, y - 0.1, z + (Math.random() - 0.5) * 0.15, 0.1, 0.35) }
+  }
+  /** Smoke hangs over the roofs already when you step outside. */
+  private fill(): void { for (let i = 0; i < 24; i++) { this.chimney(0.35); this.smoke.update(0.35) } }
+  /** Dust from under feet and wheels. */
+  private kick(x: number, z: number, n: number): void { if (this.rich) for (let i = 0; i < n; i++) this.smoke.add(DUST, x + (Math.random() - 0.5) * 0.25, 0.06, z + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.5, 0.15, (Math.random() - 0.5) * 0.5) }
+  /** On cold evenings breath can be seen. */
+  private breathe(dt: number, eye: Vector3): void {
+    if ((this.due.breath -= dt) > 0) return
+    this.due.breath = 0.28
+    const all = this.everyone().filter(p => p.root.visible && p.root.position.distanceTo(eye) < 11), p = all[Math.floor(this.time / 0.28) % Math.max(9, all.length)]
+    const puff = (r: Group, y: number, ahead: number) => { const { x, z } = r.position, a = r.rotation.y; this.smoke.add(BREATH, x + Math.sin(a) * ahead, y, z + Math.cos(a) * ahead, Math.sin(a) * 0.35, 0, Math.cos(a) * 0.35) }
+    if (p) puff(p.root, p.height - 0.17, 0.17)
+    if (this.pony.root.visible && Math.floor(this.time / 0.28) % 7 === 0) for (let i = 0; i < 3; i++) puff(this.pony.root, 1.42, 1.15)
   }
 
   /** Someone near enough says one thing, and nobody else until it has been read. */
@@ -324,8 +348,9 @@ export class StreetView {
     for (const v of [...this.strollers, ...this.fireside]) this.hush(v)
     for (const p of this.everyone()) p.dispose()
     this.strollers = []; this.fireside = []; this.racers = []; this.driver = null
+    // Only the washing, the cart and its wheels stay.
+    this.pieces.length = 4
   }
   /** Another game is about to be shown, with other townspeople. */
   reset(): void { this.people(); this.time = 23; this.tune = 0; this.songs = 0; this.quiet = 0; this.greeted = false }
 }
-const PUFFS = 9

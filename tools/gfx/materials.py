@@ -90,10 +90,34 @@ def main(root, only):
     env('clay', 'sandstone_cracks_2k_jpg', 'sandstone_cracks_diff_2k.jpg', 'sandstone_cracks_nor_2k.jpg', 'sandstone_cracks_rough_2k.jpg', 2.0, ao='sandstone_cracks_AO_2k.jpg')
     env('snow', 'Snow003_2K-JPG', 'Snow003_2K_Color.jpg', 'Snow003_2K_Normal.jpg', 'Snow003_2K_Roughness.jpg', 2.0, height='Snow003_2K_Displacement.jpg')
     ph('leather', 'fabric.leather', 0.5); ph('tartan', 'fabric.boucle', 0.4)
+    ph('hide', 'fabric.leather', 0.5, saturation=0, light=3.2)  # leather without its colour, to dye
     # Cloth comes undyed: tint it with vertex colour.
     ph('linen', 'fabric.linen', 0.3, saturation=0, light=1.35, tint=(1, 0.96, 0.88)); ph('velvet', 'fabric.velvet', 0.4, saturation=0, light=2.2); ph('wool', 'floor.carpet-wool', 0.5, saturation=0, light=1.6)
     ph('plaster', 'wall.plaster-clay', 1.5); ph('whitewash', 'wall.plaster-white', 1.5); ph('brick', 'wall.brick-red', 1.5); ph('oldbrick', 'wall.brick-white', 1.5); ph('concrete', 'wall.concrete', 1.5); ph('marble', 'wall.stone', 1.0); ph('flagstone', 'floor.stone', 1.5)
     env('cloth', 'Fabric026_2K-JPG', 'Fabric026_2K_Color.jpg', 'Fabric026_2K_Normal.jpg', 'Fabric026_2K_Roughness.jpg', 0.4, saturation=0, light=1.8)
+    # Eight old planks side by side, each an eighth of the picture wide and running round from top to bottom: lay one plank on each face of a timber.
+    if want('timber'):
+        f = lambda n, g=False: load(os.path.join(E, 'WoodFloor041_2K-JPG', f'WoodFloor041_2K_{n}.jpg'), 2048, g)
+        maps = [f('Color'), f('Normal'), f('Roughness', True)[..., None], f('AmbientOcclusion', True)[..., None]]; out = [np.zeros((SIZE, SIZE, m.shape[2]), np.float32) for m in maps]
+        N, F = 904, 104; fade = np.clip(np.arange(N) / F, 0, 1)[:, None, None]; fade = fade * fade * (3 - 2 * fade); at = np.linspace(0, N, SIZE, endpoint=False); lo = at.astype(int); part = (at - lo)[:, None, None]
+        for k, (strip, top) in enumerate([(0, 112), (1, 51), (2, 234), (4, 292), (6, 568), (7, 498), (9, 622), (11, 100)]):
+            for m, o in zip(maps, out):
+                q = np.roll(m[:, strip * 128:strip * 128 + 128], -top, 0)[8:8 + N + F].copy(); q[:, :3], q[:, -3:] = q[:, 3:4], q[:, -4:-3]
+                # Its start fades in over what would come after its end, so it can run on without a joint.
+                q = q[:N] * fade + np.concatenate([q[N:], q[F:N]]) * (1 - fade); o[:, k * 128:k * 128 + 128] = q[lo] * (1 - part) + q[(lo + 1) % N] * part
+        c = out[0]; grey = c.mean(2, keepdims=True)
+        for k in range(8): b = np.s_[:, k * 128:k * 128 + 128]; c[b] *= 0.44 / grey[b].mean()
+        save('timber', tone(c, saturation=0.95), out[1], np.clip(out[2][..., 0] * 1.05, 0, 1), 1.0, ao=out[3][..., 0])
+    # Lime plaster laid on by hand: trowel marks, stains and hair cracks.
+    if want('lime'):
+        base = os.path.join(P, 'wall.plaster-white.wall_plaster_white'); c, n, arm = load(base + '.color.png'), load(base + '.normal.png'), load(base + '.arm.png')
+        rng = np.random.default_rng(9); pts = rng.random((26, 2)); pts = np.concatenate([pts + (i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)]); g = np.stack(np.meshgrid(np.arange(SIZE), np.arange(SIZE)), -1) / SIZE
+        g = g + (np.dstack([noise(31, 4, 5, 0.45), noise(32, 4, 5, 0.45)]) - 0.5) * 0.24; a = np.full((SIZE, SIZE), 9.0); b = a.copy()
+        for q in pts: d = np.hypot(g[..., 0] - q[0], g[..., 1] - q[1]); b = np.where(d < a, a, np.minimum(b, d)); a = np.minimum(a, d)
+        crack = np.clip(1 - (b - a) / 0.0035, 0, 1) * np.clip((noise(33, 3, 3) - 0.5) * 5, 0, 1); trowel, stain = noise(34, 5, 4, 0.5, (1.6, 0.6)), noise(35, 2, 6, 0.6)
+        h = trowel * 1.0 + noise(37, 30, 3) * 0.12 - crack * 0.16; lum = c.mean(2, keepdims=True); lum = lum / lum.mean()
+        c = np.array([0.74, 0.69, 0.6]) * (0.75 + 0.25 * lum) * (0.84 + 0.3 * stain[..., None] ** 1.3) * (1 - 0.45 * crack[..., None])
+        save('lime', np.clip(c * np.array([1, 0.985, 0.96]) ** ((1 - stain[..., None]) * 4), 0, 1), np.clip(relief(h, 7) + (n - 0.5) * 0.9 * np.array([1, 1, 0]), 0, 1), np.clip(0.8 + (stain - 0.5) * 0.15, 0, 1), 2.4, ao=1 - 0.6 * crack, height=h / h.max())
     # Metals: scanned brushing, with hammer marks, wear and tarnish worked out here.
     brush, brushN = load(os.path.join(E, 'Metal009_2K-JPG', 'Metal009_2K_Roughness.jpg'), grey=True), load(os.path.join(E, 'Metal009_2K-JPG', 'Metal009_2K_Normal.jpg'))
     smudge, fine, blotch = noise(3, 4, 6), noise(4, 40, 4), noise(5, 9, 5)
@@ -120,5 +144,17 @@ def main(root, only):
     made('scales', (0.6, 0.6, 0.6), 0.42, 9.0, 0.3, 0.25)
     # Fur and hair: long strands along v.
     made('fur', (0.6, 0.6, 0.6), 0.7, 7.0, 0.3, 0.45, noise(26, 3, 6, 0.8, (1, 24)))
+    if want('mail'):  # Riveted rings, each through its four neighbours, in rows that lean one way and then the other.
+        n = 16; pitch = SIZE / n; y, x = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32) / pitch; h = np.full((SIZE, SIZE), -1.0, np.float32)
+        for row in range(-2, 2 * n + 2):
+            cy, side = row * 0.5 + 0.25, 1 if row % 2 else -1; dy = (y - cy) * 1.12
+            near = np.abs(dy) < 0.75
+            for step in (-1, 0, 1):
+                dx = (x - row % 2 * 0.5 + 0.5) % 1 - 0.5 + step; d = np.hypot(dx, dy); wire = 0.0132 - (d - 0.52) ** 2
+                z = np.sqrt(np.maximum(wire, 0)) + side * dx * 0.42 - 0.1 * dy
+                h = np.where(near & (wire > 0), np.maximum(h, z), h)
+        solid = h > -0.9; deep = np.where(solid, h, -0.4); up = (deep - deep.min()) / (deep.max() - deep.min())
+        grey = np.where(solid, 0.4 + 0.36 * up, 0.05)[..., None] * np.array((0.98, 1.0, 1.03), np.float32) * (0.85 + 0.3 * smudge[..., None])
+        save('mail', np.clip(grey, 0, 1), relief(deep * pitch, 0.42), np.where(solid, 0.34 + (blotch - 0.5) * 0.2, 0.95), 0.12, ao=np.where(solid, 0.45 + 0.55 * up, 0.12), height=up, metal=np.where(solid, 1.0, 0.0))
 
 if __name__ == '__main__': main(sys.argv[1], sys.argv[2:])
