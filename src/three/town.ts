@@ -1,11 +1,10 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, type Scene, Sprite, SpriteMaterial, Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { FRONT, MARKET, type Rect, RIVAL_SHOP, SETBACK } from '../sim/layout'
-import { layerOf, matOf } from './gfx'
+import { FRONT, MARKET, type Rect, RIVAL_SHOP, SETBACK, YARD } from '../sim/layout'
+import { layerOf, matOf, pieces } from './gfx'
 import { LENT } from './lights'
 import { flame, heap, lantern, model, spot } from './models'
-import { crown, earth, herbs, lit, needles, only, outside, panes, passes, raw, rounded, sky, water } from './outdoors'
-import { pieces } from './gfx'
+import { crown, earth, herbs, lit, needles, only, outside, panes, passes, raw, rounded, sky, veil, water } from './outdoors'
 import { PINES, TREES } from './season'
 import { glow } from './textures'
 
@@ -19,7 +18,7 @@ const POTS: [number, number, number][] = [[-1.59, 9.08, 3.07], [1.51, 6.96, 3.35
 const even = (i: number, k = 0.618) => (i * k) % 1
 /** Land rises behind the houses and, a little, beyond the yard. */
 const hill = (x: number, z: number): number => Math.max(0, Math.min(9, (z - 20) * 0.2)) + Math.max(0, Math.min(1.6, (-17 - z) * 0.1)) + (z > 20 || z < -17 ? 0.35 * Math.sin(x * 0.21) * Math.sin(z * 0.17) : 0)
-export const many = (g: BufferGeometry, material: MeshStandardMaterial, all: Matrix4[], cast = false, tint?: (i: number) => Color): InstancedMesh => {
+export const many = (g: BufferGeometry, material: MeshStandardMaterial | MeshBasicMaterial, all: Matrix4[], cast = false, tint?: (i: number) => Color): InstancedMesh => {
   const m = new InstancedMesh(g, material, all.length)
   all.forEach((p, i) => { m.setMatrixAt(i, p); if (tint) m.setColorAt(i, tint(i)) })
   m.computeBoundingSphere(); m.castShadow = cast; m.receiveShadow = true
@@ -58,7 +57,7 @@ export function buildTown({ scene }: { scene: Scene }): Town {
     const x = STRIP.x0 + i * 12, near = new Group(), tile = new LOD()
     still(model('town-street', 'cobbles'), earth, near, false).position.set(-6, 0, -11); still(model('town-street', 'water'), water, near, false).position.set(-6, 0, -11)
     const flat = land({ x0: -6, x1: 6, z0: STRIP.z0 - 11, z1: STRIP.z1 - 11 }, 1.5, () => -0.004, () => 0, [], 'cobbles', 0.12)
-    tile.addLevel(near, 0); tile.addLevel(new Mesh(flat, earth), 19); tile.position.set(x + 6, 0, 11); street.add(only(tile, rich)); only(still(flat, earth, street, false), low).position.copy(tile.position)
+    tile.addLevel(near, 0); tile.addLevel(new Mesh(flat, earth), 14); tile.position.set(x + 6, 0, 11); street.add(only(tile, rich)); only(still(flat, earth, street, false), low).position.copy(tile.position)
   }
   const wild = (x: number, z: number) => (z > 15 ? 0.55 : z > SETBACK && x > -9 && x < 30 ? 0.18 + 0.55 * Math.max(0, 1 - (z - SETBACK) / 0.7) : 0.85)
   still(land({ x0: -66, x1: 90, z0: -52, z1: 62 }, 1, (x, z) => (x > STRIP.x0 && x < STRIP.x1 && z > STRIP.z0 && z < STRIP.z1 ? -0.08 : -0.02 + hill(x, z)), wild, [HOME, { x0: MARKET.x0, x1: 30, z0: SETBACK, z1: 7 }]), earth, scene, false)
@@ -85,13 +84,25 @@ export function buildTown({ scene }: { scene: Scene }): Town {
   // Spruces and broad trees, each its own size and turn. Further off stand more, more simply made.
   const fir = (low: string) => [0, 1, 2].map(i => rounded(raw('trees', `leaves_fir${i}${low}`), 1.6, 3.2)), fine = fir(''), few = fir('@low'), places: Matrix4[][] = [[], [], []], away: Matrix4[][] = [[], [], []]
   PINES.forEach(([x, z, h], i) => places[i % 3].push(spot(x, 0, z, i * 2.4, h / 6)))
+  // Only these stand near enough for their shadows to be seen, and rough ones do for that.
+  for (const i of [0, 1, 2]) scene.add(only(many(few[i], veil, [...places[i]], true), rich))
   for (let i = 0; i < 90; i++) { const x = -34 + even(i) * 92, z = -12.5 - even(i, 0.755) * 13, h = 5 + even(i, 0.31) * 4.5; if (!behind.some(([, m]) => Math.hypot(m.elements[12] - x, m.elements[14] - z) < 4.2) && !PINES.some(p => Math.hypot(p[0] - x, p[1] - z) < 2)) (i % 3 ? away : places)[i % 3].push(spot(x, hill(x, z), z, i, h / 6)) }
   for (let i = 0; i < 26; i++) { const x = -30 + even(i) * 84, z = 43 + even(i, 0.755) * 12; away[i % 3].push(spot(x, hill(x, z), z, i, 1.1 + even(i, 0.31) * 0.7)) }
-  for (const i of [0, 1, 2]) scene.add(only(many(fine[i], needles, places[i], true), rich), only(many(few[i], needles, places[i]), low), many(few[i], needles, away[i]), many(model('trees', `fir${i}`), outside, places[i], true), many(model('trees', `fir${i}@low`), outside, away[i]))
+  for (const i of [0, 1, 2]) scene.add(only(many(fine[i], needles, places[i]), rich), only(many(few[i], needles, places[i]), low), many(few[i], needles, away[i]), many(model('trees', `fir${i}`), outside, places[i]), many(model('trees', `fir${i}@low`), outside, away[i]))
+  /** Branches are cut back where people walk, where the camera follows them, and where a building stands. */
+  const cut = (g: BufferGeometry, m: Matrix4) => {
+    const out = g.clone(), p = g.getAttribute('position'), all = g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i), left: number[] = [], v = new Vector3(), c = new Vector3()
+    for (let i = 0; i < all.length; i += 3) {
+      c.set(0, 0, 0); for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(p, all[i + k])); c.divideScalar(3).applyMatrix4(m)
+      const { x, y, z } = c, rag = 0.2 * Math.sin(x * 5 + z * 3) + 0.15 * Math.sin(z * 11 - x * 4), at = (x0: number, z0: number, x1: number, z1: number, top: number) => x > x0 - 0.3 + rag && x < x1 + 0.3 + rag && z > z0 - 0.3 + rag && z < z1 + 0.3 + rag && y < top + rag
+      if (!at(-9, FRONT, MARKET.x1, 11.6, 3.9) && !at(MARKET.x0, SETBACK, MARKET.x1, 11.6, 3.9) && !at(-6.2, -4.2, 9.2, FRONT + 0.4, 6) && !at(YARD.x0, YARD.z0, YARD.x1, YARD.z1, 2.9) && !at(RIVAL_SHOP.x0, RIVAL_SHOP.z0, RIVAL_SHOP.x1, RIVAL_SHOP.z1 + 0.6, 12)) left.push(all[i], all[i + 1], all[i + 2])
+    }
+    return out.setIndex(left)
+  }
   TREES.forEach(({ at: [x, z], h }, i) => {
     const at = spot(x, 0, z, i * 1.9, h / 4.6), n = i % 3, season: ('spring' | 'summer' | 'autumn')[] = ['spring', 'summer', 'autumn']
-    only(still(model('trees', `broad${n}`), outside, scene, true, at), rich); only(still(model('trees', `broad${n}@low`), outside, scene, false, at), low)
-    only(still(rounded(raw('trees', `leaves_broad${n}`), 3.6, 1), crown, scene, true, at), { rich: true, season }); only(still(rounded(raw('trees', `leaves_broad${n}@low`), 3.6, 1), crown, scene, false, at), { rich: false, season })
+    only(still(cut(model('trees', `broad${n}`), at), outside, scene, false, at), rich); only(still(cut(model('trees', `broad${n}@low`), at), caster, scene, true, at), rich); only(still(cut(model('trees', `broad${n}@low`), at), outside, scene, false, at), low)
+    only(still(cut(rounded(raw('trees', `leaves_broad${n}`), 3.6, 1), at), crown, scene, false, at), { rich: true, season }); only(still(cut(raw('trees', `leaves_broad${n}@low`), at), veil, scene, true, at), { rich: true, season }); only(still(cut(rounded(raw('trees', `leaves_broad${n}@low`), 3.6, 1), at), crown, scene, false, at), { rich: false, season })
   })
   undergrowth(scene)
 
@@ -140,7 +151,7 @@ function undergrowth(scene: Scene): void {
   const hue = (i: number) => new Color().setHSL(0.2 + even(i, 0.37) * 0.08, 0.35, 0.42 + even(i, 0.71) * 0.24).multiplyScalar(1.7), part = (l: Matrix4[], k: number, of: number) => l.filter((_, i) => i % of === k), up = (node: string) => rounded(raw('trees', node), -0.6, 1)
   for (const i of [0, 1, 2]) {
     scene.add(only(many(up(`leaves_tuft${i}`), herbs, part(all.tuft, i, 3), false, hue), { rich: true }), many(model('trees', `shrub${i}`), outside, part(all.shrub, i, 3)))
-    scene.add(only(many(rounded(raw('trees', `leaves_shrub${i}`), 0.4, 1), crown, part(all.shrub, i, 3), true), { season: ['spring', 'summer', 'autumn'] }))
+    scene.add(only(many(rounded(raw('trees', `leaves_shrub${i}`), 0.4, 1), crown, part(all.shrub, i, 3)), { season: ['spring', 'summer', 'autumn'] }))
   }
   scene.add(many(up('leaves_reed'), herbs, all.reed, false, i => hue(i).multiplyScalar(0.9)), many(up('leaves_weed'), herbs, all.weed, false, i => hue(i).multiplyScalar(0.8)))
   for (const i of [0, 1, 2, 3]) scene.add(many(model('trees', `stone${i}`), outside, part(all.stone, i, 4)))

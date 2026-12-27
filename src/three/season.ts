@@ -62,7 +62,7 @@ const sheaf = (x: number, z: number, tall = 1): Part => [model('trees', 'sheaf')
 
 /** Clay pots by the wall while things grow: a few seedlings in spring, a row in full flower in summer. */
 const POTS: Record<'spring' | 'summer', [x: number, r: number][]> = { spring: [[2.3, 0.12], [2.66, 0.09]], summer: [[2.24, 0.14], [2.62, 0.11], [2.94, 0.12], [-0.6, 0.15]] }
-const pot = (x: number, r: number): Part[] => [[turned([[0.001, 0], [r * 0.68, 0], [r * 0.95, r * 1.5], [r * 1.08, r * 1.52], [r * 1.1, r * 1.8], [r * 0.98, r * 1.8], [r * 0.92, r * 1.6], [0.001, r * 1.58]], 28), '#8a4f35', [x, 0, FRONT + 0.32], [0, x * 7, 0], 0, 0, 'clay']]
+const pot = (x: number, r: number): Part[] => [[turned([[0.001, 0], [r * 0.68, 0], [r * 0.95, r * 1.5], [r * 1.08, r * 1.52], [r * 1.1, r * 1.8], [r * 0.98, r * 1.8], [r * 0.92, r * 1.6], [0.001, r * 1.58]], 28), '#8a4f35', [x, 0, FRONT + 0.28], [0, x * 7, 0], 0, 0, 'clay']]
 /** What lies on the three boxes under the shop windows in winter. */
 const iced = (): Part[] => [1.2, 4, 6.8].flatMap((x, w): Part[] => [snow(ridge([x - 0.72, FRONT + 0.3], [x + 0.72, FRONT + 0.3], 0.3, 0.09, 1.225, w)), snow(ridge([x - 0.86, FRONT + 0.28], [x + 0.86, FRONT + 0.28], 0.2, 0.05, 1.385, w + 3), SNOW2), ...icicles(x - 0.68, x + 0.68, 1.04, FRONT + 0.4, 0.17).map(([g, c, at, ...rest]): Part => [g.scale(0.7, 0.45, 0.7), c, [at[0], 1, at[2]], ...rest])])
 /** And what grows in them for the rest of the year. */
@@ -81,7 +81,7 @@ function boxes(season: SeasonId): Sown[] {
 /** Leaves, petals and flowers of a season, by the place they are seen from. None is solid. */
 export function sown(season: SeasonId): Record<Where, Sown[]> {
   const street = boxes(season), yard: Sown[] = [], market: Sown[] = []
-  if (season === 'spring' || season === 'summer') POTS[season].forEach(([x, r], k) => { for (let i = 0; i < some(season === 'spring' ? 7 : 13); i++) { const a = i * 2.4, d = r * 0.8 * Math.sqrt(even(i, 0.43)), at = (y: number, size: number) => put(x + Math.cos(a) * d, r * 1.55 + y, FRONT + 0.32 + Math.sin(a) * d, Math.sin(a) * 0.5, a, 0, size); street.push(i % 3 ? ['flower' + (k % 3), at(0.02, 1 + even(i, 0.3) * 0.6), tone(['#c9543f', '#e6c84f', '#a894d8', '#e0a23c'][k], 1.3)] : ['green', at(0, 0.9), tone('#8fae66', 1.5)]) } })
+  if (season === 'spring' || season === 'summer') POTS[season].forEach(([x, r], k) => { for (let i = 0; i < some(season === 'spring' ? 7 : 13); i++) { const a = i * 2.4, d = r * 0.8 * Math.sqrt(even(i, 0.43)), at = (y: number, size: number) => put(x + Math.cos(a) * d, r * 1.55 + y, FRONT + 0.28 + Math.sin(a) * d, Math.sin(a) * 0.5, a, 0, size); street.push(i % 3 ? ['flower' + (k % 3), at(0.02, 1 + even(i, 0.3) * 0.6), tone(['#c9543f', '#e6c84f', '#a894d8', '#e0a23c'][k], 1.3)] : ['green', at(0, 0.9), tone('#8fae66', 1.5)]) } })
   const wild = (x0: number, x1: number, z: number, n: number, list: Sown[]) => { for (let i = 0; i < some(n); i++) list.push(['flower' + (i % 3), put(x0 + even(i) * (x1 - x0), 0, z + (even(i, 0.755) - 0.5) * 0.16, 0, i, 0, 0.8 + even(i, 0.37) * 0.7), tone(['#e6c84f', '#e8dcc8', '#d98aa6', '#a894d8'][i % 4], 1.2)]) }
   if (season === 'spring' || season === 'summer') { const k = season === 'spring' ? 1 : 0.4; wild(-8.7, 0.7, FRONT + 4.27, 34 * k, street); wild(6.1, 8.8, FRONT + 4.27, 12 * k, street); wild(1.4, 8.6, -9.73, 40 * k, yard); wild(9.5, 14.6, SETBACK + 0.27, 38 * k, market); wild(23.5, 29.2, SETBACK + 0.27, 38 * k, market) }
   if (season === 'spring') {

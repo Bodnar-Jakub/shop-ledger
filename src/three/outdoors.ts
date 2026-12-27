@@ -1,4 +1,4 @@
-import { BackSide, BufferAttribute, type BufferGeometry, Color, DoubleSide, type IUniform, type Material, Mesh, MeshStandardMaterial, type Object3D, ShaderMaterial, SphereGeometry, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4 } from 'three'
+import { BackSide, BufferAttribute, type BufferGeometry, Color, DoubleSide, type IUniform, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, ShaderMaterial, SphereGeometry, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4 } from 'three'
 import { EAST, FLOOR, FRONT, type Rect, RIVAL_SHOP, STOREROOM, WORKSHOP } from '../sim/layout'
 import type { SeasonId } from '../sim/seasons'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -155,15 +155,18 @@ ${kind === 'broad' ? 'diffuseColor.rgb *= mix(one, two, smoothstep(0.35, 0.65, h
 }
 export const needles = leafy('fir'), crown = leafy('broad'), herbs = leafy('low'), /** Fallen leaves, petals and flowers, in colours of their own. */ litter = leafy('loose')
 
+/** Throws the shadow of leaves and is never seen itself. */
+export const veil = new MeshBasicMaterial({ map: picture('tex/foliage.webp', true), alphaTest: 0.42, side: DoubleSide, colorWrite: false, depthWrite: false })
+
 /** Windows with leaded glass. Behind it is a room with a lamp, worked out from where you look. Now and then someone goes to bed, or cannot sleep. */
 export const panes = new ShaderMaterial({
   fog: true, defines: {}, uniforms: { ...UniformsUtils.clone(UniformsLib.fog), ...u },
-  vertexShader: `attribute vec3 color; varying vec3 vWorld; varying vec3 vCol; varying vec2 vU; varying vec3 vN;
+  vertexShader: `attribute vec3 color; varying vec3 vWorld; flat varying vec3 vCol; varying vec2 vU; varying vec3 vN;
 #include <fog_pars_vertex>
 void main() { vU = uv; vCol = color; vec4 at = modelMatrix * vec4(position, 1.0); vWorld = at.xyz; vN = normalize(mat3(modelMatrix) * normal); vec4 mvPosition = viewMatrix * at; gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`,
-  fragmentShader: `varying vec3 vCol; varying vec2 vU; varying vec3 vN;
+  fragmentShader: `flat varying vec3 vCol; varying vec2 vU; varying vec3 vN;
 #include <common>
 #include <fog_pars_fragment>
 ${COMMON}
