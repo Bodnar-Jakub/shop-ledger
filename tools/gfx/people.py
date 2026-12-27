@@ -122,7 +122,7 @@ def headfaces(sex):
     """Which faces of the body are the head, neck and what a neckline may show."""
     q, _, f, w = body(sex + '0'); fc = mh.base()['faces']; p = q[fc]; up = w[:, [B['upperL'], B['upperR']]].sum(1)[fc]; il = isles()
     low = f['neckY'] - (0.15 if sex == 'f' else 0.16)
-    return (p[:, :, 1] > low).all(1) & (np.abs(p[:, :, 0]) < 0.165).all(1) & (up < 0.35).all(1) & np.isin(il, (0, 1, 2))
+    return (p[:, :, 1] > low).all(1) & (np.abs(p[:, :, 0]) < 0.18).all(1) & (up < 0.45).all(1) & np.isin(il, (0, 1, 2))
 def lipmask():
     m = np.zeros(len(mh.base()['co']))
     for n in ('mouth/mouth-lowerlip-volume-incr', 'mouth/mouth-upperlip-volume-incr'): i, d = mh.target(n); k = np.linalg.norm(d, axis=1); m[i] = np.maximum(m[i], ramp(0.25, 0.7, k / k.max()))

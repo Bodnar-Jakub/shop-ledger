@@ -212,9 +212,9 @@ export class Person {
     // Idle hands find something to do now and then.
     const idle = Math.floor((clock + this.seed) / 6.5), habit = (idle * 7 + Math.floor(this.seed)) % 6
     if (!this.stone && now.go < 0.3) {
-      if (habit === 1) { set(right, [0.075, -0.36, 0.02, -0.4, 0.5, 0.5, 1.4]) }
+      if (habit === 1) { set(right, [hang[0] + 0.03, -0.355, 0.03, -0.4, 0.5, 0.5, 1.4]) }
       if (habit === 2) { set(left, [-0.17, -0.42, 0.13, 0.2, 0.2, 0.6, 0.5]); set(right, [-0.17, -0.415, 0.165, 0.2, 0.2, 0.6, 0.5]) }
-      if (habit === 4) { set(left, [0.075, -0.36, 0.02, -0.4, 0.5, 0.5, 1.4]); set(right, [0.075, -0.36, 0.02, -0.4, 0.5, 0.5, 1.4]) }
+      if (habit === 4) { set(left, [hang[0] + 0.03, -0.355, 0.03, -0.4, 0.5, 0.5, 1.4]); set(right, [hang[0] + 0.03, -0.355, 0.03, -0.4, 0.5, 0.5, 1.4]) }
     }
     if (act.look) {
       P.copy(act.look)

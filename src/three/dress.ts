@@ -30,12 +30,12 @@ function clothes(kind: 'customer' | 'keeper' | 'hero', trade: ClassId, soft: boo
   }
   const high = ['legs', 'boots', 'belt'], low = ['legs', 'shoes', 'belt'], gown = ['shoes', 'belt']
   if (kind === 'keeper') return make(['rolled', 'short', ...high, 'apron'], '', { cloth: '#8c332c', trim: '#8c332c', hose: '#3a3029', belt: '#3a2417', boot: '#4a3020', over: '#c9b98f' })
-  if (kind === 'hero') { const red = ['#7e2626', '#2a4a6b', '#3b5f3a'][look % 3]; return make(['tunic', 'short', 'legs', 'boots', 'belt', 'armour', 'cloak', 'greatsword'], look % 3 === 1 ? '' : 'helm', { cloth: red, trim: '#c9a55a', cloak: red, hose: '#2c2b2e', boot: '#33241a' }) }
+  if (kind === 'hero') { const red = ['#7e2626', '#2a4a6b', '#3b5f3a'][look % 3]; return make(['tunic', 'short', 'legs', 'shoes', 'belt', 'armour', 'cloak', 'greatsword'], look % 3 === 1 ? '' : 'helm', { cloth: red, trim: '#c9a55a', cloak: red, hose: '#2c2b2e', boot: '#33241a' }) }
   // The crier, who wears the town's colours.
   if (look === CRIER && trade === 'townsfolk') return make(['tunic', 'mid', ...high, 'chain', 'halfcloak'], 'feathercap', { cloth: '#7c2a26', trim: '#c49a45', cloak: '#2b3a5a', hat: '#2b3a5a', hose: '#2e2a30', over: '#c49a45' })
   const n = Math.floor(r(23) * 60)
   switch (trade) {
-    case 'fighter': return make(['tunic', 'short', ...high, 'plates', 'sword', ...maybe(33, 0.35, 'halfcloak')], n % 5 < 3 ? 'helmet' : '', { trim: cloth, cloak: one(['#5a2f2a', '#3f4753', '#4a3b2c'], 34) })
+    case 'fighter': return make(['tunic', 'short', ...low, 'plates', 'sword', ...maybe(33, 0.35, 'halfcloak')], n % 5 < 3 ? 'helmet' : '', { trim: cloth, cloak: one(['#5a2f2a', '#3f4753', '#4a3b2c'], 34) })
     case 'ranger': return make(['tunic', 'short', ...high, 'vest', 'quiver', 'pouch', n % 3 ? 'hoodup' : 'hood'], '', { over: one(['#4a3826', '#54422e', '#3c3a28'], 35), trim: cloth, cloak: one(['#34472b', '#414a2c', '#4a4128'], 36) })
     case 'mage': return make(['wide', 'long', ...gown, 'tome', 'amulet', ...maybe(33, 0.5, 'cloak')], n % 4 ? 'magehat' : '', { trim: one(['#b8923f', '#a9adb5', '#c7a75c'], 37), cloak: cloth, hat: cloth, over: cloth }, true)
     case 'artisan': return make([n % 3 ? 'rolled' : 'tunic', soft && n % 2 ? 'mid' : 'short', ...high, 'apron', 'hammer', ...maybe(33, 0.4, 'pouch')], n % 4 === 0 ? '' : soft ? 'kerchief' : n % 2 ? 'flatcap' : 'coif', { trim: cloth, over: one(['#6b4a30', '#7a5636', '#59402c'], 38), hat: n % 4 === 2 || soft ? linen : hat })
@@ -65,7 +65,7 @@ export function human(look: number, kind: 'customer' | 'keeper' | 'hero', trade:
   const beard = keeper ? 'full' : (face.beards as string[]).length && r(19) < 0.6 ? one(face.beards as string[], 24) : ''
   const dress = (low: boolean): Worn[] => [
     shape('people', `head/${id}`, low), shape('people', `eyes/${id}`, low), outfit('people', [`fuzz/${id}`, `hair/${id}/${style}`, ...(beard ? [`beard/${id}/${beard}`] : [])], low), shape('people', `hands/${body}`, low),
-    outfit('people-wear', [...o.wear.map(w => `${body}/${w}`), ...(o.hat ? [`${sex}/${o.hat}`] : [])], low),
+    outfit('people-wear', [...o.wear.map(w => `${body}/${w}`), ...(o.hat ? [`${o.hat === 'veil' ? body : sex}/${o.hat}`] : [])], low),
   ].filter(x => x !== null)
   const dyes = [[tone, tone * lerp(0.98, 1.01, r(7)), tone, skin], paint(hair), [one(dark ? DARK : PALE, 20), 0, 0, 0], [soft ? 0 : beard ? 0.5 : r(21), 0, 0, 0], ...o.dyes.map(d => paint(d))]
   return { parts: [], dress, dyes, frame, scale: keeper ? 1 : 0.94 + r(1) * 0.1, palm: 0.022, front: build === '2' ? 0.21 : 0.15, long: o.long }
