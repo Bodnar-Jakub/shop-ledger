@@ -25,6 +25,8 @@ interface Outfit { wear: string[]; hat: string; hair: boolean; dyes: string[]; l
 function clothes(kind: 'customer' | 'keeper' | 'hero', trade: ClassId, soft: boolean, look: number, one: <T>(list: readonly T[], n: number) => T, r: (n: number) => number): Outfit {
   const cloth = one(DRESS[trade], 25), other = one(CLOTH, 26), linen = one(LINEN, 27), hose = one(HOSE, 29), belt = one(BELTS, 30), boot = one(BOOTS, 28), cloak = one(CLOAKS, 31), hat = one(CLOTH, 32), maybe = (n: number, much: number, ...what: string[]) => (r(n) < much ? what : [])
   const make = (wear: string[], on: string, dyes: Partial<Record<'cloth' | 'trim' | 'hose' | 'belt' | 'boot' | 'over' | 'cloak' | 'hat', string>> = {}, long = false): Outfit => {
+    // A bib lies on the shirt, never on a jerkin.
+    if (wear.includes('apron')) wear = wear.filter(w => w !== 'vest')
     const c = { cloth, trim: other, hose, belt, boot, over: other, cloak, hat, ...dyes }
     return { wear, hat: on, hair: on !== '' && on !== 'circlet', dyes: [c.cloth, c.trim, c.hose, c.belt, c.boot, c.over, c.cloak, c.hat], long }
   }
@@ -62,9 +64,11 @@ export function human(look: number, kind: 'customer' | 'keeper' | 'hero', trade:
   const hair = keeper ? '#3a2417' : old ? one(GREY, 6) : dark ? one(['#17120f', '#1e1612'], 6) : one(HAIR, 6), tone = 0.92 + r(5) * 0.13, skin = one(face.skins, 45)
   const styles = (face.hair as string[]).filter(h => (soft || h !== 'bangs') && !(o.wear.some(w => /cloak|hood|scarf|backpack|quiver|greatsword|fur|plates/.test(w)) && /long01|ponytail|braid|double|french/.test(h))), behind = o.wear.some(w => /cloak|hood|scarf|backpack|quiver|greatsword|fur|plates/.test(w)), under = soft ? [behind ? 'bun' : 'long01', 'bun'] : ['short02', behind ? 'short02' : 'long01'], flat = o.hair || hood
   const style = keeper ? 'short02' : flat ? (styles.includes('bald') && r(22) < 0.4 ? 'bald' : hood || o.hat === 'coif' || o.hat === 'kerchief' ? under[soft ? 1 : 0] : under[r(22) < (soft ? 0.7 : 0.88) ? 0 : 1]) + '/hat' : styles.length ? one(styles, 22) : under[1]
-  const beard = keeper ? 'full' : (face.beards as string[]).length && r(19) < 0.6 ? one(face.beards as string[], 24) : ''
+  // Long beards do not go with what lies thick around the neck.
+  const beards = (face.beards as string[]).filter(b => b !== 'long' || !o.wear.some(w => /hood|scarf|fur/.test(w)))
+  const beard = keeper ? 'full' : beards.length && r(19) < 0.6 ? one(beards, 24) : ''
   const dress = (low: boolean): Worn[] => [
-    shape('people', `head/${id}`, low), shape('people', `eyes/${id}`, low), outfit('people', [`fuzz/${id}`, `hair/${id}/${style}`, ...(beard ? [`beard/${id}/${beard}`] : [])], low), shape('people', `hands/${body}`, low),
+    shape('people', `head/${id}`, low), shape('people', `eyes/${id}`, low), outfit('people', [`fuzz/${id}`, `hair/${id}/${style}`, ...(beard ? [`beard/${id}/${beard}`] : [])], low), shape('people', `${o.wear.includes('rolled') ? 'hands' : 'wrists'}/${body}`, low),
     outfit('people-wear', [...o.wear.map(w => `${body}/${w}`), ...(o.hat ? [`${o.hat === 'veil' ? body : sex}/${o.hat}`] : [])], low),
   ].filter(x => x !== null)
   const dyes = [[tone, tone * lerp(0.98, 1.01, r(7)), tone, skin], paint(hair), [one(dark ? DARK : PALE, 20), 0, 0, 0], [soft ? 0 : beard ? 0.5 : r(21), 0, 0, 0], ...o.dyes.map(d => paint(d))]

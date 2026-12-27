@@ -153,7 +153,7 @@ export class Person {
         const u = (p - duty) / (1 - duty)
         z = step * (-0.5 + lerp(u, ramp(0, 1, u), 0.7))
         tip = lerp(0.72, -0.3 * (1 - run * 0.6), ramp(0.05, 0.8, u))
-        up = (0.094 * (1 - u) ** 2 + Math.sin(Math.PI * u) * (0.045 + 0.055 * v * (0.4 + run * 0.6))) * leg
+        up = (0.094 * (1 - u) ** 2 + Math.sin(Math.PI * u) * (0.045 + 0.055 * Math.min(v, 3.4) * (0.4 + run * 0.6)) * (act.carry === undefined ? 1 : 0.55)) * leg
       }
       const tap = n ? now.tap * Math.max(0, Math.sin(clock * 9)) * 0.3 * (1 - go) : 0
       P.set(i * lerp(f.hipX * (this.stone ? 1 : 1.12), f.hipX * lerp(0.75, 0.45, run), this.stone ? 0 : go), f.ankle + up * go, lerp((n ? 0.02 : -0.02) * leg, z, go))
@@ -219,7 +219,7 @@ export class Person {
     const idle = Math.floor((clock + this.seed) / 6.5), habit = (idle * 7 + Math.floor(this.seed)) % 6
     if (!this.stone && now.go < 0.3) {
       if (habit === 1) { set(right, [hang[0] + 0.03, -0.355, 0.03, -0.4, 0.5, 0.5, 1.4]) }
-      if (habit === 2) { set(left, [-0.17, -0.42, 0.13, 0.2, 0.2, 0.6, 0.5]); set(right, [-0.17, -0.415, 0.165, 0.2, 0.2, 0.6, 0.5]) }
+      if (habit === 2) { const out = Math.max(0.13, (made.front + 0.01) / arm); set(left, [-0.17, -0.42, out, 0.2, 0.2, 0.6, 0.5]); set(right, [-0.17, -0.415, out + 0.035, 0.2, 0.2, 0.6, 0.5]) }
       if (habit === 4) { set(left, [hang[0] + 0.03, -0.355, 0.03, -0.4, 0.5, 0.5, 1.4]); set(right, [hang[0] + 0.03, -0.355, 0.03, -0.4, 0.5, 0.5, 1.4]) }
     }
     if (act.look) {
