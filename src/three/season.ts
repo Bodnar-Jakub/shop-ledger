@@ -134,7 +134,7 @@ function made(season: SeasonId): Record<Where, BufferGeometry> {
     for (const [x, z, a, b] of [[11.6, 6.6, 1.2, 0.6], [14, 8.7, 0.9, 0.4], [19.6, 8.9, 1.4, 0.5], [25.6, 7, 1.3, 0.6], [27.6, 8.4, 0.9, 0.5]]) patch(market, x, z, a, b)
     const { x0, x1 } = RIVAL_SHOP
     market.push(...icicles(x0 - 0.1, x1 + 0.1, 3.52, FRONT + 0.66))
-    for (const [x, z] of STALL_SPOTS) market.push([box(2.46, 0.05, 1.42), SNOW, [x, 2.4, z + 0.12], [-0.24, 0, 0], 0, 0, 'snow'], ...icicles(x - 1.1, x + 1.1, 2.06, z - 0.62, 0.24))
+    for (const [x, z] of STALL_SPOTS) market.push(...icicles(x - 1.1, x + 1.1, 2.02, z - 0.61, 0.24))
   }
   const joined = (l: Part[]) => build(l.length ? l : [[box(0.01, 0.01, 0.01), SNOW, [0, -1, 0]]])
   return { street: joined(street), yard: joined(yard), market: joined(market) }

@@ -1,35 +1,35 @@
 import { goods } from './items'
-import { BoxGeometry, BufferGeometry, CanvasTexture, Group, Mesh, MeshStandardMaterial, PlaneGeometry, type Sprite, SRGBColorSpace, Vector3 } from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { type BufferGeometry, CanvasTexture, Group, type Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, type Sprite, SRGBColorSpace, Vector3 } from 'three'
 import { byId } from '../sim/catalog'
 import { classOf } from '../sim/classes'
 import { hash, lookOf, softOf } from '../sim/folk'
 import { EAST, FRONT, type Point, PRICE_BOARD, RIVAL_FRONT, RIVAL_SHOP, STALL_SPOTS } from '../sim/layout'
 import { fill, HAWK, SILAS } from '../sim/lines'
 import { fortune, RIVAL, rivalOpen, rivalSale, STALLS } from '../sim/rival'
+import { seasonOf } from '../sim/seasons'
 import { dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
-import { BOARDS, box, build, crate, type Part, spotOf, stand, tube } from './models'
+import { BOARDS, crate, heap, spot, spotOf, stand, unheap } from './models'
 import { Person } from './people'
+import { coarse, piece, type Prop, Props } from './props'
 import { BODY, TITLE } from './lettering'
 import { bubble } from './speech'
 
 export const TOP = 0.92
-/** A table under a striped awning, facing -z. Each stall has its own colour. */
-export const stall = (cloth: string): BufferGeometry => build([
-  [box(2.3, 0.06, 0.86), '#7c5330', [0, TOP - 0.03, 0]], [box(2.2, 0.62, 0.05), '#4b301b', [0, 0.56, -0.36]], [box(2.24, 0.3, 0.02), cloth, [0, 0.74, -0.42]],
-  ...[-1.1, 1.1].flatMap((x): Part[] => [[tube(0.035, 0.045, 2.2, 8), '#4a3020', [x, 1.1, -0.38]], [tube(0.035, 0.045, 2.5, 8), '#4a3020', [x, 1.25, 0.75]]]),
-  ...Array.from({ length: 10 }, (_, i): Part[] => [[box(0.252, 0.025, 1.5), i % 2 ? '#cdbd98' : cloth, [-1.134 + i * 0.252, 2.36, 0.12], [-0.24, 0, 0]], [box(0.246, 0.15, 0.02), i % 2 ? '#cdbd98' : cloth, [-1.134 + i * 0.252, 2.11, -0.62]]]).flat(),
-])
-const CLOTHS = ['#7a5a24', '#6e2420', '#3b2f63']
-/** Boards across their front while nobody is there. */
-const shutters = (w: number): BufferGeometry => build([
-  ...Array.from({ length: Math.round(w / 0.3) }, (_, i): Part => [box(0.29, 1.62, 0.05), ['#4b301b', '#553720', '#432a17'][i % 3], [-w / 2 + 0.15 + i * 0.3, 1.8, 0]]),
-  ...[1.3, 2.3].map((y): Part => [box(w, 0.12, 0.05), '#6a4626', [0, y, 0.05]]),
-])
-const awning = (w: number): BufferGeometry => build(Array.from({ length: Math.round(w / 0.3) }, (_, i): Part[] => [
-  [box(0.3, 0.03, 1.1), i % 2 ? '#b59a5a' : '#23423c', [-w / 2 + 0.15 + i * 0.3, 2.72, 0.5], [0.3, 0, 0]], [box(0.292, 0.16, 0.02), i % 2 ? '#b59a5a' : '#23423c', [-w / 2 + 0.15 + i * 0.3, 2.48, 1.02]],
-]).flat())
+/** What stands about in the market, at the foot of walls and fences and inside the rival's shop. */
+const ABOUT: Prop[] = [
+  ...STALL_SPOTS.flatMap(([x, z], i): Prop[] => [[`stall${i}`, x, 0, z], ['lamp', x + (i % 2 ? 0.3 : -0.35), 2.12, z + 0.62], ['slate', x + (i === 1 ? 0.62 : -0.62), 0.56, z - 0.5]]),
+  // Along the fence, this side of the rival and beyond.
+  ['crates', 9.75, 0, 5.47], ['cask', 10.55, 0, 5.52], ['haybale', 11.4, 0, 5.46], ['haybale', 11.33, 0.385, 5.44, 0.1], ['hayheap', 12.45, 0, 5.44], ['strewn', 12.2, 0.002, 5.9], ['tools', 13.45, 0, 5.2], ['sackheap', 14.32, 0, 5.46], ['bucket', 9.36, 0, 6.3],
+  ['kegs', 23.75, 0, 5.42], ['basketstack', 24.6, 0, 5.46], ['crates', 25.4, 0, 5.47, 0.05], ['wheel_lean', 26.5, 0, 5.2], ['ladder', 25.95, 0, 5.2], ['haybale', 27.3, 0, 5.46], ['strewn', 27.1, 0.002, 5.8, 1], ['potatoes', 28.05, 0, 5.42], ['grain', 28.46, 0, 5.44], ['cask', 29.05, 0, 5.5],
+  // Before the rival's front, between those who stand there.
+  ['pots', 15.7, 0, FRONT + 0.36], ['potatoes', 16.42, 0, FRONT + 0.38], ['cabbages', 18.55, 0, FRONT + 0.47], ['apples', 19.35, 0, FRONT + 0.46, 0.1], ['onions', 20.05, 0, FRONT + 0.46, 0.4], ['kegs', 22.2, 0, FRONT + 0.42], ['cask', 22.85, 0, FRONT + 0.42],
+  ['counterset', 19.2, 1.03, FRONT - 0.12],
+  ['cask', 15.62, 0, 3.25], ['cask', 15.6, 0, 3.8, 2], ['crates', 15.5, 0, 4.7, Math.PI / 2], ['sackheap', 22.45, 0, 3.6, -Math.PI / 2], ['crates', 22.55, 0, 4.9, -Math.PI / 2], ['basketstack', 16.2, 0, 3.15],
+  // By the low wall, behind the stalls.
+  ['roots', 10.35, 0, 11.1], ['crates', 13.55, 0, 11.1, Math.PI], ['firelogs', 14.55, 0, 11.14], ['basketstack', 19.85, 0, 11.1], ['sacks', 22.75, 0, 11.12, Math.PI], ['cabbages', 25.95, 0, 11.12, Math.PI], ['cask', 29.05, 0, 11.05],
+  ['crossing', 16.2, 0, FRONT + 3.9, -Math.PI / 2], ['crossing', 22.6, 0, FRONT + 3.9, -Math.PI / 2],
+]
 
 /** What the rival has on show behind the counter, dearest at eye level. */
 const SHOWN = [['iron_sword', 'mace', 'spear', 'war_axe', 'short_bow', 'dagger', 'kite_shield', 'buckler', 'boots'], ['healing', 'tonic', 'silver_ring', 'music_box', 'honey', 'ale', 'swiftness', 'silk', 'cheese']]
@@ -56,6 +56,15 @@ class Written {
   }
 }
 
+/** Chalk on slate, with the dust of what was wiped off. */
+function chalked(g: CanvasRenderingContext2D, w: number, h: number, lines: string[]): void {
+  g.fillStyle = '#23282a'; g.fillRect(0, 0, w, h)
+  for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(210,214,208,${0.015 + (i % 4) * 0.008})`; g.lineWidth = 10 + (i * 7) % 22; g.beginPath(); g.moveTo(((i * 0.618) % 1) * w - 40, ((i * 0.377) % 1) * h); g.lineTo(((i * 0.618) % 1) * w + 90, ((i * 0.377) % 1) * h - 26); g.stroke() }
+  g.fillStyle = '#d9d5c6'; g.textAlign = 'center'; g.textBaseline = 'middle'
+  lines.forEach((l, i) => { g.font = `700 ${h * (i ? 0.44 : 0.25)}px ${BODY}`; g.fillText(l, w / 2, h * (lines.length === 1 ? 0.5 : i ? 0.66 : 0.24), w * 0.9) })
+}
+const shelfAt = (k: number): Point => [(RIVAL_FRONT[0] + RIVAL_FRONT[1]) / 2 - 1.35 + k * 2.7, RIVAL_SHOP.z0 + 0.55]
+
 interface Speaker { person: Person; at: Point; bubble: Sprite | null; age: number; ready: boolean }
 const HEARS = 3.2, FORGETS = 6, SPOKEN = 5
 
@@ -66,9 +75,12 @@ export class MarketView {
   private readonly awning: Mesh
   private readonly sign = new Written(4.7, 0.62)
   private readonly prices = new Written(1, 1.3, 260)
-  private readonly wares: { key: string; mesh: Mesh | null }[] = STALLS.map(() => ({ key: '', mesh: null }))
+  private readonly wares: { key: string; goods: Group | null; slate: Written }[] = STALLS.map(() => ({ key: '', goods: null, slate: new Written(0.3, 0.2, 900) }))
   private readonly step: Mesh
-  private readonly shown: Mesh[]
+  private readonly pieces: Mesh[]
+  private stock: Group | null = null
+  private readonly about: Props
+  private readonly caps: Props
   private keepers: Speaker[] = []
   private host: Speaker | null = null
   private hosted = ''
@@ -76,31 +88,33 @@ export class MarketView {
   private out = false
 
   constructor(private readonly material: MeshStandardMaterial) {
-    const mid = (RIVAL_FRONT[0] + RIVAL_FRONT[1]) / 2, wide = RIVAL_FRONT[1] - RIVAL_FRONT[0]
+    const mid = (RIVAL_FRONT[0] + RIVAL_FRONT[1]) / 2
     const put = (g: BufferGeometry, x: number, z: number) => { const m = new Mesh(g, material); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; this.root.add(m); return m }
-    STALL_SPOTS.forEach(([x, z], i) => put(stall(CLOTHS[i]), x, z))
-    this.shown = SHOWN.map((_, k) => put(new BufferGeometry(), mid - 1.35 + k * 2.7, RIVAL_SHOP.z0 + 0.55))
-    this.restock()
-    this.awning = put(awning(wide), mid, FRONT + 0.1)
-    this.boards = put(shutters(wide), mid, FRONT + 0.12)
+    this.about = new Props(ABOUT, material)
+    this.caps = new Props(STALL_SPOTS.map(([x, z]): Prop => ['snowcap', x, 0, z]), material)
+    SHOWN.forEach((_, k) => put(stand('plain', true), shelfAt(k)[0], shelfAt(k)[1]))
+    const own = (node: string, y: number, z: number, x = mid) => { const m = piece(node, material); m.position.set(x, y, z); this.root.add(m); return m }
+    this.awning = own('awning', 0, FRONT + 0.1)
+    this.boards = own('shutters', 0, FRONT + 0.12)
     this.step = put(crate(), mid, FRONT - 1.05)
-    this.sign.mesh.position.set(mid, 3.12, FRONT + 0.2)
+    this.sign.mesh.position.set(mid, 3.12, FRONT + 0.225)
     this.prices.mesh.position.set((PRICE_BOARD.x0 + PRICE_BOARD.x1) / 2, 1.45, PRICE_BOARD.z1 + 0.005)
-    const frame = new Mesh(new BoxGeometry(1.1, 1.4, 0.07), new MeshStandardMaterial({ color: '#4a3020', roughness: 0.85 }))
-    frame.position.set(this.prices.mesh.position.x, 1.45, PRICE_BOARD.z0 + 0.045)
-    this.root.add(this.sign.mesh, this.prices.mesh, frame)
+    this.pieces = [this.awning, this.boards, own('signboard', 3.12, FRONT + 0.215), own('priceframe', 1.45, PRICE_BOARD.z1 - 0.005, this.prices.mesh.position.x)]
+    // Written on the slate that hangs on the front of each stall.
+    this.wares.forEach(({ slate: { mesh } }, i) => { mesh.position.set(STALL_SPOTS[i][0] + (i === 1 ? 0.62 : -0.62), 0.68, STALL_SPOTS[i][1] - 0.508); mesh.rotation.set(0.22, Math.PI, 0, 'YXZ'); mesh.rotation.x = -0.22; this.root.add(mesh) })
+    this.root.add(this.about.root, this.caps.root, this.sign.mesh, this.prices.mesh)
+    this.restock()
     this.root.visible = false
   }
 
+  /** Fewer triangles for slow graphics. */
+  quality(rich: boolean): void { this.about.quality(rich); this.caps.quality(rich); for (const m of this.pieces) coarse(m, rich) }
   /** Puts all goods out anew, after the graphics setting changed how finely they are made. */
   restock(): void {
-    SHOWN.forEach((all, k) => {
-      const parts = [stand('plain', true)]
-      all.forEach((id, i) => { const at = spotOf(i, true); for (let n = 0; n < 6; n++) parts.push(goods(id).clone().rotateY(((n * 7 + i * 5) % 9 - 4) * 0.055).translate(at.x + ((n % 4) - 1.5) * 0.175, BOARDS[at.row], 0.14 - Math.floor(n / 4) * 0.27)) })
-      this.shown[k].geometry.dispose()
-      this.shown[k].geometry = mergeGeometries(parts)
-    })
-    for (const w of this.wares) w.key = ''
+    if (this.stock) unheap(this.stock)
+    this.stock = heap(SHOWN.flatMap((all, k) => all.flatMap((id, i) => { const at = spotOf(i, true), [x, z] = shelfAt(k); return Array.from({ length: 6 }, (_, n): [BufferGeometry, Matrix4] => [goods(id), spot(x + at.x + ((n % 4) - 1.5) * 0.175, BOARDS[at.row], z + 0.14 - Math.floor(n / 4) * 0.27, ((n * 7 + i * 5) % 9 - 4) * 0.055)]) })), this.material)
+    this.root.add(this.stock)
+    for (const w of this.wares) w.key = '-'
   }
 
   /** `said` is told every line, so that what is heard can be known outside the picture. */
@@ -168,17 +182,16 @@ export class MarketView {
   }
 
   private fillStalls(s: GameState): void {
+    this.caps.root.visible = seasonOf(s) === 'winter'
     this.wares.forEach((w, i) => {
       const b = s.world!.rival.stalls[i], key = b ? `${b.item}${b.left}` : ''
       if (key === w.key) return
       w.key = key
-      if (w.mesh) { w.mesh.geometry.dispose(); w.mesh.removeFromParent(); w.mesh = null }
+      if (w.goods) { unheap(w.goods); w.goods = null }
+      w.slate.draw(`${b?.item} ${b?.price} ${!!b?.left}`, (g, wide, high) => chalked(g, wide, high, b?.left ? [byId(b.item).name, String(b.price)] : b ? ['Sold out'] : []))
       if (!b?.left) return
       const [x, z] = STALL_SPOTS[i]
-      w.mesh = new Mesh(mergeGeometries(Array.from({ length: b.left }, (_, n) => goods(b.item).clone().rotateY(Math.PI + (((n * 7) % 9) - 4) * 0.07).translate(-0.8 + (n % 6) * 0.32, TOP, -0.2 + Math.floor(n / 6) * 0.32))), this.material)
-      w.mesh.position.set(x, 0, z)
-      w.mesh.castShadow = true
-      this.root.add(w.mesh)
+      this.root.add((w.goods = heap(Array.from({ length: b.left }, (_, n): [BufferGeometry, Matrix4] => [goods(b.item), spot(x - 0.8 + (n % 6) * 0.32, TOP, z - 0.2 + Math.floor(n / 6) * 0.32, Math.PI + (((n * 7) % 9) - 4) * 0.07)]), this.material)))
     })
   }
 
@@ -194,7 +207,7 @@ export class MarketView {
     })
     const sale = open ? rivalSale(s) : null, key = open ? `${dayOf(s.tick)}${sale?.kind}` : ''
     this.prices.draw(`${key}.`, (g, w, h) => {
-      g.fillStyle = '#1b1f1d'; g.fillRect(0, 0, w, h)
+      chalked(g, w, h, [])
       if (!open) return
       g.fillStyle = '#e6e0cf'; g.textBaseline = 'middle'; g.textAlign = 'center'
       g.font = `700 ${h * 0.1}px ${TITLE}`; g.fillText('Today', w / 2, h * 0.09)

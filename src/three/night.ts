@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, type MeshStandardMaterial, PlaneGeometry, Points, PointsMaterial, Sprite, SpriteMaterial, type Vector3 } from 'three'
+import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, type Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, PlaneGeometry, Points, PointsMaterial, Sprite, SpriteMaterial, type Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CLASSES } from '../sim/classes'
 import { hash } from '../sim/folk'
@@ -8,27 +8,22 @@ import { whereIs } from '../sim/shop'
 import { DAY, dayOf } from '../sim/state'
 import type { GameState } from '../sim/types'
 import { goods } from './items'
-import { stall, TOP } from './market'
-import { ball, box, build, crate, type Part, tube } from './models'
+import { TOP } from './market'
+import { crate, heap, mesh, spot, unheap } from './models'
 import { Person } from './people'
+import { type Prop, Props } from './props'
 import { glow } from './textures'
 
-const CLOTHS = ['#1f4d5e', '#6b3a1c', '#4a2350']
 /** What the two others sell. */
 const OTHERS = [['lucky_coin', 'silver_ring', 'music_box', 'old_map', 'carved_idol'], ['honey', 'spiced_wine', 'cheese', 'apples', 'bread']]
-/** Paper lanterns on a line that sags from post to post. */
-const LINES: { x0: number; x1: number; z: number; y: number }[] = [[9.6, 14.4, 11.3], [14.4, 19.2, 11.3], [19.2, 24, 11.3], [24, 29, 11.3], [9.5, 14.7, FRONT + 0.5], [23.3, 29.2, FRONT + 0.5]].map(([x0, x1, z]) => ({ x0, x1, z, y: 3 }))
-const HUNG = LINES.flatMap(l => Array.from({ length: 6 }, (_, i): [number, number, number] => { const t = (i + 0.5) / 6; return [l.x0 + (l.x1 - l.x0) * t, l.y - 0.2 - Math.sin(Math.PI * t) * 0.32, l.z] }))
-const PAPER = ['#ffb45c', '#ff8a4a', '#ffd58a']
-const lines = () => build([
-  ...LINES.flatMap((l): Part[] => Array.from({ length: 12 }, (_, i): Part => {
-    const y = (t: number) => l.y - Math.sin(Math.PI * t) * 0.32, a = i / 12, b = (i + 1) / 12, w = (l.x1 - l.x0) / 12, tilt = Math.atan2(y(b) - y(a), w)
-    return [box(w / Math.cos(tilt) + 0.01, 0.012, 0.012), '#2b2018', [l.x0 + (l.x1 - l.x0) * (a + b) / 2, (y(a) + y(b)) / 2, l.z], [0, 0, tilt]]
-  })),
-  ...[...new Set(LINES.filter(l => l.z > 10).flatMap(l => [l.x0, l.x1]))].map((x): Part => [tube(0.03, 0.045, 3.05, 8), '#4a3020', [x, 1.52, 11.3]]),
-  ...HUNG.flatMap(([x, y, z]): Part[] => [[box(0.09, 0.02, 0.09), '#2b2018', [x, y + 0.115, z]], [box(0.09, 0.02, 0.09), '#2b2018', [x, y - 0.115, z]]]),
-])
-const papers = () => build(HUNG.map(([x, y, z], i): Part => [ball(0.105, 10), PAPER[i % 3], [x, y, z]]))
+/** Paper lanterns on a line that sags from post to post. The last line is longer. */
+const LINES: { x0: number; x1: number; z: number }[] = [[9.6, 14.4, 11.3], [14.4, 19.2, 11.3], [19.2, 24, 11.3], [24, 28.8, 11.3], [9.7, 14.5, FRONT + 0.5], [23.3, 29.2, FRONT + 0.5]].map(([x0, x1, z]) => ({ x0, x1, z }))
+const HUNG = LINES.flatMap(l => Array.from({ length: 6 }, (_, i): [number, number, number] => { const t = (i + 0.5) / 6; return [l.x0 + (l.x1 - l.x0) * t, 2.8 - Math.sin(Math.PI * t) * 0.32, l.z] }))
+const along = (node: string) => LINES.map((l, i): Prop => [l.x1 - l.x0 > 5 ? `${node}_long` : node, (l.x0 + l.x1) / 2, 0, l.z, i % 2 && l.x1 - l.x0 < 5 ? Math.PI : 0])
+const SET: Prop[] = [
+  ...NIGHT_SPOTS.flatMap(([x, z], i): Prop[] => [[`stall${i + 3}`, x, 0, z], ['lamp', x + 0.35, 2.12, z + 0.62]]), ...along('line'), ...[9.6, 14.4, 19.2, 24, 28.8].map((x, i): Prop => ['linepost', x, 0, 11.24, i]), ['linepost', 29.2, 0, FRONT + 0.5, 2],
+  ['candles', NIGHT_SPOTS[1][0] - 1.0, TOP, NIGHT_SPOTS[1][1] + 0.05, 0.3], ['candles', NIGHT_SPOTS[2][0] + 1.0, TOP, NIGHT_SPOTS[2][1] + 0.05, 2],
+]
 
 /** Where people stop to look: before every stall but yours, and at the counter across the street. */
 const STOPS: Point[] = [...STALL_SPOTS, ...NIGHT_SPOTS.slice(1)].flatMap(([x, z]): Point[] => [[x - 0.5, z - 1.05], [x + 0.5, z - 1.05]])
@@ -42,8 +37,10 @@ interface Buyer { person: Person; bar: Sprite; back: Sprite; held: string }
 export class NightView {
   readonly root = new Group()
   private readonly lit = new Group()
-  private readonly ware = new Mesh(new BufferGeometry())
-  private readonly others: Mesh[]
+  private readonly set: Props
+  private readonly papers: Props
+  private ware: Group | null = null
+  private others: Group | null = null
   private wareKey = ''
   private readonly halos: Points
   private readonly pools: Mesh
@@ -57,29 +54,25 @@ export class NightView {
 
   constructor(private readonly material: MeshStandardMaterial) {
     const put = (g: BufferGeometry, x = 0, z = 0) => { const m = new Mesh(g, material); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; this.root.add(m); return m }
-    NIGHT_SPOTS.forEach(([x, z], i) => put(stall(CLOTHS[i]), x, z))
-    this.others = OTHERS.map((_, i) => put(new BufferGeometry(), ...NIGHT_SPOTS[i + 1]))
+    this.set = new Props(SET, material); this.papers = new Props(along('papers'), material)
     this.restock()
-    put(lines()).castShadow = false
-    this.ware.material = material
-    this.ware.castShadow = true
-    this.ware.position.set(NIGHT_STALL[0], 0, NIGHT_STALL[1])
     this.step = put(crate(), NIGHT_STALL[0] + 0.72, NIGHT_STALL[1] + 0.78)
     const map = glow(), light = { map, blending: AdditiveBlending, depthWrite: false, transparent: true }
-    this.halos = new Points(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(HUNG.flat(), 3)), new PointsMaterial({ ...light, color: '#ffb873', size: 0.8, opacity: 0.36 }))
+    this.halos = new Points(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(HUNG.flat(), 3)), new PointsMaterial({ ...light, color: '#ffb873', size: 0.7, opacity: 0.26 }))
     // Lantern light on the stones is painted on. Real lamps would cost every pixel on screen.
     const spots = [11.9, 15.3, 18.3, 21.3, 24.4, 27.5].map(x => new PlaneGeometry(4.6, 3.6).rotateX(-Math.PI / 2).translate(x, 0.008, 9.3))
     this.pools = new Mesh(mergeGeometries(spots), new MeshBasicMaterial({ ...light, color: '#ffc58a', opacity: 0.13 }))
-    this.lit.add(new Mesh(papers(), new MeshBasicMaterial({ vertexColors: true })), this.halos, this.pools)
-    this.root.add(this.ware, this.lit)
+    this.lit.add(this.papers.root, this.halos, this.pools)
+    this.root.add(this.set.root, this.lit)
     this.root.visible = false
   }
 
-  quality(rich: boolean): void { if (rich !== this.rich) { this.rich = rich; this.reset() } }
+  quality(rich: boolean): void { if (rich !== this.rich) { this.rich = rich; this.set.quality(rich); this.papers.quality(rich); this.reset() } }
   /** Puts all goods out anew, after the graphics setting changed how finely they are made. */
   restock(): void {
     this.wareKey = '-'
-    OTHERS.forEach((ids, i) => { this.others[i].geometry.dispose(); this.others[i].geometry = laid(ids.flatMap(id => [id, id, id, id])) })
+    if (this.others) unheap(this.others)
+    this.root.add((this.others = heap(OTHERS.flatMap((ids, i) => laid(ids.flatMap(id => [id, id, id, id]), NIGHT_SPOTS[i + 1])), this.material)))
   }
 
   update(s: GameState, at: number, dt: number, [x, z]: Point, eyes: Vector3, eye: Vector3): void {
@@ -88,13 +81,13 @@ export class NightView {
     if (!this.root.visible) return
     this.time += dt
     this.lit.visible = now === 'open' || (now === 'before' && s.tick % DAY >= NIGHT.ready)
-    ;(this.halos.material as PointsMaterial).opacity = 0.34 + Math.sin(this.time * 2.3) * 0.03
+    ;(this.halos.material as PointsMaterial).opacity = 0.24 + Math.sin(this.time * 2.3) * 0.03
     const key = (t?.goods ?? []).filter(p => p.qty).map(p => `${p.item}${p.qty}`).join()
     if (key !== this.wareKey) {
       this.wareKey = key
-      this.ware.geometry.dispose()
-      this.ware.geometry = key ? laid(t!.goods.flatMap(p => Array<string>(p.qty).fill(p.item))) : new BufferGeometry()
-      this.ware.visible = !!key
+      if (this.ware) unheap(this.ware)
+      this.ware = key ? heap(laid(t!.goods.flatMap(p => Array<string>(p.qty).fill(p.item)), NIGHT_STALL), this.material) : null
+      if (this.ware) this.root.add(this.ware)
     }
     this.gather(s, now === 'open', !!t)
     // Nobody fills the picture by standing right before the camera.
@@ -162,7 +155,7 @@ export class NightView {
       root.position.set(p.x, 0, p.z)
       if (p.walking) v.person.turn(p.dx, p.dz, dt)
       else v.person.turn(0, 1, dt)
-      if (holds !== v.held) { v.held = holds; v.person.palm.clear(); if (holds) v.person.palm.add(new Mesh(goods(holds), this.material)) }
+      if (holds !== v.held) { v.held = holds; v.person.palm.clear(); if (holds) v.person.palm.add(mesh(goods(holds), this.material)) }
       v.person.animate(dt, p.walking ? speed : 0, { inspect: still, pose: b.state === 'leaving' ? (b.mood === 'happy' ? 'glad' : 'cross') : left < 0.35 ? 'wait' : '' })
       v.bar.visible = v.back.visible = still
       v.bar.scale.x = 0.4 * Math.min(1, Math.max(0.02, left))
@@ -185,4 +178,4 @@ export class NightView {
   }
 }
 /** Up to twenty things in two rows on a table, facing the street. */
-const laid = (ids: string[]): BufferGeometry => mergeGeometries(ids.slice(0, 20).map((id, n) => goods(id).clone().rotateY(Math.PI + (((n * 7) % 9) - 4) * 0.07).translate(-0.96 + Math.floor(n / 2) * 0.213, TOP, n % 2 ? 0.17 : -0.17)))
+const laid = (ids: string[], [x, z]: Point): [BufferGeometry, Matrix4][] => ids.slice(0, 20).map((id, n) => [goods(id), spot(x - 0.96 + Math.floor(n / 2) * 0.213, TOP, z + (n % 2 ? 0.17 : -0.17), Math.PI + (((n * 7) % 9) - 4) * 0.07)])

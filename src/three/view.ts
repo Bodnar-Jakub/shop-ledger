@@ -150,6 +150,7 @@ export class GameView {
     this.street.quality(look.rich)
     this.season.quality(look.rich)
     this.night.quality(look.rich)
+    this.market.quality(look.rich)
     plain(!look.rich)
     trade(this.stage.scene)
     if (rougher(!look.rich)) {
