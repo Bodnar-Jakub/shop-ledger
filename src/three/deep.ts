@@ -8,7 +8,7 @@ interface Eye { root: Group; ball: Mesh; up: Mesh; low: Mesh; open: number }
 interface Pair { eyes: Eye[]; shy: boolean; next: number; open: boolean }
 /** Middle and size of each pair and half the way between them, as in tools/gfx/crew_deep.py. */
 const PAIRS = [[0.02, -0.4, -0.2, 0.12, 0.215], [-0.4, -0.6, -0.34, 0.036, 0.066], [0.44, -0.52, -0.3, 0.042, 0.074], [0.27, -0.62, -0.4, 0.03, 0.054]]
-const TILT = -0.85, TO = new Vector3()
+const TILT = -0.85, TO = new Vector3(), TIME = { value: 0 }
 export interface Mood { mad: boolean; glad: boolean; /** Eaten its fill. */ full: boolean; near: boolean }
 
 /** What lives in the cellar: it breathes, blinks, and never takes its eyes off you. */
@@ -16,7 +16,6 @@ export class Deep {
   readonly root = new Group()
   private readonly bulk = new Group()
   private readonly pairs: Pair[]
-  private readonly time = { value: 0 }
   private readonly clear: MeshPhysicalMaterial
   private readonly tone = new Color('#ff9f1c')
   private wide = 0.4
@@ -39,10 +38,13 @@ export class Deep {
   }
   /** Slow swelling all over, and feelers that sway more towards their ends. */
   private living(m: MeshPhysicalMaterial): MeshPhysicalMaterial {
+    // The skin is shared by all that look alike, so it is only taught to move once.
+    if (m.userData.time) return m
+    m.userData.time = TIME
     const before = m.onBeforeCompile.bind(m)
     m.onBeforeCompile = (s, r) => {
       before(s, r)
-      s.uniforms.time = this.time
+      s.uniforms.time = TIME
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uv1; uniform float time;').replace('#include <begin_vertex>', `#include <begin_vertex>
 float along = uv1.x, own = uv1.y * 2.1;
 if (along > 0.0) { float k = along * along; transformed += k * vec3(sin(time * 0.55 + along * 4.0 + own) * 0.10, sin(time * 0.4 + own * 1.7) * 0.05, cos(time * 0.47 + along * 3.4 + own) * 0.09); }
@@ -54,7 +56,7 @@ else transformed += normal * (sin(time * 0.9 + position.y * 5.0 + position.x * 3
   /** x and z are where the one who looks stands, from the middle of the hatch. */
   update(dt: number, t: number, x: number, z: number, { mad, glad, full, near }: Mood): void {
     const slow = (rate: number) => 1 - Math.exp(-dt * rate), far = Math.hypot(x, z)
-    this.time.value = t
+    TIME.value = t
     // It leans after you, late.
     this.yaw += (Math.max(-0.2, Math.min(0.2, x * 0.12)) - this.yaw) * slow(1.2)
     this.tip += ((near ? 0.05 : -0.03) - this.tip) * slow(0.9)

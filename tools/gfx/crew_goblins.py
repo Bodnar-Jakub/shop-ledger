@@ -185,11 +185,11 @@ def limbs():
     hand0 = melt(.0075, melt(.02, palm, arm), *[finger(z, -.072, l, .0092, 0, 0) for z, l in zip(k, long)], thumb, *[ell((.0062, -.069, z * .93), (.0088, .0098, .0085)) for z in k]); hand0 = melt(.012, hand0, ell((0, .190, -.022), (.013, .016, .012)), ell((.013, .012, -.008), .009))
     nails = [ell((.0015, -.072 - l + .004, z * 1.08), (.0062, .0098, .0058), rot(0, 0, .35)) for z, l in zip(k, long)] + [ell((-.0085, -.079, .043), (.0055, .0092, .0058), rot(0, 0, .3))]; nail = union(*nails)
     tend = [chain([(.0098, -.064, z * .88), (.0120, -.030, z * .55), (.0135, .0, z * .2)], .0018) for z in k]; veins = chain([(.012, -.045, .010), (.0145, -.018, .002), (.0135, .012, .008), (.018, .06, .012), (.016, .11, .018)], .0016)
-    def h_f(P): d = hand0(P); d = d - .0014 * np.exp(-np.maximum(union(*tend)(P), 0) / .0022) - .0016 * np.exp(-np.maximum(veins(P), 0) / .0018); d = d - .0008 * np.sin(P[:, 1] * 900) * sum(bell(P[:, 1] + .072 + l * t, .005) for l in long[1:2] for t in (.32, .68)) * (P[:, 0] > 0); return melt(.0012, d, nail)
+    def h_f(P): d = hand0(P); d = d - .0014 * np.exp(-np.maximum(union(*tend)(P), 0) / .0022) - .0016 * np.exp(-np.maximum(veins(P), 0) / .0018); d = d - .0008 * np.sin(P[:, 1] * 900) * sum(bell(P[:, 1] + .072 + l * t, .005) for l in long[1:2] for t in (.32, .68)) * (P[:, 0] > 0); return smin(d, nail(P), .0012)
     # A broad foot with four toes.
     tz = [(-.0225, .078, .0165), (-.002, .092, .0130), (.0155, .088, .0115), (.030, .078, .0100)]
     foot0 = melt(.022, chain([(0, -.010, -.012), (0, .05, -.010), (.001, .11, -.012), (0, .17, -.004), (0, .23, .002)], [.0265, .0255, .0325, .0315, .036]), ell((.001, -.040, -.030), (.0255, .024, .026)), ell((.002, -.034, .030), (.034, .027, .048)), ell((.002, -.043, .058), (.039, .019, .026))); foot0 = melt(.007, foot0, *[melt(.003, chain([(x, -.045, z - .034), (x * 1.08, -.0475 + .004, z - .006), (x * 1.12, -.0495, z + .012)], [r, r, r * .9]), ell((x * 1.12, -.0485, z + .013), (r * 1.10, r * .95, r * 1.05))) for x, z, r in tz], ell((-.024, .002, -.010), .0125), ell((.025, -.002, -.012), .0115)); foot0 = both(foot0, lambda P: -.0645 - P[:, 1], .006); tn = union(*[ell((x * 1.12, -.0485 + r * .52, z + .017), (r * .72, r * .5, r * .82), rot(.35)) for x, z, r in tz]); ft = union(*[chain([(x * 1.0, -.028, z - .030), (x * .6, -.012, z * .3), (x * .2, .012, .008)], .002) for x, z, r in tz])
-    def f_f(P): d = foot0(P) - .0016 * np.exp(-np.maximum(ft(P), 0) / .0025); return melt(.0012, d, tn)
+    def f_f(P): d = foot0(P) - .0016 * np.exp(-np.maximum(ft(P), 0) / .0025); return smin(d, tn(P), .0012)
     def fine(P): a, b, _ = cells(P, 380, 2); return -.00022 * ramp(.35, 0, a) + .00016 * (b - a) + fbm(P, 220, 3, 2) * .0002 + .0005 * (ridge(P * V([1, 1.8, 1]), 75, 4, 2) - .4) + .0007 * fbm(P, 45, 7, 3)
     def tone(which):
         nl = nail if which == 'hand' else tn
@@ -278,8 +278,8 @@ def low(m, ratio):
 def gather():
     """One file from everything that has been made."""
     parts = []; group = lambda node, all_: [parts.append((node, mat, merge([q for a, q in all_ if a == mat]))) for mat in dict.fromkeys(a for a, _ in all_)]
-    def both_ways(node, all_, r):
-        group(node, all_); group(node + '@low', [(mat, boxed(low(q, r), mat)) for mat, q in all_])
+    def both_ways(node, all_, r, keep=1.):
+        group(node, all_ if keep == 1 else [(mat, boxed(low(q, keep), mat)) for mat, q in all_]); group(node + '@low', [(mat, boxed(low(q, r), mat)) for mat, q in all_])
     L = pickle.load(open(os.path.join(KEEP, 'limbs.pkl'), 'rb'))
     for lod, ms in L.items():
         for n, m in zip(('hand', 'foot'), ms): parts += [(f'{n}L{lod}', 'skin goblin_limbs', m), (f'{n}R{lod}', 'skin goblin_limbs', other(m))]
@@ -289,11 +289,11 @@ def gather():
         d = pickle.load(open(p, 'rb'))
         for lod, m in d['skin'].items(): parts.append((f'face_{n}{lod}', f'skin face_{n}', m))
         parts.append((f'eyes_{n}', 'eye', d['eyes'])); t = d['teeth']; t.col = t.col * dyed('bone', '#d9c79a'); h = d['hair']; group(f'bits_{n}', [('bone polish=0.6', t), ('fur dye=h', copy(h, col=h.col * dyed('fur')))])
-    for n, all_ in pickle.load(open(os.path.join(KEEP, 'hats.pkl'), 'rb')).items(): both_ways(n, all_, .25 if n[:3] == 'hat' else .6)
+    for n, all_ in pickle.load(open(os.path.join(KEEP, 'hats.pkl'), 'rb')).items(): both_ways(n, all_, .25 if n[:3] == 'hat' else .35, .6 if n[:3] == 'hat' else .7)
     for bn in BUILDS:
         for t in ('smith', 'porter', 'clerk', 'tinker'):
             p = os.path.join(KEEP, f'dress_{bn}_{t}.pkl')
-            if os.path.exists(p): both_ways(f'dress_{bn}_{t}', pickle.load(open(p, 'rb')), .22)
+            if os.path.exists(p): both_ways(f'dress_{bn}_{t}', pickle.load(open(p, 'rb')), .15, .5)
     write('crew-goblins', parts)
 if __name__ == '__main__':
     a = sys.argv[1:]

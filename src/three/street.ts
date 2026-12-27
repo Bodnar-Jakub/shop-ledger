@@ -109,7 +109,7 @@ export class StreetView {
     this.smoke = new Points(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(new Float32Array(chimneys.length * PUFFS * 3), 3)).setAttribute('color', new Float32BufferAttribute(new Float32Array(chimneys.length * PUFFS * 4), 4)), new PointsMaterial({ map: puff(), size: 1.1, transparent: true, depthWrite: false, vertexColors: true }))
     this.smoke.frustumCulled = false
 
-    this.pony = new Beast('pony', material); this.hound = new Beast('dog', material); this.dog = new Beast('dog', material); this.cat = new Beast('cat', material)
+    this.pony = new Beast('pony', material); this.hound = new Beast('hound', material); this.dog = new Beast('dog', material); this.cat = new Beast('cat', material)
     add(cartBody(), this.cart)
     this.wheels = [-1, 1].map(i => add(wheel(), this.cart, i * 0.52, 0.46, 0))
     const lamp = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }))

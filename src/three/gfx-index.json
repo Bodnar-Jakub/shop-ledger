@@ -345,5 +345,10 @@
    ]
   }
  },
- "models": []
+ "models": [
+  "crew-beasts",
+  "crew-deep",
+  "crew-goblins",
+  "crew-golems"
+ ]
 }

@@ -9,11 +9,11 @@ TILT = rot(-.85); fwd = V([0, math.sin(.85), math.cos(.85)])
 
 def body():
     f0 = melt(.12, ell((0, -.98, .02), (.60, .50, .52)), ell((0, -.62, -.24), (.38, .17, .20)), ell((0, -.80, .24), (.44, .22, .24)))
-    f0 = melt(.05, f0, *[ell(V(c) - fwd * r * .30, r * 1.33) for c, r in at]); snout = melt(.05, ell((0, -.60, .08), (.15, .09, .17)), ell((0, -.63, .20), (.11, .06, .08))); f0 = melt(.09, f0, snout)
+    f0 = melt(.09, f0, *[ell(((x), y - .09, z + .03), (gap + r * 1.6, .13, .10)) for x, y, z, r, gap in EYES[1:]]); f0 = melt(.05, f0, *[ell(V(c) - fwd * r * .30, r * 1.33) for c, r in at]); snout = melt(.05, ell((0, -.60, .08), (.15, .09, .17)), ell((0, -.63, .20), (.11, .06, .08))); f0 = melt(.09, f0, snout)
     line = lambda x: -.735 - .02 * np.cos(x * 9) + .10 * x * x; yz = np.linspace(-.44, .44, 33); lips = drop(f0, np.column_stack([yz, np.full(33, -.0), .44 - .55 * yz ** 2]), (0, -1, 0)); up = chain(lips + V([0, .008, -.030]), .026, straight=True); dn = chain(lips + V([0, -.004, .030]), .030, straight=True); f0 = melt(.035, f0, up, dn); f0 = cut(f0, chain(lips + V([0, .012, 0]), .012, straight=True), .02)
     f0 = cut(f0, mirror(ell((.045, -.575, .235), (.016, .045, .028), rot(.4, .5, .3))), .012); f0 = cut(f0, union(*[ell(V(c) + fwd * r * .25, r * 1.04) for c, r in at]), .008)
     def f(P):
-        d = f0(P); e = np.min(np.stack([np.linalg.norm(P - V(c), axis=1) / r for c, r in at]), 0); calm = ramp(1.15, 2.0, e); w = P + np.column_stack([noise(P, 5, i) for i in range(3)]) * .05; fold = ridge(w * V([1, 1.6, 1.3]), 4.2, 3, 3); d = d - calm * (.040 * (fold - .55) + .010 * fbm(P, 16, 4, 3)); d = d - (1 - calm) * .008 * np.sin(e * 30 + noise(P, 12, 2) * 2) * ramp(1.1, 1.3, e)
+        d = f0(P); e = np.min(np.stack([np.linalg.norm(P - V(c), axis=1) / r for c, r in at]), 0); calm = ramp(1.15, 2.0, e); w = P + np.column_stack([noise(P, 3, i) for i in range(3)]) * .10; fold = np.abs(np.sin(w[:, 1] * 30 + 2.2 * noise(w, 3, 7) + w[:, 2] * 9)) ** .55; d = d - calm * (.020 * (fold - .6) * ramp(-.35, .25, noise(P, 3.2, 12)) + .012 * noise(P, 6, 4) + .004 * noise(P, 17, 5)); d = d - (1 - calm) * .008 * np.sin(e * 30 + noise(P, 12, 2) * 2) * ramp(1.1, 1.3, e)
         a, b, i = cells(w, 22, 6); d = d - calm * .011 * ramp(.42, .1, a) * (i > .62); return d
     return f, lips
 def fine(P): a, b, _ = cells(P, 120, 3); return .0011 * (b - a) - .0009 * ramp(.3, 0, a) + .0014 * (ridge(P, 40, 5, 3) - .4) + .0006 * fbm(P, 150, 2, 2)

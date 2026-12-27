@@ -343,10 +343,10 @@ def write(name, parts):
         at = {'POSITION': put(V(m.v), 'VEC3', 5126), 'NORMAL': put(np.round(m.n * 32767).astype(np.int16), 'VEC3', 5122, True)}; acc[at['POSITION']].update(min=m.v.min(0).tolist(), max=m.v.max(0).tolist())
         if m.uv is not None: at['TEXCOORD_0'] = put(V(m.uv), 'VEC2', 5126)
         if getattr(m, 'uv2', None) is not None: at['TEXCOORD_1'] = put(V(m.uv2), 'VEC2', 5126)
-        if m.col is not None: at['COLOR_0'] = put(V(m.col), 'VEC3', 5126)
-        if m.j is not None: at['JOINTS_0'] = put(m.j.astype(np.uint8), 'VEC4', 5121); q = np.round(m.w * 65535).astype(np.int64); q[:, 0] += 65535 - q.sum(1); at['WEIGHTS_0'] = put(q.clip(0, 65535).astype(np.uint16), 'VEC4', 5123, True)
+        if m.col is not None: at['COLOR_0'] = put(np.round(m.col * 65535).clip(0, 65535).astype(np.uint16), 'VEC3', 5123, True) if m.col.max() <= 1 else put(V(m.col), 'VEC3', 5126)
+        if m.j is not None: at['JOINTS_0'] = put(m.j.astype(np.uint8), 'VEC4', 5121); q = np.round(m.w * 255).astype(np.int64); q[np.arange(len(q)), q.argmax(1)] += 255 - q.sum(1); at['WEIGHTS_0'] = put(q.clip(0, 255).astype(np.uint8), 'VEC4', 5121, True)
         if mat not in mats: mats.append(mat)
-        meshes.append({'primitives': [{'attributes': at, 'indices': put(m.f.ravel().astype(np.uint32), 'SCALAR', 5125), 'material': mats.index(mat)}]}); nodes.append({'name': node, 'mesh': len(meshes) - 1})
+        meshes.append({'primitives': [{'attributes': at, 'indices': put(m.f.ravel().astype(np.uint32), 'SCALAR', 5125) if len(m.v) > 65535 else put(m.f.ravel().astype(np.uint16), 'SCALAR', 5123), 'material': mats.index(mat)}]}); nodes.append({'name': node, 'mesh': len(meshes) - 1})
     while len(blob) % 4: blob.append(0)
     g = {'asset': {'version': '2.0'}, 'scene': 0, 'scenes': [{'nodes': list(range(len(nodes)))}], 'nodes': nodes, 'meshes': meshes, 'materials': [{'name': m} for m in mats], 'accessors': acc, 'bufferViews': views, 'buffers': [{'byteLength': len(blob)}]}
     j = json.dumps(g).encode(); j += b' ' * (-len(j) % 4); os.makedirs(MODELS, exist_ok=True)

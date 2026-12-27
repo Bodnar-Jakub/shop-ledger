@@ -37,7 +37,7 @@ function ready(p: Piece): BufferGeometry {
 export const plainly = (file: string, node: string): BufferGeometry => joined(file, [[node, [0, 0, 0]]])
 const moved = new Map<string, BufferGeometry>()
 /** The solid pieces of some nodes as one shape, each node shifted to where it belongs on this build. */
-function joined(file: string, parts: [node: string, at: [number, number, number]][]): BufferGeometry {
+export function joined(file: string, parts: [node: string, at: [number, number, number]][]): BufferGeometry {
   const key = `${detail.rough} ${file} ${parts.map(p => p.join()).join(' ')}`
   let g = moved.get(key)
   if (!g) moved.set(key, (g = mergeGeometries(parts.flatMap(([n, at]) => nodes(file, n).filter(p => !/^(skin|eye)/.test(p.material)).map(p => shifted(ready(p), at))))))
@@ -61,7 +61,7 @@ function placed(file: string, node: string, at: [number, number, number]): Buffe
 
 const cloths = new Map<string, MeshStandardMaterial>()
 /** `surfaces` with three dyes. */
-function dyed(a: string, b: string, h: string): MeshStandardMaterial {
+export function dyed(a: string, b: string, h: string): MeshStandardMaterial {
   const key = [a, b, h].join()
   let m = cloths.get(key)
   if (m) return m

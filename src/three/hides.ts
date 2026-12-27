@@ -51,7 +51,7 @@ float eh(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
 float en(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(eh(i), eh(i + vec2(1, 0)), f.x), mix(eh(i + vec2(0, 1)), eh(i + vec2(1, 1)), f.x), f.y); }`)
         .replace('#include <color_fragment>', `
 {
-  vec2 q = vUv; float r = length(q), a = atan(q.y, q.x);
+  vec2 q = vec2(vUv.x, 1.0 - vUv.y); float r = length(q), a = atan(q.y, q.x);
   if (vColor.r < 0.5) {
     float hole = wide * mix(1.0, 0.62, slit), pupil = slit > 0.5 ? length(vec2(q.x / (hole * 0.42), q.y / 0.78)) : r / hole;
     float hair = en(vec2(a * 14.0, r * 2.2)) * 0.6 + en(vec2(a * 38.0 + 9.0, r * 4.0)) * 0.4;
