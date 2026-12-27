@@ -1,0 +1,551 @@
+{
+ "bodies": {
+  "m0": {
+   "hipX": 0.1109,
+   "hipY": 0.9515,
+   "thigh": 0.4347,
+   "shin": 0.4268,
+   "ankle": 0.09,
+   "spineY": 1.0815,
+   "chestY": 1.2215,
+   "shX": 0.1967,
+   "shY": 1.4196,
+   "upper": 0.2557,
+   "fore": 0.2651,
+   "neckY": 1.5254,
+   "headY": 1.6228,
+   "faceY": 1.6421,
+   "face": null
+  },
+  "m1": {
+   "hipX": 0.1109,
+   "hipY": 0.9515,
+   "thigh": 0.4347,
+   "shin": 0.4268,
+   "ankle": 0.09,
+   "spineY": 1.0815,
+   "chestY": 1.2215,
+   "shX": 0.2013,
+   "shY": 1.4196,
+   "upper": 0.2557,
+   "fore": 0.2651,
+   "neckY": 1.5254,
+   "headY": 1.6228,
+   "faceY": 1.6421,
+   "face": null
+  },
+  "m2": {
+   "hipX": 0.1091,
+   "hipY": 0.9515,
+   "thigh": 0.4347,
+   "shin": 0.4268,
+   "ankle": 0.09,
+   "spineY": 1.0815,
+   "chestY": 1.2215,
+   "shX": 0.1928,
+   "shY": 1.4196,
+   "upper": 0.2557,
+   "fore": 0.2651,
+   "neckY": 1.5254,
+   "headY": 1.6228,
+   "faceY": 1.6421,
+   "face": null
+  },
+  "f0": {
+   "hipX": 0.1005,
+   "hipY": 0.8683,
+   "thigh": 0.3897,
+   "shin": 0.3886,
+   "ankle": 0.09,
+   "spineY": 0.9983,
+   "chestY": 1.1383,
+   "shX": 0.1629,
+   "shY": 1.3373,
+   "upper": 0.2453,
+   "fore": 0.2236,
+   "neckY": 1.4256,
+   "headY": 1.5434,
+   "faceY": 1.553,
+   "face": null
+  },
+  "f1": {
+   "hipX": 0.1022,
+   "hipY": 0.8683,
+   "thigh": 0.3897,
+   "shin": 0.3886,
+   "ankle": 0.09,
+   "spineY": 0.9983,
+   "chestY": 1.1383,
+   "shX": 0.163,
+   "shY": 1.3373,
+   "upper": 0.2453,
+   "fore": 0.2236,
+   "neckY": 1.4256,
+   "headY": 1.5434,
+   "faceY": 1.553,
+   "face": null
+  },
+  "f2": {
+   "hipX": 0.0995,
+   "hipY": 0.8683,
+   "thigh": 0.3897,
+   "shin": 0.3886,
+   "ankle": 0.09,
+   "spineY": 0.9983,
+   "chestY": 1.1383,
+   "shX": 0.1632,
+   "shY": 1.3373,
+   "upper": 0.2453,
+   "fore": 0.2236,
+   "neckY": 1.4256,
+   "headY": 1.5434,
+   "faceY": 1.553,
+   "face": null
+  }
+ },
+ "faces": {
+  "m00": {
+   "face": {
+    "eyeX": 0.0296,
+    "eyeY": 1.6622,
+    "eyeZ": 0.1222,
+    "mouthY": 1.5907,
+    "mouthZ": 0.1363,
+    "browY": 1.678
+   },
+   "skins": [
+    1
+   ],
+   "hair": [
+    "short02",
+    "short01"
+   ],
+   "beards": [
+    "full"
+   ]
+  },
+  "m01": {
+   "face": {
+    "eyeX": 0.0296,
+    "eyeY": 1.6621,
+    "eyeZ": 0.1228,
+    "mouthY": 1.5899,
+    "mouthZ": 0.1378,
+    "browY": 1.678
+   },
+   "skins": [
+    0,
+    12
+   ],
+   "hair": [
+    "short02",
+    "long01",
+    "bangs",
+    "short04"
+   ],
+   "beards": [
+    "short",
+    "goatee"
+   ]
+  },
+  "m02": {
+   "face": {
+    "eyeX": 0.0296,
+    "eyeY": 1.6615,
+    "eyeZ": 0.1234,
+    "mouthY": 1.5898,
+    "mouthZ": 0.1368,
+    "browY": 1.677
+   },
+   "skins": [
+    1
+   ],
+   "hair": [
+    "short01",
+    "bald",
+    "short02"
+   ],
+   "beards": [
+    "full",
+    "moustache"
+   ]
+  },
+  "m03": {
+   "face": {
+    "eyeX": 0.0296,
+    "eyeY": 1.6607,
+    "eyeZ": 0.1243,
+    "mouthY": 1.5874,
+    "mouthZ": 0.1351,
+    "browY": 1.6752
+   },
+   "skins": [
+    2
+   ],
+   "hair": [
+    "bald",
+    "short04",
+    "cul01"
+   ],
+   "beards": [
+    "long",
+    "full"
+   ]
+  },
+  "m04": {
+   "face": {
+    "eyeX": 0.0296,
+    "eyeY": 1.6636,
+    "eyeZ": 0.1215,
+    "mouthY": 1.5907,
+    "mouthZ": 0.1457,
+    "browY": 1.6792
+   },
+   "skins": [
+    6
+   ],
+   "hair": [
+    "cul02",
+    "afro01",
+    "bald"
+   ],
+   "beards": [
+    "short",
+    "goatee"
+   ]
+  },
+  "m05": {
+   "face": {
+    "eyeX": 0.0294,
+    "eyeY": 1.666,
+    "eyeZ": 0.1144,
+    "mouthY": 1.5921,
+    "mouthZ": 0.1301,
+    "browY": 1.6815
+   },
+   "skins": [
+    9
+   ],
+   "hair": [
+    "short04",
+    "cul01",
+    "short01"
+   ],
+   "beards": [
+    "goatee",
+    "moustache"
+   ]
+  },
+  "m06": {
+   "face": {
+    "eyeX": 0.0296,
+    "eyeY": 1.662,
+    "eyeZ": 0.1238,
+    "mouthY": 1.5887,
+    "mouthZ": 0.1396,
+    "browY": 1.6752
+   },
+   "skins": [
+    1,
+    11
+   ],
+   "hair": [
+    "cul01",
+    "short04",
+    "long01"
+   ],
+   "beards": [
+    "full",
+    "short"
+   ]
+  },
+  "m07": {
+   "face": {
+    "eyeX": 0.0296,
+    "eyeY": 1.6629,
+    "eyeZ": 0.1219,
+    "mouthY": 1.5907,
+    "mouthZ": 0.142,
+    "browY": 1.6788
+   },
+   "skins": [
+    11,
+    6
+   ],
+   "hair": [
+    "cul02",
+    "short02",
+    "bangs"
+   ],
+   "beards": [
+    "short",
+    "moustache"
+   ]
+  },
+  "m08": {
+   "face": {
+    "eyeX": 0.0296,
+    "eyeY": 1.6608,
+    "eyeZ": 0.1247,
+    "mouthY": 1.5882,
+    "mouthZ": 0.1359,
+    "browY": 1.6752
+   },
+   "skins": [
+    2,
+    8
+   ],
+   "hair": [
+    "bald",
+    "short01",
+    "long01"
+   ],
+   "beards": [
+    "long",
+    "moustache"
+   ]
+  },
+  "m09": {
+   "face": {
+    "eyeX": 0.0296,
+    "eyeY": 1.6616,
+    "eyeZ": 0.1233,
+    "mouthY": 1.588,
+    "mouthZ": 0.1366,
+    "browY": 1.6765
+   },
+   "skins": [
+    12,
+    1
+   ],
+   "hair": [
+    "short04",
+    "cul01",
+    "short01"
+   ],
+   "beards": [
+    "goatee",
+    "full"
+   ]
+  },
+  "f00": {
+   "face": {
+    "eyeX": 0.0301,
+    "eyeY": 1.573,
+    "eyeZ": 0.0967,
+    "mouthY": 1.51,
+    "mouthZ": 0.116,
+    "browY": 1.5929
+   },
+   "skins": [
+    3,
+    13
+   ],
+   "hair": [
+    "long01",
+    "braid01",
+    "ponytail01",
+    "bun"
+   ],
+   "beards": []
+  },
+  "f01": {
+   "face": {
+    "eyeX": 0.0301,
+    "eyeY": 1.5766,
+    "eyeZ": 0.0961,
+    "mouthY": 1.5141,
+    "mouthZ": 0.117,
+    "browY": 1.5967
+   },
+   "skins": [
+    13,
+    3
+   ],
+   "hair": [
+    "bob",
+    "french",
+    "cul01",
+    "bun"
+   ],
+   "beards": []
+  },
+  "f02": {
+   "face": {
+    "eyeX": 0.0301,
+    "eyeY": 1.583,
+    "eyeZ": 0.0946,
+    "mouthY": 1.5199,
+    "mouthZ": 0.114,
+    "browY": 1.6028
+   },
+   "skins": [
+    4
+   ],
+   "hair": [
+    "bun",
+    "ponytail01",
+    "bob"
+   ],
+   "beards": []
+  },
+  "f03": {
+   "face": {
+    "eyeX": 0.0301,
+    "eyeY": 1.5951,
+    "eyeZ": 0.0921,
+    "mouthY": 1.5313,
+    "mouthZ": 0.1116,
+    "browY": 1.6146
+   },
+   "skins": [
+    5
+   ],
+   "hair": [
+    "bun",
+    "cul01",
+    "bob"
+   ],
+   "beards": []
+  },
+  "f04": {
+   "face": {
+    "eyeX": 0.0301,
+    "eyeY": 1.5937,
+    "eyeZ": 0.0931,
+    "mouthY": 1.5303,
+    "mouthZ": 0.1253,
+    "browY": 1.6145
+   },
+   "skins": [
+    7
+   ],
+   "hair": [
+    "afro01",
+    "braid01",
+    "bun",
+    "double"
+   ],
+   "beards": []
+  },
+  "f05": {
+   "face": {
+    "eyeX": 0.0291,
+    "eyeY": 1.5768,
+    "eyeZ": 0.0946,
+    "mouthY": 1.5124,
+    "mouthZ": 0.1102,
+    "browY": 1.5926
+   },
+   "skins": [
+    10
+   ],
+   "hair": [
+    "cul01",
+    "bun",
+    "long01",
+    "double"
+   ],
+   "beards": []
+  },
+  "f06": {
+   "face": {
+    "eyeX": 0.0301,
+    "eyeY": 1.5856,
+    "eyeZ": 0.0945,
+    "mouthY": 1.5214,
+    "mouthZ": 0.1181,
+    "browY": 1.6053
+   },
+   "skins": [
+    4,
+    11
+   ],
+   "hair": [
+    "cul01",
+    "double",
+    "ponytail01",
+    "french"
+   ],
+   "beards": []
+  },
+  "f07": {
+   "face": {
+    "eyeX": 0.0301,
+    "eyeY": 1.5855,
+    "eyeZ": 0.0941,
+    "mouthY": 1.5212,
+    "mouthZ": 0.1133,
+    "browY": 1.6052
+   },
+   "skins": [
+    4,
+    5
+   ],
+   "hair": [
+    "french",
+    "long01",
+    "bun"
+   ],
+   "beards": []
+  },
+  "f08": {
+   "face": {
+    "eyeX": 0.0301,
+    "eyeY": 1.5945,
+    "eyeZ": 0.0934,
+    "mouthY": 1.5309,
+    "mouthZ": 0.1212,
+    "browY": 1.6144
+   },
+   "skins": [
+    7
+   ],
+   "hair": [
+    "bun",
+    "afro01",
+    "french"
+   ],
+   "beards": []
+  },
+  "f09": {
+   "face": {
+    "eyeX": 0.0298,
+    "eyeY": 1.5741,
+    "eyeZ": 0.096,
+    "mouthY": 1.5103,
+    "mouthZ": 0.1139,
+    "browY": 1.5924
+   },
+   "skins": [
+    3,
+    10
+   ],
+   "hair": [
+    "ponytail01",
+    "braid01",
+    "long01",
+    "bob"
+   ],
+   "beards": []
+  }
+ },
+ "skins": 14,
+ "locks": [
+  "short01",
+  "short02",
+  "short04",
+  "cul02",
+  "bangs",
+  "long01",
+  "cul01",
+  "afro01",
+  "ponytail01",
+  "braid01",
+  "double",
+  "french",
+  "bun",
+  "bob",
+  "fuzz"
+ ]
+}

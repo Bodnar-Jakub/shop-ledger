@@ -2,10 +2,9 @@ import { Euler, Group, Matrix4, Mesh, Quaternion, type SkinnedMesh, Sprite, Vect
 import type { ClassId } from '../sim/classes'
 import type { Body } from '../sim/helpers'
 import { type Kind, type Look, lookOfKind } from './looks'
-import { build, box, surfaces, tube } from './models'
+import { build, box, tube } from './models'
+import { cloth as material, plainly } from './flesh'
 import { clamp01, level, lerp, ramp, reach, Rig } from './rig'
-
-const material = surfaces(0.08)
 
 /** What someone does while standing: search a shelf, talk with their hands, grow tired of waiting, or leave in a mood. */
 export type Pose = '' | 'browse' | 'talk' | 'wait' | 'cross' | 'glad' | 'serve'
@@ -56,7 +55,8 @@ export class Person {
   private readonly body = new Group()
   private readonly rig: Rig
   private readonly made: Look
-  private readonly skin: SkinnedMesh
+  private skins: SkinnedMesh[] = []
+  private low = false
   private readonly tool: Mesh
   private readonly arm: number
   private readonly leg: number
@@ -83,11 +83,9 @@ export class Person {
     this.arm = (f.upper + f.fore) / 0.52
     this.leg = (f.thigh + f.shin) / 0.81
     this.rig = new Rig(f)
-    const [first, ...more] = this.made.skins ?? []
-    this.skin = first ? this.rig.wear(first.geometry, first.material) : this.rig.skin(this.made.parts, material)
-    if (first) { this.skin.add(this.rig.root); for (const x of more) this.body.add(this.rig.wear(x.geometry, x.material)) }
     this.body.scale.setScalar(this.made.scale)
-    this.body.add(this.skin, this.load, this.palm)
+    this.body.add(this.rig.root, this.load, this.palm)
+    this.dress()
     this.root.add(this.body)
     this.tool = new Mesh(build([[tube(0.012, 0.014, 0.3, 7), '#8a6a42', [0, 0, 0.06], [1.57, 0, 0]], [box(0.05, 0.12, 0.05), '#7d858b', [0, 0, 0.2]]]), material)
     this.tool.position.y = -0.085
@@ -97,9 +95,20 @@ export class Person {
     this.animate(0.5, 0)
   }
 
+  /** Puts on everything they wear. Shapes are shared, so this is quick, and is done again when graphics change. */
+  private dress(): void {
+    const { made } = this
+    for (const m of this.skins) m.removeFromParent()
+    this.low = plainly()
+    this.skins = made.parts.length ? [this.rig.wear(build(made.parts), material)] : (made.dress?.(this.low) ?? made.skins ?? []).map(x => this.rig.wear(x.geometry, x.material))
+    this.body.add(...this.skins)
+    if (made.dyes) this.rig.dye(made.dyes)
+  }
+
   /** speed in metres per second of real time. */
   animate(dt: number, speed: number, act: Act = {}): void {
     this.clock += dt
+    if (this.made.dress && this.low !== plainly()) this.dress()
     const { now, clock, made, rig: { bone: b }, arm, leg } = this, f = made.frame, s = made.scale, k = (rate: number) => 1 - Math.exp(-dt * rate), t = clock + this.seed
     // Turning on the spot takes small steps too.
     let turned = this.root.rotation.y - this.facing
@@ -268,6 +277,10 @@ export class Person {
     if (this.blink < 0) this.blink = 1.6 + ((t * 7.7) % 1) * 3.6
     const shut = this.stone ? 0 : ramp(0.16, 0.08, this.blink) * ramp(0, 0.05, this.blink)
     b.lids.rotation.x = shut * 0.95 + now.frown * 0.16 - now.brow * 0.08
+    // Real eyes turn; painted ones slide.
+    const look = Math.floor(t * 0.9) * 12.9
+    b.eyeL.rotation.set(Math.max(-0.25, Math.min(0.25, now.pitch * 0.3)), Math.max(-0.32, Math.min(0.32, now.yaw * 0.3 + Math.sin(look) * 0.07)), 0)
+    b.eyeR.rotation.copy(b.eyeL.rotation)
     b.gaze.position.set(Math.max(-0.0035, Math.min(0.0035, now.yaw * 0.004 + Math.sin(Math.floor(t * 0.9) * 12.9) * 0.0016)), q.eyeY - f.headY - now.pitch * 0.003, q.eyeZ)
     for (const [side, i] of [['L', 1], ['R', -1]] as const) {
       b[`brow${side}`].position.y = q.browY - f.headY + (now.brow * 0.006 - now.frown * 0.003) * by
@@ -285,7 +298,10 @@ export class Person {
   }
   dispose(): void {
     this.root.removeFromParent()
-    this.skin.skeleton.dispose()
-    this.root.traverse(o => { if (o instanceof Mesh) o.geometry.dispose(); else if (o instanceof Sprite) o.material.dispose() })
+    this.skins[0]?.skeleton.dispose()
+    // What was made for this one person goes; what everyone wears stays.
+    if (this.made.parts.length) this.skins[0].geometry.dispose()
+    this.tool.geometry.dispose()
+    this.root.traverse(o => { if (o instanceof Sprite) o.material.dispose() })
   }
 }

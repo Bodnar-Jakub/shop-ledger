@@ -33,14 +33,14 @@ const blank = (srgb: boolean) => {
 export const SKINS = blank(true), BUMPS = blank(false)
 let fine = 0
 
-async function pixels(url: string, size: number): Promise<Uint8ClampedArray> {
+async function pixels(url: string, size: number, high = size): Promise<Uint8ClampedArray> {
   const got = await fetch(url)
   if (!got.ok && got.status) throw new Error(`${url}: ${got.status}`)
-  const bitmap = await createImageBitmap(await got.blob(), { resizeWidth: size, resizeHeight: size, resizeQuality: 'high', colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'flipY' })
-  const g = new OffscreenCanvas(size, size).getContext('2d', { willReadFrequently: true })!
+  const bitmap = await createImageBitmap(await got.blob(), { resizeWidth: size, resizeHeight: high, resizeQuality: 'high', colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'flipY' })
+  const g = new OffscreenCanvas(size, high).getContext('2d', { willReadFrequently: true })!
   g.drawImage(bitmap, 0, 0)
   bitmap.close()
-  return g.getImageData(0, 0, size, size).data
+  return g.getImageData(0, 0, size, high).data
 }
 /** Loads the surfaces at a size. Asking for no more than is there does nothing, so quality can be raised at any time. */
 export async function sharpen(size: number, progress: (part: number) => void = () => {}): Promise<void> {
@@ -57,8 +57,15 @@ export async function sharpen(size: number, progress: (part: number) => void = (
     progress(++done / MATS.length)
   }))
   if (size !== fine) return
+  await Promise.all(others.map(f => f(size)))
   for (const [t, data] of [[SKINS, skin], [BUMPS, bump]] as const) { t.dispose(); t.image = { data, width: size, height: size, depth: MATS.length }; t.needsUpdate = true }
 }
+
+const others: ((size: number) => Promise<void>)[] = []
+/** Pictures of someone's own that come in the same sizes: `load` is called whenever sharper ones are wanted, and `pictured` waits for it. */
+export function alongside(load: (size: number) => Promise<void>): void { others.push(load); if (fine) waiting.add(load(fine).catch(e => console.warn(e))) }
+/** The pixels of one picture, the lowest row first. */
+export async function pixelsOf(path: string, w: number, h: number): Promise<Uint8ClampedArray> { return pixels(BASE + path, w, h) }
 
 /** Fetches every model, the surfaces, and the single pictures in `also` (paths under public/gfx). */
 export async function loadGfx(size: number, progress: (part: number) => void = () => {}): Promise<void> {

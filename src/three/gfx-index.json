@@ -345,5 +345,7 @@
    ]
   }
  },
- "models": []
+ "models": [
+  "people"
+ ]
 }
