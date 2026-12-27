@@ -40,7 +40,7 @@ const LOOKS: Record<Quality, { scale: number; /** Lamps that cast shadows, how f
   medium: { scale: 1, shadows: 6, size: 512, soft: 1, moon: 2048, finish: false, rich: true },
   high: { scale: 1, shadows: 6, size: 1024, soft: 6, moon: 4096, finish: true, rich: true },
 }
-const EXPOSURE = 1.5
+const EXPOSURE = 1.6
 const WALK = 3, RUN = 5.2
 
 interface Crew { person: Person; load: Group; held: string; flag: Sprite; grab: Grab }

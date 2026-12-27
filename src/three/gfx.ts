@@ -71,6 +71,8 @@ export async function loadGfx(size: number, progress: (part: number) => void = (
     sharpen(size, p => { mats = p; tell() }),
     fetch(`${BASE}light.bin`).then(async r => { if (r.ok || !r.status) bounced = await r.arrayBuffer() }).catch(() => {}),
   ])
+  // Opened now, one at a time so that the bar keeps moving, or the first goblin of the day would stall the picture.
+  for (const n of index.models) { pieces(n); await new Promise(r => setTimeout(r)) }
 }
 /** A single picture from public/gfx, for things that need one of their own. It fills in once it has been fetched. */
 export function picture(path: string, srgb = false): Texture {
