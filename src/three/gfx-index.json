@@ -346,6 +346,9 @@
   }
  },
  "models": [
+  "furniture",
+  "furniture_bought",
+  "furniture_stands",
   "wares"
  ]
 }

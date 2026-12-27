@@ -1,6 +1,6 @@
-import { AdditiveBlending, BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PointLight, Scene, Sprite, SpriteMaterial, Vector3 } from 'three'
+import { AdditiveBlending, BoxGeometry, DirectionalLight, HemisphereLight, Mesh, PointLight, Scene, Sprite, SpriteMaterial, Vector3 } from 'three'
 import { FRONT } from '../sim/layout'
-import { flame, lantern } from './models'
+import { burning, lantern, mesh } from './models'
 import { glow } from './textures'
 import { HEIGHT, solid, solidDark } from './mason'
 
@@ -11,6 +11,8 @@ export interface Lamp { light: PointLight; fire?: Mesh; halo: Sprite; power: num
 export const LENT: Record<number, [number, number, number]> = { 1: [19.2, 2.75, 5.3], 2: [15.2, 2.4, FRONT + 4.55], 3: [21.3, 2.4, FRONT + 4.55], 5: [22.3, 2.45, FRONT + 0.75] }
 /** The two on posts across the street, bought later. They stay lights without strength: taking lights away would stall the picture. */
 const STREET_LAMPS = [7, 8]
+/** How high the flames in the lanterns are. */
+const FLAME = 0.11
 export function buildLights(scene: Scene, dome: Mesh) {
   scene.add(new HemisphereLight('#62749e', '#33241a', 0.62))
   const moon = new DirectionalLight('#8fa8e0', 1.5)
@@ -20,13 +22,13 @@ export function buildLights(scene: Scene, dome: Mesh) {
   moon.shadow.normalBias = 0.04
   scene.add(moon, moon.target)
 
-  const halo = glow(), body = lantern(), fire = flame()
+  const halo = glow(), body = lantern()
   const lamps: Lamp[] = ([[-2.6, 2.5, 0.6, 27], [5.3, 2.35, 0.9, 23], [-2.4, 2.5, -6.4, 20], [6.9, 2.5, -4.35, 24], [-0.75, 2.5, FRONT + 0.4, 20], [2.2, 2.6, 4.3, 19], [-8.4, 2.5, -5.9, 18], [-6.4, 2.4, FRONT + 4.55, 30], [6.2, 2.4, FRONT + 4.55, 30]] as const).map(([x, y, z, power], i) => {
     const light = new PointLight('#ffc48c', power * 0.9, 15, 1.7)
     light.position.set(x, y - 0.02, z)
-    const f = new Mesh(fire, new MeshBasicMaterial({ color: '#ffd08a' }))
-    f.position.set(x, y, z)
-    const l = new Mesh(body, solid)
+    const f = burning(FLAME)
+    f.position.set(x, y - 0.065, z)
+    const l = mesh(body, solid, false)
     l.position.set(x, y, z)
     const cord = new Mesh(new BoxGeometry(0.015, HEIGHT - y, 0.015), solidDark)
     cord.position.set(x, (HEIGHT + y) / 2 + 0.1, z)
@@ -66,7 +68,7 @@ export function buildLights(scene: Scene, dome: Mesh) {
         const k = 1 + 0.05 * Math.sin(t * 7.3 + l.phase) + 0.035 * Math.sin(t * 13.7 + l.phase * 2)
         // Dark for a blink while it changes places.
         l.light.intensity = l.out ? 0 : l.power * 0.9 * k * (l.lent ? Math.abs(away * 2 - 1) * (away > 0.5 ? l.dim ?? 1 : 1) : 1)
-        l.fire?.scale.setScalar(0.9 + (k - 1) * 3)
+        l.fire?.scale.setScalar(FLAME * (0.95 + (k - 1) * 2))
         l.halo.scale.setScalar(1.3 * k)
       }
     },
