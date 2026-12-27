@@ -5,3 +5,4 @@ release
 test-results
 .superpowers
 shots
+__pycache__
