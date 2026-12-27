@@ -645,13 +645,9 @@ def wardcloak():
     o = add(sheet(rows, 0.0026, 'velvet', dens=1.5, angle=80, out=0), '#2a3a78', whole=True); crease(o, 0.0028, 28, 6)
     add(sweep(rows[-1], 0.0028, 0.0022, 'linen polish=0.7', n=8, steps=1, up=(0, 0, 1)), '#b98f42', keep=0.4)
     o = add(ball('p', (0.0385, 0.036, 0.034), (0, 0.222, -0.012), detail=2, mat='velvet'), '#07080f', whole=True)
-    # Fur collar, in tufts.
+    # Fleece collar.
     core = [(cos(a) * 0.0475, 0.1975 + 0.006 * -sin(a) - 0.004 * (sin(a) > 0.9), sin(a) * 0.04 - 0.002) for a in (pi / 2 + 0.16 + (2 * pi - 0.32) * i / 14 for i in range(15))]
-    add(sweep(core, [0.009] + [0.0125] * 13 + [0.009], [0.008] + [0.0105] * 13 + [0.008], 'fur', n=10, steps=2, up=(0, 1, 0)), '#b3a37c', keep=0.4)
-    rng = random.Random(3)
-    for i in range(105):
-        a = pi / 2 + 0.13 + (2 * pi - 0.26) * rng.random(); b = rng.uniform(-0.5, 2.5); c = A(cos(a) * 0.0475, 0.1975 - 0.006 * sin(a), sin(a) * 0.04 - 0.002); n_ = A(cos(a) * cos(b), sin(b), sin(a) * cos(b)); l = rng.uniform(0.011, 0.018); p = c + n_ * A(0.0095, 0.0075, 0.0095); t_ = A(-sin(a), 0, cos(a)) * rng.uniform(-0.6, 0.6); d1 = n_ * 0.45 + t_ - A(0, 0.55, 0); d2 = n_ * 0.12 + t_ * 1.2 - A(0, 1.0, 0)
-        add(sweep([tuple(p), tuple(p + d1 * l * 0.5), tuple(p + d1 * l * 0.5 + d2 * l * 0.45)], [0.0034, 0.0032, 0.0005], [0.002, 0.0018, 0.0004], 'fur', n=5, steps=1, up=tuple(n_), angle=90, ends='flat'), ['#d3c6a2', '#c5b792', '#ddd2b2', '#b3a57e'][i % 4], fine=True)
+    o = add(sweep(core, [0.0095] + [0.014] * 13 + [0.0095], [0.0085] + [0.0122] * 13 + [0.0085], 'wool', n=16, steps=4, up=(0, 1, 0), dens=2, angle=80), '#d6c8a2', whole=True); jitter(o, 0.0042, 210, 5, 2, True)
     # The clasp: a moonstone between two chains.
     z = 0.0535; add(move(turn([(0.0145, 0), (0.0152, 0.0016), (0.0138, 0.0038), (0.0112, 0.0046), (0.0102, 0.0026)], GOLD, 28), (0, 0.1905, z), (pi / 2 - 0.15, 0, 0)), '#d9a441'); add(move(ball('p', (0.0104, 0.0104, 0.0062), detail=3, mat='plain wet=1 glow=0.7'), (0, 0.1912, z + 0.0036), (-0.15, 0, 0)), '#8fdcff', keep=0.4)
     for i in range(12): a = 2 * pi * i / 12; rivet((cos(a) * 0.0128, 0.1908 + sin(a) * 0.0128, z + 0.0042), (0, 0.15, 1), 0.0011, 'gold', '#f0cd7c', around=6)
@@ -780,8 +776,8 @@ def coal():
     add(turn([(0.0005, 0.0012), (0.058, 0.0012), (0.067, 0.014), (0.07, 0.029), (0.0005, 0.031)], 'dirt', 24), '#17171a', keep=0.5)
     rng = random.Random(5); places = [(0, 0.054, 0, 0.029)] + [(cos(k * 1.256 + 0.3) * 0.034, 0.045, sin(k * 1.256 + 0.3) * 0.034, 0.0235) for k in range(5)] + [(cos(k * 0.698) * 0.0535, 0.037, sin(k * 0.698) * 0.0535, 0.0155) for k in range(9)] + [(0.013, 0.076, 0.006, 0.0195), (-0.017, 0.072, -0.008, 0.0185), (0.004, 0.07, -0.02, 0.017), (-0.008, 0.069, 0.021, 0.0165)]
     for k, (x, y, z, r) in enumerate(places):
-        o = lump(r, k + 40, 'ceramic wet=0.72', n=20 if r > 0.018 else 15, cut=0.05, dens=3); fr = random.Random(k); tone_ = [fr.uniform(0.6, 1.9) for _ in range(400)]; me = o.data; _mul(o, np.array([tone_[p.index % 400] if p.area > 1e-5 else 1.6 for p in me.polygons for _ in p.loop_indices], np.float32)); add(move(o, (x, y, z), (k * 1.3, k * 2.1, k * 0.7)), '#1d1e22' if k % 3 else '#24262c', keep=0.5)
-    for k in range(3): x, z = [(0.0685, 0.05), (-0.071, 0.032), (0.058, 0.0595)][k]; add(move(lump([0.0068, 0.0052, 0.0042][k], k + 70, 'ceramic wet=0.72', n=10), (x, [0.0052, 0.004, 0.0033][k], z)), '#1d1e22', fine=True)
+        o = lump(r, k + 40, 'ceramic wet=0.55', n=20 if r > 0.018 else 15, cut=0.05, dens=3); fr = random.Random(k); tone_ = [fr.uniform(0.6, 1.9) for _ in range(400)]; me = o.data; _mul(o, np.array([tone_[p.index % 400] if p.area > 1e-5 else 1.6 for p in me.polygons for _ in p.loop_indices], np.float32)); add(move(o, (x, y, z), (k * 1.3, k * 2.1, k * 0.7)), '#1d1e22' if k % 3 else '#24262c', keep=0.5)
+    for k in range(3): x, z = [(0.0685, 0.05), (-0.071, 0.032), (0.058, 0.0595)][k]; add(move(lump([0.0068, 0.0052, 0.0042][k], k + 70, 'ceramic wet=0.55', n=10), (x, [0.0052, 0.004, 0.0033][k], z)), '#1d1e22', fine=True)
 @item
 def silk():
     def bolt(at, rot, hex_, seed, loose=False, l=0.146):
