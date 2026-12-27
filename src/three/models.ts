@@ -163,11 +163,23 @@ export function model(file: string, node: string): BufferGeometry {
   cut.set(key, g)
   return g
 }
+/** Casts a shadow and is not seen itself. */
+const unseen = new MeshStandardMaterial({ colorWrite: false, depthWrite: false })
+/** Every lamp draws its shadows anew, so a rich shape leaves that to a lighter one like it: `userData.shade`. */
+function shaded(m: Mesh): void {
+  const light = m.geometry.userData.shade as BufferGeometry | undefined
+  if (!light || !m.castShadow) return
+  const q = new Mesh(light, unseen)
+  q.castShadow = true
+  m.castShadow = false
+  m.add(q)
+}
 /** A mesh of a shape, with its glass, if it has any, hung on it. */
 export function mesh(g: BufferGeometry, material: MeshStandardMaterial, cast = true): Mesh {
   const m = new Mesh(g, material)
   m.castShadow = cast
   m.receiveShadow = true
+  shaded(m)
   if (g.userData.glass) { const q = new Mesh(g.userData.glass as BufferGeometry, glass); q.renderOrder = 2; m.add(q) }
   for (const f of (g.userData.flames ?? []) as Vector4[]) { const q = burning(f.w); q.position.set(f.x, f.y, f.z); m.add(q) }
   return m
@@ -214,12 +226,12 @@ export function burning(high = 0.12): Mesh {
 export function heap(all: [BufferGeometry, Matrix4][], material: MeshStandardMaterial, cast = true): Group {
   const by = new Map<BufferGeometry, Matrix4[]>(), out = new Group()
   for (const [g, m] of all) { const l = by.get(g); if (l) l.push(m); else by.set(g, [m]) }
-  for (const [g, places] of by) for (const [shape, stuff] of [[g, material], [g.userData.glass as BufferGeometry | undefined, glass]] as const) {
+  for (const [g, places] of by) for (const [shape, stuff] of [[g, material], [g.userData.glass as BufferGeometry | undefined, glass], [cast ? (g.userData.shade as BufferGeometry | undefined) : undefined, unseen]] as const) {
     if (!shape) continue
     const m = new InstancedMesh(shape, stuff, places.length)
     places.forEach((p, i) => m.setMatrixAt(i, p))
     m.computeBoundingSphere()
-    m.castShadow = cast && stuff === material
+    m.castShadow = stuff === unseen || (cast && stuff === material && !g.userData.shade)
     m.receiveShadow = stuff === material
     if (stuff === glass) m.renderOrder = 2
     out.add(m)
@@ -236,23 +248,26 @@ const GOLD = '#d9a441'
 export const own = (node: string, file = 'furniture') => {
   const g = model(file, detail.low ? node + '@low' : node)
   g.userData.own = [node, file]
+  if (!detail.low) g.userData.shade = model(file, node + '@low')
   return g
 }
 /** Gives fixtures already in place their full or light shapes, after the quality has changed. */
 export function trade(root: Object3D): void {
   root.traverse(o => {
-    if (!(o instanceof Mesh)) return
+    if (!(o instanceof Mesh) || o.material === unseen) return
     const from = (o.geometry as BufferGeometry).userData.own as [string, string] | undefined
     if (!from) return
     const g = (o.geometry = own(...from)), clear = o.children.find(c => c instanceof Mesh && c.material === glass) as Mesh | undefined
     if (clear && g.userData.glass) clear.geometry = g.userData.glass as BufferGeometry
+    shaded(o)
   })
 }
 /** A shape set down somewhere, with its glass and flames, as a copy that can be joined with others. */
 export function moved(g: BufferGeometry, m: Matrix4): BufferGeometry {
-  const out = g.clone().applyMatrix4(m), { glass, flames } = g.userData as { glass?: BufferGeometry; flames?: Vector4[] }
+  const out = g.clone().applyMatrix4(m), { glass, flames, shade } = g.userData as { glass?: BufferGeometry; flames?: Vector4[]; shade?: BufferGeometry }
   out.userData = {}
   if (glass) out.userData.glass = glass.clone().applyMatrix4(m)
+  if (shade) out.userData.shade = shade.clone().applyMatrix4(m)
   if (flames) { const high = m.getMaxScaleOnAxis(); out.userData.flames = flames.map(f => { const at = new Vector3(f.x, f.y, f.z).applyMatrix4(m); return new Vector4(at.x, at.y, at.z, f.w * high) }) }
   return out
 }
@@ -260,6 +275,8 @@ export function moved(g: BufferGeometry, m: Matrix4): BufferGeometry {
 export function joined(all: BufferGeometry[]): BufferGeometry {
   const g = mergeGeometries(all)!, clear = all.flatMap(x => (x.userData.glass ? [x.userData.glass as BufferGeometry] : [])), flames = all.flatMap(x => (x.userData.flames ?? []) as Vector4[])
   if (clear.length) g.userData.glass = mergeGeometries(clear)
+  // Only what is known to throw a shadow is in it: `shade: null` is a thing too small to matter.
+  if (all.some(x => x.userData.shade)) g.userData.shade = mergeGeometries(all.flatMap(x => { const l = x.userData.shade as BufferGeometry | null | undefined; return l === null ? [] : [l ?? x] }))
   if (flames.length) g.userData.flames = flames
   g.computeBoundingSphere()
   return g

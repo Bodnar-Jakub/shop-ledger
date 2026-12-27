@@ -53,7 +53,7 @@ export function props(owned: readonly string[], beds: number): { inside: BufferG
     inside.push(at(thing(`cabinet${i}`), x, 0, z, turn))
     const all = FINE[i], place = spot(x, 0, z, turn)
     // The same goods on both boards, in another order.
-    for (const [row, y] of [[0, 1.331], [1, 1.761]]) all.forEach((_, k) => inside.push(moved(goods(all[(k + row) % all.length]), place.clone().multiply(spot(((k + 0.5) / all.length - 0.5) * (w - 0.1), y, 0.105, (k + row) % 2 ? 0.2 : -0.15, 1.15)))))
+    for (const [row, y] of [[0, 1.331], [1, 1.761]]) all.forEach((_, k) => { const g = moved(goods(all[(k + row) % all.length]), place.clone().multiply(spot(((k + 0.5) / all.length - 0.5) * (w - 0.1), y, 0.105, (k + row) % 2 ? 0.2 : -0.15, 1.15))); g.userData.shade = null; inside.push(g) })
   })
   PLINTHS.forEach(([x, z], i) => { if (has(PLINTH_IDS[i])) inside.push(at(thing('plinth'), x, 0, z)) })
   if (has('sign2')) { outside.push(at(thing('sign'), HANGING.x, HANGING.y, HANGING.z)); for (const p of HUNG) outside.push(at(lantern(), ...p)) }
@@ -137,7 +137,7 @@ export class BoughtView {
     if (key === this.key) return
     this.key = key
     const { inside, outside } = props(owned, beds), painted = owned.includes('sign1')
-    for (const o of this.still.children) if (o instanceof Mesh) { o.geometry.dispose(); (o.geometry.userData.glass as BufferGeometry | undefined)?.dispose() }
+    for (const o of this.still.children) if (o instanceof Mesh) { o.geometry.dispose(); (o.geometry.userData.glass as BufferGeometry | undefined)?.dispose(); (o.geometry.userData.shade as BufferGeometry | undefined)?.dispose() }
     this.still.clear()
     this.still.add(mesh(inside, this.material))
     if (outside) this.still.add(mesh(outside, this.material))

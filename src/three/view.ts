@@ -509,7 +509,7 @@ export class GameView {
     this.stage.opened(false, false)
     this.bought.show([], 0)
     this.cellar.update(dt, this.time, 1, false, [9, 9])
-    if (!this.bare) { this.bare = true; for (const p of SHELVES) { const m = mesh(stand('plain', false), solid); m.castShadow = m.receiveShadow = true; m.position.set(p.x, 0, p.z); m.rotation.y = Math.atan2(p.dx, p.dz); this.fixed.add(m) } }
+    if (!this.bare) { this.bare = true; for (const p of SHELVES) { const m = mesh(stand('plain', false), solid); m.position.set(p.x, 0, p.z); m.rotation.y = Math.atan2(p.dx, p.dz); this.fixed.add(m) } }
     this.camera.position.set(4.9 + Math.sin(t) * 0.7, 1.72 + Math.sin(t * 1.7) * 0.06, 5.4)
     this.camera.lookAt(-2.2 + Math.sin(t * 0.8) * 0.5, 1.4, -1.4)
     this.draw(dt)
