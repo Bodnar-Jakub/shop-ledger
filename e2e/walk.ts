@@ -1,7 +1,8 @@
 import type { Page } from 'playwright'
 import type { Point } from '../src/sim/layout'
 
-export const at = async (page: Page): Promise<Point> => page.getByTestId('world').evaluate(c => [Number((c as HTMLElement).dataset.x), Number((c as HTMLElement).dataset.z)])
+/** Where the player stands. The game says so from its first drawn frame on; asked sooner, the answer would be no number, and a walk would never end. */
+export const at = async (page: Page): Promise<Point> => page.locator('[data-testid=world][data-x]').evaluate(c => [Number((c as HTMLElement).dataset.x), Number((c as HTMLElement).dataset.z)])
 const press = (page: Page, axis: 0 | 1, d: number, ms: number) => hold(page, axis === 0 ? (d < 0 ? 'KeyW' : 'KeyS') : (d < 0 ? 'KeyD' : 'KeyA'), ms)
 async function hold(page: Page, key: string, ms: number): Promise<void> {
   await page.keyboard.down(key)

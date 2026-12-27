@@ -20,7 +20,7 @@ A dark little fantasy shop you run on foot, in third person. You inherit the sho
 
 Sound effects have a volume setting. The only music is a lute player outside the shop, who can be turned off.
 
-Everything you see is modelled and lit for this game: scanned skin and cloth, weathered timber, wet cobbles, fur, glass and firelight. High needs a real graphics card; without one the game starts on Low. It takes about 750 MB on disk and 2 GB of memory.
+Everything you see is modelled and lit for this game: scanned skin and cloth, weathered timber, wet cobbles, fur, glass and firelight. High needs a real graphics card; without one the game starts on Low. It takes about 750 MB on disk and 2 to 3 GB of memory.
 
 The original 2D game is on the `build-game` branch. The two keep separate saves.
 

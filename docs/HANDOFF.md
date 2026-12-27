@@ -107,6 +107,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 - 2.18.1: 421 of 421 rule tests. App tests: 20 passed, three ran out of time beside other work and the rest were not run. All of them passed on 2.19.0.
 - 2.19.0: 448 of 449 rule tests on the packaged commit; the last one, about goblin wishes, hung on one lucky game and now plays three. 32 of 32 app tests on the packaged Linux app, one at a time with nothing beside them. Six older saves opened and played on for 120 days. 32 shops of 25 days played at random without a broken rule. **Before this the random player never owned a workshop**, so crafting and golems had never been played at random.
 - 2.19.1: 449 of 449 and 32 of 32 on the packaged Linux app, one at a time, all on the first run. Every ledger page was measured in the smallest window, with stand-ins for the two Windows fonts.
+- 3.0.0: 453 of 453 rule tests. On the packaged Linux app 30 of 32 in one full round; the other two, the rival walk and the crafting one, hung because the test asked where the player stood before the first frame was drawn (`at` in `e2e/walk.ts` now waits). Afterwards crafting passed 6 of 6 and the rival walk 2 of 2 on the same package. The first round found a hammer nobody could see, now fixed. Switching between Low and High in a running game was tried in the real app. On High the app held 2.3 GB, and the drawing process, without a graphics card, another 2.3. Never looked at: Medium in every season, and every upgrade and special shelf on High in a real game.
 
 ### Never tested
 
