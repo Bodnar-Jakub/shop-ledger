@@ -28,7 +28,7 @@ export class Deep {
     add(new Mesh(take('body'), hide), this.bulk)
     add(new Mesh(plainly('crew-deep', 'teeth'), surfaces(0.1)), this.bulk)
     add(new Mesh(take('feelers'), hide), this.root).frustumCulled = false
-    this.pairs = PAIRS.map(([x, y, z, size, gap], i) => ({ shy: i > 0, next: 1 + i * 1.3, open: i === 0, eyes: [-1, 1].map((k): Eye => {
+    this.pairs = PAIRS.map(([x, y, z, size, gap], i) => ({ shy: i > 0, next: i ? 0.4 + i * 0.3 : 3, open: i === 0, eyes: [-1, 1].map((k): Eye => {
       const root = new Group(), ball = new Mesh(take('ball'), this.clear), [up, low] = ['lidUp', 'lidLow'].map(n => new Mesh(take(n), hide))
       root.position.set(x + k * gap, y, z); root.rotation.x = TILT; root.scale.setScalar(size); root.add(ball, up, low)
       this.bulk.add(root)
