@@ -2,6 +2,7 @@
 
 - `public/gfx/mat`: 45 scanned surfaces, made by `materials.py`. In the game they sit in one set of layered pictures, so everything can share one material.
 - `public/gfx/models/*.glb`: shapes, made by Python scripts here with Blender (`pip install bpy`) and `kit.py`. No pictures inside: a Blender material is only the name of a surface ("oak", "steel polish=0.5", "ceramic wet=0.6", "wax glow=2", "glass"). Vertex colour multiplies it (dirt, wear, dye, shade in corners).
+- `node tools/gfx/pack.mjs` stores the models in fewer bytes without a visible difference. Run it before the next step.
 - `node tools/gfx/index.mjs` after adding or removing files. Commit script and output together.
 - In the game: `model('furniture', 'counter')` gives one geometry from node "counter" and all "counter/…"; draw it with `mesh(g, material)`, or many alike with `heap([[g, spot(x, y, z, turn)]], material)`. Low graphics may use "counter@low". Shapes from `model` are shared: never dispose or change them, clone first.
 - `npx tsx tools/gfx/light.ts` (about two minutes) works out again how light bounces, into `public/gfx/light.bin`. Run it when walls, big furniture or the places of lamps change (`src/sim/layout.ts`, `src/three/lamps.ts`), and set the boxes and colours at the top of the script to match. Not needed for finer models in the same places, nor for a lamp's strength or colour. Without the file the game still runs, with plain even light in the dark.
