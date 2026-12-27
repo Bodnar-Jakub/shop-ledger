@@ -94,6 +94,29 @@ def main(root, only):
     ph('linen', 'fabric.linen', 0.3, saturation=0, light=1.35, tint=(1, 0.96, 0.88)); ph('velvet', 'fabric.velvet', 0.4, saturation=0, light=2.2); ph('wool', 'floor.carpet-wool', 0.5, saturation=0, light=1.6)
     ph('plaster', 'wall.plaster-clay', 1.5); ph('whitewash', 'wall.plaster-white', 1.5); ph('brick', 'wall.brick-red', 1.5); ph('oldbrick', 'wall.brick-white', 1.5); ph('concrete', 'wall.concrete', 1.5); ph('marble', 'wall.stone', 1.0); ph('flagstone', 'floor.stone', 1.5)
     env('cloth', 'Fabric026_2K-JPG', 'Fabric026_2K_Color.jpg', 'Fabric026_2K_Normal.jpg', 'Fabric026_2K_Roughness.jpg', 0.4, saturation=0, light=1.8)
+    # Eight old planks side by side, each an eighth of the picture wide and running round from top to bottom: lay one plank on each face of a timber.
+    if want('timber'):
+        f = lambda n, g=False: load(os.path.join(E, 'WoodFloor041_2K-JPG', f'WoodFloor041_2K_{n}.jpg'), 2048, g)
+        maps = [f('Color'), f('Normal'), f('Roughness', True)[..., None], f('AmbientOcclusion', True)[..., None]]; out = [np.zeros((SIZE, SIZE, m.shape[2]), np.float32) for m in maps]
+        N, F = 904, 104; fade = np.clip(np.arange(N) / F, 0, 1)[:, None, None]; fade = fade * fade * (3 - 2 * fade); at = np.linspace(0, N, SIZE, endpoint=False); lo = at.astype(int); part = (at - lo)[:, None, None]
+        for k, (strip, top) in enumerate([(0, 112), (1, 51), (2, 234), (4, 292), (6, 568), (7, 498), (9, 622), (11, 100)]):
+            for m, o in zip(maps, out):
+                q = np.roll(m[:, strip * 128:strip * 128 + 128], -top, 0)[8:8 + N + F].copy(); q[:, :3], q[:, -3:] = q[:, 3:4], q[:, -4:-3]
+                # Its start fades in over what would come after its end, so it can run on without a joint.
+                q = q[:N] * fade + np.concatenate([q[N:], q[F:N]]) * (1 - fade); o[:, k * 128:k * 128 + 128] = q[lo] * (1 - part) + q[(lo + 1) % N] * part
+        c = out[0]; grey = c.mean(2, keepdims=True)
+        for k in range(8): b = np.s_[:, k * 128:k * 128 + 128]; c[b] *= 0.44 / grey[b].mean()
+        save('timber', tone(c, saturation=0.95), out[1], np.clip(out[2][..., 0] * 1.05, 0, 1), 1.0, ao=out[3][..., 0])
+    # Lime plaster laid on by hand: trowel marks, stains and hair cracks.
+    if want('lime'):
+        base = os.path.join(P, 'wall.plaster-white.wall_plaster_white'); c, n, arm = load(base + '.color.png'), load(base + '.normal.png'), load(base + '.arm.png')
+        rng = np.random.default_rng(9); pts = rng.random((26, 2)); pts = np.concatenate([pts + (i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)]); g = np.stack(np.meshgrid(np.arange(SIZE), np.arange(SIZE)), -1) / SIZE
+        g = g + (np.dstack([noise(31, 4, 5, 0.45), noise(32, 4, 5, 0.45)]) - 0.5) * 0.24; a = np.full((SIZE, SIZE), 9.0); b = a.copy()
+        for q in pts: d = np.hypot(g[..., 0] - q[0], g[..., 1] - q[1]); b = np.where(d < a, a, np.minimum(b, d)); a = np.minimum(a, d)
+        crack = np.clip(1 - (b - a) / 0.0035, 0, 1) * np.clip((noise(33, 3, 3) - 0.5) * 5, 0, 1); trowel, stain = noise(34, 5, 4, 0.5, (1.6, 0.6)), noise(35, 2, 6, 0.6)
+        h = trowel * 1.0 + noise(37, 30, 3) * 0.12 - crack * 0.16; lum = c.mean(2, keepdims=True); lum = lum / lum.mean()
+        c = np.array([0.74, 0.69, 0.6]) * (0.75 + 0.25 * lum) * (0.84 + 0.3 * stain[..., None] ** 1.3) * (1 - 0.45 * crack[..., None])
+        save('lime', np.clip(c * np.array([1, 0.985, 0.96]) ** ((1 - stain[..., None]) * 4), 0, 1), np.clip(relief(h, 7) + (n - 0.5) * 0.9 * np.array([1, 1, 0]), 0, 1), np.clip(0.8 + (stain - 0.5) * 0.15, 0, 1), 2.4, ao=1 - 0.6 * crack, height=h / h.max())
     # Metals: scanned brushing, with hammer marks, wear and tarnish worked out here.
     brush, brushN = load(os.path.join(E, 'Metal009_2K-JPG', 'Metal009_2K_Roughness.jpg'), grey=True), load(os.path.join(E, 'Metal009_2K-JPG', 'Metal009_2K_Normal.jpg'))
     smudge, fine, blotch = noise(3, 4, 6), noise(4, 40, 4), noise(5, 9, 5)
