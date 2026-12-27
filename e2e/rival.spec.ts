@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 import { solo } from '../src/bots/solo'
 import { FOLK } from '../src/sim/folk'
 import { serialize } from '../src/sim/save'
-import { dataDir, launch } from './helpers'
+import { dataDir, launch, resize } from './helpers'
 import { faceUntil, walkTo } from './walk'
 
 const SHOTS = process.env.SHOTS
@@ -55,10 +55,13 @@ test('a walk down the street: a bargain, their prices beside yours, and in the e
   const card = page.getByRole('region', { name: 'The Crooked Coin' })
   await card.getByText(/of your visitors/).waitFor()
   await shot('market')
+  // The smallest window the game allows. In the tests' smaller one, the last tab falls outside where fonts are wider than on Windows.
+  await resize(app, 1180, 700)
   await page.getByText('Advanced stats').click()
   await card.getByText(/^Over there/).waitFor()
   await shot('market-advanced')
   await page.getByText('Advanced stats').click()
+  await resize(app, 960, 600)
   await page.keyboard.press('Tab')
   await walkTo(page, [19.2, 8.4])
   await faceUntil(page, 'KeyD', /Talk to Silas Crook/)

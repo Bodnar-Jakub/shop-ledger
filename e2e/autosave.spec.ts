@@ -27,7 +27,7 @@ test('starting new games keeps the old campaign as a backup', async () => {
   await page.getByRole('button', { name: 'Load backup' }).click()
   await page.getByText('Day 31').first().waitFor()
   await app.close()
-})
+}, 150_000) // It opens the game three times.
 
 test('loading another save keeps the game that was open', async () => {
   const { data, saved } = folder({ auto: aged(1, 10), 2: aged(2, 5) })

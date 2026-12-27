@@ -1,11 +1,20 @@
-import { type Bone, Euler, Group, Matrix4, Mesh, Quaternion, type SkinnedMesh, Sprite, Vector3 } from 'three'
+import { type Bone, type BufferGeometry, Euler, Group, Matrix4, Mesh, Quaternion, type SkinnedMesh, Sprite, Vector3 } from 'three'
 import type { ClassId } from '../sim/classes'
 import type { Body } from '../sim/helpers'
 import { type Kind, type Look, lookOfKind } from './looks'
-import { build, box, tube } from './models'
+import { build, model, surfaces } from './models'
 import { cloth as material, mane, plainly } from './flesh'
 import { shadow, type Worn } from './wardrobe'
 import { clamp01, level, lerp, ramp, reach, Rig } from './rig'
+
+const solid = surfaces(0.08), hammers = new Map<BufferGeometry, BufferGeometry>()
+/** The hammer smiths wear at the belt, turned to lie in a hand: the shaft along +z. Shared by everyone. */
+function hammer(): BufferGeometry {
+  const worn = model('people-wear', 'm0/hammer')
+  let g = hammers.get(worn)
+  if (!g) hammers.set(worn, (g = worn.clone().translate(0.189, -0.822, -0.007).rotateX(Math.PI / 2)))
+  return g
+}
 
 /** What someone does while standing: search a shelf, talk with their hands, grow tired of waiting, or leave in a mood. */
 export type Pose = '' | 'browse' | 'talk' | 'wait' | 'cross' | 'glad' | 'serve'
@@ -93,7 +102,7 @@ export class Person {
     this.body.add(this.rig.root, this.load, this.palm)
     this.dress()
     this.root.add(this.body)
-    this.tool = new Mesh(build([[tube(0.012, 0.014, 0.3, 7), '#8a6a42', [0, 0, 0.06], [1.57, 0, 0]], [box(0.05, 0.12, 0.05), '#7d858b', [0, 0, 0.2]]]), material)
+    this.tool = new Mesh(hammer(), solid)
     this.tool.position.y = -0.085
     this.tool.scale.setScalar(this.stone ? (body === 'smith' ? 2.6 : 1.8) : this.arm)
     this.tool.visible = false
@@ -327,7 +336,6 @@ export class Person {
     this.skins[0]?.skeleton.dispose()
     // What was made for this one person goes; what everyone wears stays.
     if (this.made.parts.length) this.skins[0].geometry.dispose()
-    this.tool.geometry.dispose()
     this.root.traverse(o => { if (o instanceof Sprite) o.material.dispose() })
   }
 }

@@ -7,7 +7,7 @@ import { CHATTER } from '../src/sim/lines'
 import { serialize } from '../src/sim/save'
 import { atCounter } from '../src/sim/shop'
 import type { GameState } from '../src/sim/types'
-import { dataDir, launch } from './helpers'
+import { dataDir, launch, resize } from './helpers'
 
 function folder(s: GameState) {
   const data = dataDir()
@@ -42,6 +42,8 @@ test('the crier tells the news at dawn, and the corner and the Market page keep 
   await page.getByText('Orders take 2x as long').waitFor()
   const trades = page.getByRole('region', { name: 'Customer classes' })
   expect(await trades.count()).toBe(0)
+  // The smallest window the game allows. In the tests' smaller one, the last tab falls outside where fonts are wider than on Windows.
+  await resize(app, 1180, 700)
   await page.getByText('Advanced stats').click()
   await trades.waitFor()
   expect(await trades.getByRole('article').count()).toBe(CLASSES.length)

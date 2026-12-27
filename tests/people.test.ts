@@ -78,11 +78,10 @@ test('both hands hold what is carried, also on the move', () => {
 test('people let go of everything when they leave', () => {
   for (const [kind, look] of KINDS) {
     const p = new Person(look, kind), before = skin(p).skeleton, worn = new Set(skins(p).map(m => m.geometry)), human = kind !== 'goblin' && kind !== 'golem'
-    let own = 0, shared = 0
-    p.root.traverse(o => { if (o instanceof Mesh) o.geometry.addEventListener('dispose', () => { if (worn.has(o.geometry)) shared++; else own++ }) })
+    let shared = 0
+    p.root.traverse(o => { if (o instanceof Mesh) o.geometry.addEventListener('dispose', () => { if (worn.has(o.geometry) || o === (p as unknown as { tool: Mesh }).tool) shared++ }) })
     p.dispose()
-    expect(own, kind).toBeGreaterThan(0)
-    // Clothes and faces are worn by others too, and stay.
+    // Clothes, faces and the hammer are used by others too, and stay.
     if (human) expect(shared, kind).toBe(0)
     expect(before.boneTexture, kind).toBeNull()
   }
