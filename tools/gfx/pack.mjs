@@ -34,8 +34,9 @@ for (const name of names.length ? names : readdirSync(DIR).filter(n => n.endsWit
   const head = Buffer.alloc(20), mid = Buffer.alloc(8), all = 28 + json.length + at
   head.write('glTF'); head.writeUInt32LE(2, 4); head.writeUInt32LE(all, 8); head.writeUInt32LE(json.length, 12); head.write('JSON', 16)
   mid.writeUInt32LE(at, 0); mid.write('BIN\0', 4)
+  before += file.length; after += Math.min(all, file.length)
+  if (all >= file.length) { console.log(name, 'is as small as it gets'); continue }
   writeFileSync(DIR + name, Buffer.concat([head, json, mid, ...parts]))
-  before += file.length; after += all
   console.log(name, (file.length / 1e6).toFixed(1), '->', (all / 1e6).toFixed(1), 'MB')
 }
 console.log('all', (before / 1e6).toFixed(0), '->', (after / 1e6).toFixed(0), 'MB')
