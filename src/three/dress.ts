@@ -27,6 +27,8 @@ function clothes(kind: 'customer' | 'keeper' | 'hero', trade: ClassId, soft: boo
   const make = (wear: string[], on: string, dyes: Partial<Record<'cloth' | 'trim' | 'hose' | 'belt' | 'boot' | 'over' | 'cloak' | 'hat', string>> = {}, long = false): Outfit => {
     // A bib lies on the shirt, never on a jerkin.
     if (wear.includes('apron')) wear = wear.filter(w => w !== 'vest')
+    // And its own band is belt enough.
+    if (wear.some(w => /apron/.test(w))) wear = wear.filter(w => w !== 'belt')
     const c = { cloth, trim: other, hose, belt, boot, over: other, cloak, hat, ...dyes }
     return { wear, hat: on, hair: on !== '' && on !== 'circlet', dyes: [c.cloth, c.trim, c.hose, c.belt, c.boot, c.over, c.cloak, c.hat], long }
   }

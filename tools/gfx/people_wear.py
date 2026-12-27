@@ -301,9 +301,9 @@ def upper(sex, kind):
     ends = lambda p: p[:, 1].mean() > low + 0.05
     for _ in range(2):
         hold(c, s['out'], s['faces'], 0.004 + 0.004 * ramp(0.5, 0.9, c.arm)); hold(c, *upper(sex, 'tunic')[2], 0.002 + 0.0055 * ramp(low + 0.02, low + 0.06, c.V[:, 1])) if kind == 'vest' else None; hems(c, ends)
-    # The shirt fills the belt, and hangs over it a little.
+    # The shirt fills the belt.
     k_ = skirt_(sex, *LENGTH[sex]).V; k_ = k_[(k_[:, 1] < w) & (k_[:, 1] > w - 0.045)]; th = np.arange(72) / 72 * 2 * math.pi; way_ = np.stack([np.sin(th), np.cos(th)], 1); far = gaussian_filter((k_[:, [0, 2]] @ way_.T).max(0), 2, mode='wrap') + (0.006 if kind == 'vest' else 0.001)
-    r_ = np.linalg.norm(c.V[:, [0, 2]], axis=1); y_ = c.V[:, 1] - low; want = np.interp(np.arctan2(c.V[:, 0], c.V[:, 2]) % (2 * math.pi), np.r_[th, 2 * math.pi], np.r_[far, far[0]]) + 0.007 * np.exp(-((y_ - 0.055) / 0.018) ** 2) - r_; go_ = ramp(0.13, 0.045, y_) * (c.arm < 0.3); c.V[:, [0, 2]] *= (1 + np.maximum(0, want) * go_ / r_)[:, None]
+    r_ = np.linalg.norm(c.V[:, [0, 2]], axis=1); y_ = c.V[:, 1] - low; want = np.interp(np.arctan2(c.V[:, 0], c.V[:, 2]) % (2 * math.pi), np.r_[th, 2 * math.pi], np.r_[far, far[0]]) - r_; go_ = ramp(0.085, 0.02, y_) * (c.arm < 0.3); c.V[:, [0, 2]] *= (1 + np.maximum(0, want) * go_ / r_)[:, None]
     solid = (c.V.copy(), list(c.faces)); sewn = rolled_hem(c, ends) if kind != 'rolled' else []
     c = rim(c, 0.009, 0.014 if kind != 'wide' else 0.11, only=ends); calm(c); [calm(x) for x in sewn]
     parts = [c] + sewn
@@ -343,7 +343,7 @@ def pouch(sex):
     flap = plate([(math.cos(x) * 0.055, 0.02 + math.sin(x) * (0.032 if math.sin(x) > 0 else 0.045)) for x in np.linspace(0, 2 * math.pi, 25)[:-1]], 0.006, 0, lambda V: V * [1, 1, 1] + np.c_[0 * V[:, 0], 0 * V[:, 0], 0.031 - 3.5 * V[:, 0] ** 2 - 6 * np.maximum(0, V[:, 1] - 0.02) ** 2]); st = [pipe([(x, 0.03, 0.02), (x, 0.06, 0.008), (x, 0.075, -0.005), (x, 0.05, -0.02)], 0.008, 6, 0, (0.2, 1), (0, 0, 1)) for x in (-0.025, 0.025)]; k = ball_((0, -0.018, 0.033), (0.006, 0.006, 0.004), 1, 8)
     c = both_(c, flap, *st, k); move(c, p + o * 0.036 + [0, -0.062, 0], R); return only(c, ('hips', 0.65), ('thighL', 0.35)), [f'leather dye={BELT} polish=.2', 'brass polish=.5']
 def legs(sex):
-    s = stand(sex + '0'); y = s['q'][s['faces']][:, :, 1]; hip = s['f']['hipY']; keep = lambda s: (s['arm'][s['faces']].max(1) < 0.05) & (y.min(1) < hip - 0.03) & (y.max(1) > 0.06); c = cut(sex + '0', keep, [((0, hip - 0.2, 0), (0, 1, 0), 'all'), ((0, 0.085, 0), (0, -1, 0), 'all')], (), 0.006, 5); s2 = c.V[:, 1]; pin = np.maximum(ramp(hip - 0.25, hip - 0.21, s2), ramp(0.11, 0.095, s2)); drape(c, pin, [(s['q'], s['faces'])], 30, 0.018, bend=0.6, gap=0.003); hold(c, s['q'], s['faces'], 0.004); return calm(c), [dyed('wool', HOSE)]
+    s = stand(sex + '0'); y = s['q'][s['faces']][:, :, 1]; hip = s['f']['hipY']; keep = lambda s: (s['arm'][s['faces']].max(1) < 0.05) & (y.min(1) < hip - 0.03) & (y.max(1) > 0.06); c = cut(sex + '0', keep, [((0, hip - 0.27, 0), (0, 1, 0), 'all'), ((0, 0.085, 0), (0, -1, 0), 'all')], (), 0.006, 5); s2 = c.V[:, 1]; pin = np.maximum(ramp(hip - 0.32, hip - 0.28, s2), ramp(0.11, 0.095, s2)); drape(c, pin, [(s['q'], s['faces'])], 30, 0.018, bend=0.6, gap=0.003); hold(c, s['q'], s['faces'], 0.004); return calm(c), [dyed('wool', HOSE)]
 def boots(sex, high):
     s = stand(sex + '0'); q, w = s['q'], s['w']; k = (w[:, B['footL']] + w[:, B['shinL']]) > 0.5; p = q[k]; an = np.array([s['f']['hipX'], 0, p[np.abs(p[:, 1] - 0.09) < 0.02][:, 2].mean()]); Y = F.about([0, 1, 0], 0.1); loc = (p - an) @ Y; ft = loc[loc[:, 1] < 0.07]; toe, heel = ft[:, 2].max() + 0.018, ft[:, 2].min() - 0.006; ball = np.abs(ft[(ft[:, 2] > toe * 0.55) & (ft[:, 2] < toe * 0.75), 0]).max() + 0.006; n = 36; a = np.arange(n) / n * 2 * math.pi; ca, sa = np.cos(a), np.sin(a)
     # The line of the sole.
@@ -378,7 +378,7 @@ def apron(sex, bib):
         trs = [P.tree(lower_(s, *upper_flat(sex, k)), upper(sex, k)[2][1]) for k in ('tunic', 'rolled')]; out = []
         for i in (1, -1):
             # Seen from the middle of the chest: up the front, over the shoulder and down the back.
-            a0 = hem[0, cols - 3 if i > 0 else 2]; mid = np.array([s['f']['chestY'] + 0.06, 0.0]); t0 = math.atan2(a0[2] - mid[1], a0[1] - mid[0]); t1 = -(math.pi - math.atan2(0.085, mid[0] - y0 + 0.05)); pts = []
+            a0 = hem[0, cols - 3 if i > 0 else 2]; mid = np.array([s['f']['chestY'] + 0.06, 0.0]); t0 = math.atan2(a0[2] - mid[1], a0[1] - mid[0]); t1 = -(math.pi - math.atan2(0.062, mid[0] - y0 + 0.05)); pts = []
             for t in np.linspace(0, 1, 44):
                 th = t0 + (t1 - t0) * t; x = np.interp(th, [t1, -1.0, 0.0, t0], [-i * 0.085, i * 0.045, i * 0.088, a0[0]]); dirn = np.array([0, math.cos(th), math.sin(th)]); org = np.array([x, mid[0], mid[1]])
                 hs = [np.array(h[0]) for h in (tr.ray_cast(Vector(org + dirn * 0.45), Vector(-dirn), 0.45) for tr in trs) if h[0] is not None]; pts.append((max(hs, key=lambda h: h @ dirn) + dirn * 0.008, dirn) if hs else None)
@@ -469,9 +469,9 @@ def collar(sex):
 def armour(sex, full):
     """Breastplate, tassets, shoulders, arm and shin guards."""
     s = stand(sex + '0'); f = s['f']; n = f['neckY']; w = waist(sex); y = s['q'][s['faces']][:, :, 1]; arm = s['arm'][s['faces']].mean(1); at = (0, n - 0.055, 0.0); up = (0, 1, 0.3 if sex == 'm' else 0.4); side = unit(np.array([1, 0.25, 0])); c = cut(sex + '0', lambda _: (y.max(1) > w - 0.07) & (y.min(1) < n + 0.03), [(at, up, 'body'), ((0, w - 0.03, 0), (0, -1, 0), 'body'), (tuple(s['sh'] + [-0.018, 0, 0]), tuple(side), 'arm')], [(0.018, None, 'neck', 1), (tuple(s['sh'] + [-0.03, 0, 0]), tuple(side), 'arm', 1), ((0, w - 0.012, 0), (0, -1, 0), 'body', 1)], 0.027, 40)
-    bad = lambda: hold(c, *upper(sex, 'tunic')[2], 0.007); bad(); c.smooth(5, 0.4); bad(); c.smooth(2, 0.3); brim = lambda p: p[:, 1].mean() > w + 0.05; hems(c, brim, 7); sewn = rolled_hem(c, brim, 0.005, 1.1)
+    bad = lambda: hold(c, *upper(sex, 'tunic')[2], 0.007); bad(); c.smooth(5, 0.4); bad(); c.smooth(2, 0.3);
     # A ridge down the middle.
-    k = np.clip(1 - np.abs(c.V[:, 0]) / 0.03, 0, 1) * (c.V[:, 2] > 0.04) * ramp(n - 0.06, n - 0.14, c.V[:, 1]); c.V[:, 2] += k * 0.006; c.V += c.nor() * 0.003 * np.array([0.0] * len(c.V))[:, None]; c = rim(c, 0.006, 0.02); ch = ramp(f['chestY'] - 0.09, f['chestY'] - 0.02, c.V[:, 1]); only(c, ('chest', ch), ('spine', 1 - ch)); parts = [c] + [only(x, ('chest', 1)) for x in sewn]
+    k = np.clip(1 - np.abs(c.V[:, 0]) / 0.03, 0, 1) * (c.V[:, 2] > 0.04) * ramp(n - 0.06, n - 0.14, c.V[:, 1]); c.V[:, 2] += k * 0.006; c.V += c.nor() * 0.003 * np.array([0.0] * len(c.V))[:, None]; c = rim(c, 0.006, 0.02); ch = ramp(f['chestY'] - 0.09, f['chestY'] - 0.02, c.V[:, 1]); only(c, ('chest', ch), ('spine', 1 - ch)); parts = [c]
     for r in range(3): # Overlapping rings below the waist.
         y0 = w - 0.012 - r * 0.042; g, a = girth(sex, y0 - 0.02, 72, 0.012 + r * 0.004); o = unit(g * [1, 0, 1]); g[:, 1] = 0; prof = [(0.0, y0), (0.004, y0 - 0.004), (0.009, y0 - 0.03), (0.013, y0 - 0.05), (0.011, y0 - 0.053), (0.002, y0 - 0.05)]; q = sheet([g + o * e + [0, h, 0] for e, h in prof], True, 0); q.mat = [1 if 2 * 72 <= i < 4 * 72 and i >= 3 * 72 else 0 for i in range(len(q.faces))]; parts.append(only(q, ('hips', 0.75 + 0.25 * (r == 0)), ('thighL', 0.25 * (r > 0) * ramp(-0.08, 0.08, q.V[:, 0])), ('thighR', 0.25 * (r > 0) * ramp(0.08, -0.08, q.V[:, 0]))))
     d, wr = axis(s); u, v = np.array([math.cos(OUT), math.sin(OUT), 0]), np.array([0, 0, 1.0]); sh = s['sh']
