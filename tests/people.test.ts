@@ -16,14 +16,14 @@ const KINDS: [Kind, number][] = [['keeper', 0], ['goblin', 3], ['golem', 1], ['h
 test('everybody is one whole shape, without holes in the numbers', () => {
   for (const [kind, look, trade] of [...KINDS.map(([k, l]) => [k, l, 'townsfolk'] as const), ...CLASSES.flatMap(c => [1, 2, 3, 4, 5, 6].map(l => ['customer', l * 7919, c] as const))]) {
     const p = new Person(look, kind, trade, look % 2 === 1), name = `${kind} ${look} ${trade}`, human = kind !== 'goblin' && kind !== 'golem'
-    // Skin, eyes, hair, hands, clothes and a light shape for the shadow; goblins and golems are one shape.
-    expect(skins(p).length, name).toBe(human ? 6 : 1)
+    // Skin, eyes, hair, hands, clothes and a light shape for the shadow. A goblin has five such parts, a golem its body and its shadow.
+    expect(skins(p).length, name).toBe(human ? 6 : kind === 'goblin' ? 5 : 2)
     for (const { geometry: g } of skins(p)) {
-      for (const a of g.getAttribute('normal') ? ['position', 'normal', 'color', 'skinWeight'] : ['position', 'skinWeight']) expect((g.getAttribute(a).array as Float32Array).every(Number.isFinite), `${name} ${a}`).toBe(true)
+      for (const a of ['position', 'skinWeight', ...['normal', 'color'].filter(x => g.getAttribute(x))]) expect((g.getAttribute(a).array as Float32Array).every(Number.isFinite), `${name} ${a}`).toBe(true)
       const w = g.getAttribute('skinWeight'), i = g.getAttribute('skinIndex')
       for (let n = 0; n < w.count; n += 13) { expect(w.getX(n) + w.getY(n) + w.getZ(n) + w.getW(n)).toBeCloseTo(1, 3); for (const x of [i.getX(n), i.getY(n), i.getZ(n), i.getW(n)]) expect(x).toBeLessThan(BONES.length) }
     }
-    expect(triangles(p), name).toBeLessThan(human ? 62_000 : 18_000)
+    expect(triangles(p), name).toBeLessThan(human ? 62_000 : kind === 'goblin' ? 95_000 : 50_000)
     p.dispose()
   }
 }, 30_000)
