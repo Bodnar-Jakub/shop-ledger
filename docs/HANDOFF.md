@@ -24,8 +24,8 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 
 ## How they like to work
 
-- Build it directly in the session. No subagents for building unless they ask, or say they may be used where that is faster.
-- For larger changes they like to be given ideas first and then pick by number.
+- Build it directly in the session. No subagents for building unless they ask, or say they may be used where that is faster. For 3.0.0 they asked for many; that was for that version.
+- For larger changes they like to be given ideas first and then pick by number. When they say to choose everything yourself, as for 3.0.0, do that and do not ask.
 - When a version is ready, test it, package it and **send the Windows zip**.
 - No pull requests. **Push to `main` only when they say so.** A yes for one version does not cover the next.
 - They write short messages, often while work is running. Fold the new request in and carry on.
@@ -38,7 +38,7 @@ Their PC: Ryzen 5 7500F, RTX 4060, 32 GB memory, Windows, 1440p screen.
 | --- | --- | --- |
 | `main` | 3.0.0 | The 3D game with the new graphics, put here when the owner said so |
 | `claude/cool-faraday-jg5viu` | 2.19.1 | The last version with the old graphics |
-| `claude/amazing-hamilton-40aq9z` | 3.0.0 | The same as `main` |
+| `claude/amazing-hamilton-40aq9z` | 3.0.0 | Where 3.0.0 was built. The same game as `main`; changes to these notes may be here first |
 | `claude/gallant-bell-av1444` | 2.18.0 | Stars, late game and economy, all of it in `main` since 2.18.1. Do not build on it |
 | `rename` | 2.15.1 | An old copy of `main` |
 | `build-game` | 1.0.0 | The original 2D game |
@@ -208,14 +208,14 @@ Look at the game after any change to drawing:
 npx tsx tools/photos.ts after high counter,street
 ```
 
-The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|live] [comma list of spots]`, and pictures go to `shots/`. Spots: counter, shop, shelves, store, faces, queue, gobs, hatch, work, yard, street, east, market, rival, prices, stall, night, nightback, nightstreet, nightfar, home, door, till, title. `lineup` shows the characters on a plain background, `items` all goods, `sheet` takes the ledger pictures anew, `study` faces, steps and gestures. `live` plays on from a saved shop, photographs customers from close by and counts anyone who jumps. Take pictures before and after, and check Low and Medium as well as High.
+The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|live] [comma list of spots]`, and pictures go to `shots/`. Spots: counter, shop, shelves, store, faces, queue, gobs, hatch, work, yard, street, east, market, rival, prices, stall, night, nightback, nightstreet, nightfar, home, door, till, title. `lineup` shows the characters on a plain background, `items` all goods, `sheet` takes the ledger pictures anew, `study` faces, steps and gestures. `live` plays on from a saved shop, photographs customers from close by and counts anyone who jumps. Take pictures before and after, and check Low and Medium as well as High. Run one High job at a time: two together ran a machine with 15 GB out of memory.
 
 ## Open
 
-- **Waiting on the owner**: whether the calmer wood and the earlier fonts of 2.19.1 are the middle ground they meant.
 - **Is it too easy?** The owner paid the last debt by day 53, sooner than every automated player (day 64 to 77). It is not known whether that game had the old debt of 60,500 or the 86,400 of new games. If a new game goes as fast, a harder setting was suggested to them.
 - **Waiting on the owner**: whether golems are now worth building. In late shops a smith earned nothing that could be measured when goblins already craft.
-- **Waiting on the owner**: whether the new look of 3.0.0 is what they meant, and how fast it runs on their PC (Settings, "Show frames per second"; Medium and Low are lighter than High).
+- **Waiting on the owner**: whether the new look of 3.0.0 is what they meant, and how fast it runs on their PC, in the shop and on the street (Settings, "Show frames per second"; Medium and Low are lighter than High). They have the zip.
+- **Small flaws left in 3.0.0**: rolled sleeves look lumpy, the mage's book can poke through a sleeve, and the camera can end up behind a shelf, as it could before.
 - There may be a short hitch when the season changes.
 - **The late game**: the owner found that after the third debt payment nearly everything could be bought and nothing was left to optimize. Relics are the first answer. Ideas they turned down: customer groups with standards, prices that react to sales, scarce shelf space, big contracts, a second shop, investments, growing costs, a late rival. They turned seasons down as well at first, and then asked for them (2.19.0).
 - **Gold still piles up at the very end.** The best automated player has bought everything about day 93 to 100 and then earns some 10,000 a day with nothing to spend it on. Balancing cannot change that; it needs something new to do.
@@ -227,7 +227,7 @@ The form is `tools/photos.ts <folder> [low|medium|high|lineup|items|sheet|study|
 - Ideas offered and not chosen: late upgrades that can be bought again, goblin friends and rivals, goblin errands.
 - **Waiting on the owner**: whether the new Prices page is easier, and whether "Would pay it" tells too much.
 - **Waiting on the owner**: whether the haggle window in the middle suits them, as it covers the customer.
-- **Waiting on the owner**: whether the new Goods page is easier to order from, and how fast it runs on their RTX 4060 (Settings, "Show frames per second"; Medium is lighter than High), and whether the first days feel right with the new prices.
+- **Waiting on the owner**: whether the new Goods page is easier to order from, and whether the first days feel right with the new prices.
 - **Waiting on the owner**: whether news and talk come at the right rate, and whether the split of class goods feels right.
 - **Waiting on the owner**: whether the shop is now large enough, and whether they like the new ledger sounds. We cannot hear them.
 - **Waiting on the owner**: whether the right figures went behind Advanced stats.

@@ -29,7 +29,7 @@ The original 2D game is on the `build-game` branch. The two keep separate saves.
 - **Windows:** unzip the file and run `Shop Ledger.exe`. The app is not signed, so Windows may show a SmartScreen warning. Choose "More info", then "Run anyway".
 - **Linux:** make the AppImage executable and run it. If it reports a sandbox error, start it with `--no-sandbox`.
 
-It has been tested on Linux with software drawing only. The Windows version is built from the same code. It is played, but the tests have never run on it.
+The tests run on Linux, without a graphics card. The Windows version holds the same game file. Earlier versions have been played on Windows, but the tests have never run there, and 3.0.0 has not been tried there yet.
 
 ## Controls
 
